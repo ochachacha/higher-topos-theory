@@ -31,9 +31,9 @@ jobs:
           test "$(df -Pk . | awk 'NR==2 {print $4}')" -ge 8388608
           git init -q book
           git -C book remote add origin https://github.com/ochachacha/higher-topos-theory.git
-          git -C book fetch -q --depth=1 origin af80894f5636e7f6408096c178dccee7cb6d76d9
+          git -C book fetch -q --depth=1 origin c0b2bf928bfef7a2733ed0eab52543aff9c94183
           git -C book checkout -q --detach FETCH_HEAD
-          test "$(git -C book rev-parse HEAD)" = af80894f5636e7f6408096c178dccee7cb6d76d9
+          test "$(git -C book rev-parse HEAD)" = c0b2bf928bfef7a2733ed0eab52543aff9c94183
           git -C book rev-parse HEAD
           sha256sum book/lean-toolchain book/lake-manifest.json
       - name: Install Lean and resolve the checked-in package locks
@@ -97,7 +97,7 @@ jobs:
           set -euo pipefail
           timeout --kill-after=30s 50m lake --wfail build
           timeout --kill-after=30s 7m lake env lean -DwarningAsError=true tests/AxiomAudit.lean
-          test "$(git rev-parse HEAD)" = af80894f5636e7f6408096c178dccee7cb6d76d9
+          test "$(git rev-parse HEAD)" = c0b2bf928bfef7a2733ed0eab52543aff9c94183
           test -z "$(git status --porcelain --untracked-files=no)"
       - name: Record remaining disk
         if: always()
