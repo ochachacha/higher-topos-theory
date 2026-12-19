@@ -7,7 +7,8 @@ import LeanFormalizations.Quasicategories.CocartesianInverseEdges
 /-!
 # Interval correspondences for adjunctions
 
-HTT Definition 5.2.2.1 presents an adjunction by a Cartesian and coCartesian
+[HTT Definition 5.2.2.1, April 2017, printed p. 340](https://www.math.ias.edu/~lurie/papers/HTT.pdf#page=358)
+presents an adjunction by a Cartesian and coCartesian
 fibration over the walking arrow. The given source and target quasicategories
 are identified by categorical equivalences with the actual endpoint fibers.
 The associated functors are presented by cylinders over the walking arrow
@@ -177,6 +178,10 @@ end IntervalCorrespondence
 /-- An adjunction in the sense of HTT Definition 5.2.2.1, using the actual
 fibers over the endpoints of the walking arrow. -/
 structure QuasicategoryAdjunction (C D : SSet.{u}) extends IntervalCorrespondence C D where
+  /-- The specified source is a quasicategory. -/
+  sourceQuasicategory : C.Quasicategory
+  /-- The specified target is a quasicategory. -/
+  targetQuasicategory : D.Quasicategory
   /-- Cartesian lifts for the right adjoint. -/
   cartesian : IsCartesianFibration projection
   /-- CoCartesian lifts for the left adjoint. -/
