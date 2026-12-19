@@ -125,6 +125,7 @@ target label on the final-color subcomplex. -/
 def totalOver {C D : SSet.{u}} (g : D ⟶ C) : Over (I : SSet.{u}) := totalOverImpl g
 
 /-- The data represented by a probe of the interval diagram. -/
+@[ext]
 structure Probe {C D : SSet.{u}} (g : D ⟶ C) (A : Over (I : SSet.{u})) where
   base : A.left ⟶ C
   label : (colored A : SSet.{u}) ⟶ D
@@ -274,6 +275,237 @@ private theorem simplex_zero_or_one {n : ℕ} (b : (Δ[n] : SSet.{u}) ⟶ I) :
     change (SSet.yonedaEquiv b) 0 ≤ (SSet.yonedaEquiv b) i at hi
     rw [h1] at hi
     exact (Fin.le_last _).antisymm hi
+
+private theorem extendProbe_of_coloredMap_isIso {C D : SSet.{u}} (g : D ⟶ C)
+    {A B : Over (I : SSet.{u})} (a : A ⟶ B) (s : A ⟶ totalOver g)
+    [IsIso (coloredMap a)] (b : B.left ⟶ C) (hb : a.left ≫ b = (probeEquiv g A s).base) :
+    ∃ t : B ⟶ totalOver g, a ≫ t = s := by
+  let l := inv (coloredMap a) ≫ (probeEquiv g A s).label
+  have hc : (colored B).ι ≫ b = l ≫ g := by
+    apply (cancel_epi (coloredMap a)).1
+    calc
+      coloredMap a ≫ (colored B).ι ≫ b = (colored A).ι ≫ a.left ≫ b := coloredMap_ι_assoc _ _
+      _ = (probeEquiv g A s).label ≫ g := by rw [hb, (probeEquiv g A s).comm]
+      _ = coloredMap a ≫ l ≫ g := by simp [l]
+  let t := (probeEquiv g B).symm ⟨b, l, hc⟩
+  have ht : probeEquiv g B t = ⟨b, l, hc⟩ := Equiv.apply_symm_apply _ _
+  refine ⟨t, probeEquiv_ext g ?_ ?_⟩
+  · rw [probeEquiv_precomp_base, ht]
+    exact hb
+  · rw [probeEquiv_precomp_label, ht]
+    exact IsIso.hom_inv_id_assoc _ _
+
+private theorem extendProbe_of_colored_eq_top {C D : SSet.{u}} (g : D ⟶ C)
+    {A B : Over (I : SSet.{u})} (a : A ⟶ B) (s : A ⟶ totalOver g)
+    (hA : colored A = ⊤) (l : B.left ⟶ D)
+    (hl : (colored A).ι ≫ a.left ≫ l = (probeEquiv g A s).label) :
+    ∃ t : B ⟶ totalOver g, a ≫ t = s := by
+  let t := (probeEquiv g B).symm ⟨l ≫ g, (colored B).ι ≫ l, (Category.assoc _ _ _).symm⟩
+  have ht : probeEquiv g B t = ⟨l ≫ g, (colored B).ι ≫ l, (Category.assoc _ _ _).symm⟩ :=
+    Equiv.apply_symm_apply _ _
+  refine ⟨t, probeEquiv_ext g ?_ ?_⟩
+  · rw [probeEquiv_precomp_base, ht]
+    let : IsIso (colored A).ι := colored_ι_isIso hA
+    apply (cancel_epi (colored A).ι).1
+    calc
+      (colored A).ι ≫ a.left ≫ l ≫ g = ((colored A).ι ≫ a.left ≫ l) ≫ g := by
+        simp only [Category.assoc]
+      _ = (colored A).ι ≫ (probeEquiv g A s).base := by rw [hl, (probeEquiv g A s).comm]
+  · rw [probeEquiv_precomp_label, ht]
+    exact (coloredMap_ι_assoc a l).trans hl
+
+/-- A square against the interval projection is the lifting problem for
+the corresponding probe in the slice. -/
+theorem hasLift_of_extendProbe {C D X Y : SSet.{u}} (g : D ⟶ C) {i : X ⟶ Y}
+    {f : X ⟶ (totalOver g).left} {b : Y ⟶ (I : SSet.{u})}
+    (sq : CommSq f i (totalOver g).hom b)
+    (h : ∃ t : Over.mk b ⟶ totalOver g,
+      diagramOver i b ≫ t = Over.homMk f sq.w) : sq.HasLift := by
+  obtain ⟨t, ht⟩ := h
+  exact CommSq.HasLift.mk' ⟨t.left, congrArg Over.Hom.left ht, Over.w t⟩
+
+private theorem exists_fill_innerHorn {C : SSet.{u}} [C.Quasicategory] (n : ℕ)
+    (k : Fin (n + 3)) (hk : 0 < k) (hn : k < Fin.last (n + 2))
+    (c : (Λ[n + 2, k] : SSet.{u}) ⟶ C) :
+    ∃ l : (Δ[n + 2] : SSet.{u}) ⟶ C, (horn (n + 2) k).ι ≫ l = c := by
+  let sq : CommSq c (horn (n + 2) k).ι (terminal.from C) (terminal.from _) :=
+    ⟨terminal.hom_ext _ _⟩
+  let : InnerFibration (terminal.from C) := (quasicategory_iff_innerFibration C).1 inferInstance
+  have h := mem_innerFibrations (terminal.from C) _ (innerHornInclusions.intro k hk hn)
+  obtain ⟨l⟩ := (h.sq_hasLift sq).exists_lift
+  exact ⟨l.l, l.fac_left⟩
+
+/-- The projection of the correspondence of a functor is an inner fibration.
+The final-color face of a mixed simplex is already contained in its inner
+horn. A simplex of constant final color lifts entirely in the target. -/
+theorem innerFibration_totalOver {C D : SSet.{u}} [C.Quasicategory] [D.Quasicategory]
+    (g : D ⟶ C) : InnerFibration (totalOver g).hom := by
+  constructor
+  intro X Y a ha
+  obtain @⟨n, k, hk, hn⟩ := ha
+  constructor
+  intro f b sq
+  apply hasLift_of_extendProbe g sq
+  let j := (horn (n + 2) k : (Δ[n + 2] : SSet.{u}).Subcomplex).ι
+  let s : Over.mk (j ≫ b) ⟶ totalOver g := Over.homMk f sq.w
+  let a := diagramOver j b
+  rcases simplex_zero_or_one b with h | h
+  · let : IsIso (coloredMap a) :=
+      coloredMap_isIso_of_le _ b (colored_simplex_le_horn b k (ne_of_gt hk) h)
+    let c := (probeEquiv g (Over.mk (j ≫ b)) s).base
+    obtain ⟨l, hl⟩ := exists_fill_innerHorn n k hk hn c
+    exact extendProbe_of_coloredMap_isIso g a s l hl
+  · subst b
+    let A := Over.mk (j ≫ color (Δ[n + 2] : SSet.{u}) 1)
+    have hA : colored A = ⊤ := colored_one (Λ[n + 2, k] : SSet.{u})
+    let L := (probeEquiv g A s).label
+    let q := (coloredTop hA).inv ≫ L
+    obtain ⟨l, hl⟩ := exists_fill_innerHorn n k hk hn q
+    have hl : (colored A).ι ≫ j ≫ l = L := by
+      change (colored A).ι ≫ (horn (n + 2) k).ι ≫ l = L
+      rw [hl]
+      change (colored A).ι ≫ (coloredTop hA).inv ≫ L = L
+      rw [← coloredTop_hom hA, Iso.hom_inv_id_assoc]
+    exact extendProbe_of_colored_eq_top g a s hA l hl
+
+private abbrev constantProbe (K : SSet.{u}) (i : Fin 2) : Over (I : SSet.{u}) :=
+  Over.mk (color K i)
+
+private abbrev constantProbeMap {X Y : SSet.{u}} (a : X ⟶ Y) (i : Fin 2) :
+    constantProbe X i ⟶ constantProbe Y i :=
+  Over.homMk a (SSet.comp_const _ _)
+
+private def endProbeEquiv {C D : SSet.{u}} (g : D ⟶ C) (K : SSet.{u}) (i : Fin 2) :
+    (K ⟶ correspondenceFiber (totalOver g).hom i) ≃ (constantProbe K i ⟶ totalOver g) where
+  toFun f := Over.homMk (f ≫ pullback.fst _ _) (by
+    rw [Category.assoc, pullback.condition, ← Category.assoc, SSet.comp_const]; rfl)
+  invFun f := pullback.lift f.left (stdSimplex.isTerminalObj₀.from K)
+    (by rw [Over.w f, SSet.comp_const]; rfl)
+  left_inv f := by
+    apply pullback.hom_ext
+    · rw [pullback.lift_fst]
+      rfl
+    · exact stdSimplex.isTerminalObj₀.hom_ext _ _
+  right_inv f := by
+    apply Over.OverMorphism.ext
+    exact pullback.lift_fst _ _ _
+
+private theorem endProbeEquiv_precomp {C D X Y : SSet.{u}} (g : D ⟶ C) (i : Fin 2)
+    (a : X ⟶ Y) (f : Y ⟶ correspondenceFiber (totalOver g).hom i) :
+    endProbeEquiv g X i (a ≫ f) = constantProbeMap a i ≫ endProbeEquiv g Y i f := by
+  apply Over.OverMorphism.ext
+  exact Category.assoc _ _ _
+
+private def zeroProbe {C D : SSet.{u}} (g : D ⟶ C) (K : SSet.{u}) :
+    Probe g (constantProbe K 0) ≃ (K ⟶ C) where
+  toFun a := a.base
+  invFun a :=
+    let h := colored_zero K
+    let init := h ▸ SSet.Subcomplex.isInitialBot (X := K)
+    ⟨a, init.to D, init.hom_ext _ _⟩
+  left_inv a := by
+    apply Probe.ext
+    · rfl
+    · exact ((colored_zero K).symm ▸ SSet.Subcomplex.isInitialBot (X := K)).hom_ext _ _
+  right_inv _ := rfl
+
+private def oneProbe {C D : SSet.{u}} (g : D ⟶ C) (K : SSet.{u}) :
+    Probe g (constantProbe K 1) ≃ (K ⟶ D) where
+  toFun a := (coloredTop (colored_one K)).inv ≫ a.label
+  invFun a := ⟨a ≫ g, (colored (constantProbe K 1)).ι ≫ a, (Category.assoc _ _ _).symm⟩
+  left_inv a := by
+    apply Probe.ext
+    · change ((coloredTop (colored_one K)).inv ≫ a.label) ≫ g = a.base
+      rw [Category.assoc, ← a.comm, ← coloredTop_hom (colored_one K), Iso.inv_hom_id_assoc]
+    · change (colored (constantProbe K 1)).ι ≫ (coloredTop (colored_one K)).inv ≫ a.label = a.label
+      rw [← coloredTop_hom (colored_one K), Iso.hom_inv_id_assoc]
+  right_inv a := by
+    change (coloredTop (colored_one K)).inv ≫ (colored (constantProbe K 1)).ι ≫ a = a
+    rw [← coloredTop_hom (colored_one K), Iso.inv_hom_id_assoc]
+
+private theorem oneProbe_precomp {C D X Y : SSet.{u}} (g : D ⟶ C)
+    (a : X ⟶ Y) (f : constantProbe Y 1 ⟶ totalOver g) :
+    oneProbe g X (probeEquiv g _ (constantProbeMap a 1 ≫ f)) =
+      a ≫ oneProbe g Y (probeEquiv g _ f) := by
+  change (coloredTop (colored_one X)).inv ≫
+      (probeEquiv g _ (constantProbeMap a 1 ≫ f)).label = _
+  rw [probeEquiv_precomp_label]
+  have hc : (coloredTop (colored_one X)).inv ≫ coloredMap (constantProbeMap a 1) =
+      a ≫ (coloredTop (colored_one Y)).inv := by
+    apply (cancel_mono (coloredTop (colored_one Y)).hom).1
+    rw [Category.assoc, coloredTop_hom, coloredMap_ι,
+      ← coloredTop_hom (colored_one X), Iso.inv_hom_id_assoc, Category.assoc,
+      ← coloredTop_hom (colored_one Y), Iso.inv_hom_id, Category.comp_id]
+    rfl
+  rw [← Category.assoc, hc, Category.assoc]
+  rfl
+
+private def representedIso {X Y : SSet.{u}} (H : ∀ K : SSet.{u}, (K ⟶ Y) ≃ (K ⟶ X))
+    (hnat : ∀ {K L : SSet.{u}} (a : K ⟶ L) (b : L ⟶ Y), H K (a ≫ b) = a ≫ H L b) :
+    X ≅ Y where
+  hom := (H X).symm (𝟙 X)
+  inv := H Y (𝟙 Y)
+  hom_inv_id := by rw [← hnat, Category.comp_id, Equiv.apply_symm_apply]
+  inv_hom_id := by
+    apply (H Y).injective
+    rw [hnat, Equiv.apply_symm_apply, Category.comp_id]
+
+/-- The source vertex fiber of the constructed correspondence is
+isomorphic to the original source. -/
+def sourceFiberIso {C D : SSet.{u}} (g : D ⟶ C) :
+    C ≅ correspondenceFiber (totalOver g).hom 0 :=
+  representedIso (fun K ↦ (endProbeEquiv g K 0).trans ((probeEquiv g _).trans (zeroProbe g K)))
+    (by intro K L a b
+        exact (congrArg (fun t ↦ (probeEquiv g _ t).base) (endProbeEquiv_precomp g 0 a b)).trans
+          (probeEquiv_precomp_base _ _ _))
+
+/-- The target vertex fiber of the constructed correspondence is
+isomorphic to the original target. -/
+def targetFiberIso {C D : SSet.{u}} (g : D ⟶ C) :
+    D ≅ correspondenceFiber (totalOver g).hom 1 :=
+  representedIso (fun K ↦ (endProbeEquiv g K 1).trans ((probeEquiv g _).trans (oneProbe g K)))
+    (by intro K L a b
+        exact (congrArg (fun t ↦ oneProbe g K (probeEquiv g _ t)) (endProbeEquiv_precomp g 1 a b)).trans
+          (oneProbe_precomp _ _ _))
+
+/-- The product of a simplicial set with the interval, over the interval. -/
+abbrev prism (K : SSet.{u}) : Over (I : SSet.{u}) := Over.mk (snd K I)
+
+/-- The universal cylinder selects the original target diagram as its
+final-color label. Its source coordinate is the composite with the functor. -/
+def cylinderOver {C D : SSet.{u}} (g : D ⟶ C) : prism D ⟶ totalOver g :=
+  (probeEquiv g (prism D)).symm ⟨fst D I ≫ g, (colored (prism D)).ι ≫ fst D I,
+    (Category.assoc _ _ _).symm⟩
+
+theorem cylinderOver_base {C D : SSet.{u}} (g : D ⟶ C) :
+    (probeEquiv g (prism D) (cylinderOver g)).base = fst D I ≫ g :=
+  congrArg Probe.base (Equiv.apply_symm_apply _ _)
+
+theorem cylinderOver_label {C D : SSet.{u}} (g : D ⟶ C) :
+    (probeEquiv g (prism D) (cylinderOver g)).label = (colored (prism D)).ι ≫ fst D I :=
+  congrArg Probe.label (Equiv.apply_symm_apply _ _)
+
+open IntervalCorrespondence in
+/-- The edge of the universal cylinder at a target vertex, over the
+forward edge of the interval. -/
+def crossEdgeOver {C D : SSet.{u}} (g : D ⟶ C) (y : D _⦋0⦌) :
+    Over.mk (𝟙 (I : SSet.{u})) ⟶ totalOver g :=
+  (Over.homMk (intervalEdge y) (lift_snd _ _) : Over.mk (𝟙 _) ⟶ prism D) ≫ cylinderOver g
+
+open IntervalCorrespondence in
+theorem crossEdgeOver_base {C D : SSet.{u}} (g : D ⟶ C) (y : D _⦋0⦌) :
+    (probeEquiv g _ (crossEdgeOver g y)).base = SSet.const (g.app (op ⦋0⦌) y) := by
+  rw [crossEdgeOver, probeEquiv_precomp_base, cylinderOver_base]
+  change intervalEdge y ≫ fst D I ≫ g = _
+  rw [lift_fst_assoc, SSet.const_comp]
+
+open IntervalCorrespondence in
+theorem crossEdgeOver_label {C D : SSet.{u}} (g : D ⟶ C) (y : D _⦋0⦌) :
+    (probeEquiv g _ (crossEdgeOver g y)).label =
+      (colored (Over.mk (𝟙 (I : SSet.{u})))).ι ≫ SSet.const y := by
+  rw [crossEdgeOver, probeEquiv_precomp_label, cylinderOver_label, coloredMap_ι_assoc]
+  change (colored (Over.mk (𝟙 (I : SSet.{u})))).ι ≫ intervalEdge y ≫ fst D I = _
+  rw [lift_fst]
 
 end
 
