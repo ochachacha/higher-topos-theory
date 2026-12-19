@@ -2,11 +2,24 @@ module
 
 public import HigherToposTheory.Chapter2.ContravariantModelStructure
 public import HigherToposTheory.Chapter2.RightFibrationPointwiseEquivalences
+public import HigherToposTheory.Chapter2.CoherentUnstraighteningRightFibration
 public import LeanFormalizations.Quasicategories.KanHomotopyCategory
 public import LeanFormalizations.Quasicategories.OvercategoryRelativeComparison
 public import LeanFormalizations.Quasicategories.FinalVertexRightAnodyne
 public import LeanFormalizations.Quasicategories.PointOvercategoryYoneda
 
+import HigherToposTheory.Chapter4.CategoricalEquivalenceConverse
+import HigherToposTheory.Chapter4.RightMappingComparisonConsequences
+import all HigherToposTheory.Chapter2.CoherentFirstFiberComparison
+import all HigherToposTheory.Chapter2.CoherentStraighteningAdjunction
+import all HigherToposTheory.Chapter2.CoherentRelativeFirstFiberNaturality
+import all HigherToposTheory.Chapter2.RelativeRightConeBaseChange
+import HigherToposTheory.Chapter2.OrdinalFirstFiberMate
+import HigherToposTheory.Chapter2.RightMappingGeometricCounit
+import LeanFormalizations.Quasicategories.CoherentInnerHornRealization
+import LeanFormalizations.Quasicategories.CategoricalEquivalenceOpposite
+import LeanFormalizations.Quasicategories.SimplicialJoinOpposite
+import LeanFormalizations.Quasicategories.StraighteningPointIso
 import LeanFormalizations.Quasicategories.OneSidedFibrationKanFibers
 import LeanFormalizations.Quasicategories.OvercategoryRightFibration
 import LeanFormalizations.Quasicategories.RightConeAnodyne
@@ -336,6 +349,348 @@ theorem contravariantHEquivalences_rightFibrationPointInclusion_of_isFinal
     contravariantHEquivalences C (rightFibrationPointInclusion p x) :=
   contravariantHEquivalences_of_isRightAnodyne _
     ((isRightAnodyne_iff_rightAnodyneExtensions _).2 hx.rightAnodyneExtensions_point)
+
+section OppositeCone
+
+set_option backward.isDefEq.respectTransparency false
+
+open scoped CategoryTheory.Prod
+open LeanFormalizations.Quasicategories.Straightening
+
+private def rightJoinOpIso (A : SSet.{u}) :
+    (LeanFormalizations.Quasicategories.simplicialJoin A (Δ[0] : SSet.{u})).op ≅
+      LeanFormalizations.Quasicategories.simplicialJoin (Δ[0] : SSet.{u}) A.op :=
+  simplicialJoinOpIso A Δ[0] ≪≫
+    LeanFormalizations.Quasicategories.simplicialJoinBifunctor.mapIso ((SSet.stdSimplex.opIso ⦋0⦌).prod (Iso.refl A.op))
+
+private theorem rightJoinOpIso_inl (A : SSet.{u}) :
+    SSet.opFunctor.map (LeanFormalizations.Quasicategories.simplicialJoinInl A (Δ[0] : SSet.{u})) ≫ (rightJoinOpIso A).hom =
+      LeanFormalizations.Quasicategories.simplicialJoinInr (Δ[0] : SSet.{u}) A.op := by
+  rw [rightJoinOpIso, Iso.trans_hom, ← Category.assoc, simplicialJoinOpIso_inl]
+  simp only [Functor.mapIso_hom, Iso.prod_hom, Iso.refl_hom]
+  rw [LeanFormalizations.Quasicategories.simplicialJoinInr_naturality, Category.id_comp]
+
+private theorem rightJoinOpIso_naturality {A B : SSet.{u}} (f : A ⟶ B) :
+    SSet.opFunctor.map (LeanFormalizations.Quasicategories.simplicialJoinBifunctor.map (f ×ₘ 𝟙 (Δ[0] : SSet.{u}))) ≫
+        (rightJoinOpIso B).hom =
+      (rightJoinOpIso A).hom ≫
+        LeanFormalizations.Quasicategories.simplicialJoinBifunctor.map (𝟙 (Δ[0] : SSet.{u}) ×ₘ SSet.opFunctor.map f) := by
+  rw [rightJoinOpIso, rightJoinOpIso, Iso.trans_hom, Iso.trans_hom, ← Category.assoc,
+    simplicialJoinOpIso_naturality, Category.assoc]
+  simp only [Category.assoc, Functor.mapIso_hom, Iso.prod_hom, Iso.refl_hom, SSet.opFunctor.map_id,
+    ← Functor.map_comp, prod_comp, Category.id_comp, Category.comp_id]
+
+private theorem isPushout_rightConeOp (p : X ⟶ C) :
+    IsPushout (LeanFormalizations.Quasicategories.simplicialJoinInr (Δ[0] : SSet.{u}) X.op) (SSet.opFunctor.map p)
+      ((rightJoinOpIso X).inv ≫ SSet.opFunctor.map (cone p))
+      (SSet.opFunctor.map (base p)) := by
+  let : SSet.opFunctor.{u}.IsEquivalence := SSet.opEquivalence.isEquivalence_functor
+  let h := (IsPushout.of_hasPushout (LeanFormalizations.Quasicategories.simplicialJoinInl X (Δ[0] : SSet.{u})) p).map SSet.opFunctor
+  refine h.of_iso (Iso.refl _) (rightJoinOpIso X) (Iso.refl _) (Iso.refl _) ?_ ?_ ?_ ?_
+  · simpa only [Iso.refl_hom, Category.id_comp] using rightJoinOpIso_inl X
+  · simp
+  · simp
+  · simp
+
+private def rightConeOpIso (p : X ⟶ C) :
+    (relativeRightCone p).op ≅ simplicialRelativeLeftCone (SSet.opFunctor.map p) :=
+  (isPushout_rightConeOp p).isoPushout
+
+private theorem rightConeOpIso_cone (p : X ⟶ C) :
+    SSet.opFunctor.map (cone p) ≫ (rightConeOpIso p).hom =
+      (rightJoinOpIso X).hom ≫ simplicialRelativeLeftConeLeg (SSet.opFunctor.map p) := by
+  have h := (isPushout_rightConeOp p).inl_isoPushout_hom
+  change ((rightJoinOpIso X).inv ≫ SSet.opFunctor.map (cone p)) ≫ (rightConeOpIso p).hom =
+      simplicialRelativeLeftConeLeg (SSet.opFunctor.map p) at h
+  rw [← h, Category.assoc, Iso.hom_inv_id_assoc]
+
+private theorem rightConeOpIso_naturality {Y : SSet.{u}} {p : X ⟶ C} {q : Y ⟶ C}
+    (f : X ⟶ Y) (hf : f ≫ q = p) :
+    SSet.opFunctor.map (relativeRightConeMap f hf) ≫ (rightConeOpIso q).hom =
+      (rightConeOpIso p).hom ≫ simplicialRelativeLeftConeMap (SSet.opFunctor.map f)
+        (by rw [← Functor.map_comp, hf]) := by
+  let po := isPushout_rightConeOp p
+  refine po.hom_ext ?_ ?_
+  · rw [Category.assoc, ← Functor.map_comp_assoc, cone_map, Functor.map_comp, Category.assoc,
+      rightConeOpIso_cone, ← Category.assoc (SSet.opFunctor.map _), rightJoinOpIso_naturality,
+      Category.assoc (rightJoinOpIso X).hom, Iso.inv_hom_id_assoc]
+    have hs := po.inl_isoPushout_hom
+    change ((rightJoinOpIso X).inv ≫ SSet.opFunctor.map (cone p)) ≫ (rightConeOpIso p).hom =
+      simplicialRelativeLeftConeLeg (SSet.opFunctor.map p) at hs
+    rw [← Category.assoc, hs, simplicialRelativeLeftConeLeg_map]
+    rfl
+  · have hs := po.inr_isoPushout_hom
+    change SSet.opFunctor.map (base p) ≫ (rightConeOpIso p).hom =
+      simplicialRelativeLeftConeBase (SSet.opFunctor.map p) at hs
+    rw [← Functor.map_comp_assoc, base_map, ← Category.assoc, hs, simplicialRelativeLeftConeBase_map]
+    exact (isPushout_rightConeOp q).inr_isoPushout_hom
+
+private theorem rightCone_isCategoricalEquivalence_of_contravariant {P Q : Over C}
+    (f : P ⟶ Q) (hf : contravariantHEquivalences C f) :
+    SimplicialMap.IsCategoricalEquivalence (relativeRightConeMap f.left f.w) := by
+  have h := (covariantHEquivalences_iff ((overOpFunctor C).map f)).1
+    ((contravariantHEquivalences_iff f).1 hf)
+  apply SimplicialMap.IsCategoricalEquivalence.of_categoricalEquivalences
+  apply (SSet.categoricalEquivalences_op_iff _).1
+  apply SimplicialMap.IsCategoricalEquivalence.categoricalEquivalences
+  apply (SimplicialMap.IsCategoricalEquivalence.of_isIso (rightConeOpIso Q.hom).hom).of_postcomp
+  rw [rightConeOpIso_naturality]
+  exact (SimplicialMap.IsCategoricalEquivalence.of_isIso _).comp h
+
+end OppositeCone
+
+section CoherentClassification
+
+open CategoryTheory.EnrichedCategory
+open LeanFormalizations.Quasicategories.Straightening
+open LeanFormalizations.Quasicategories.RightMappingComparison
+  (enrichedFunctorCategory homMap homMap_comp realizedHomMap vertex vertex_map)
+open scoped CategoryTheory.Prod
+
+attribute [local instance] enrichedFunctorCategory
+local notation "R" => coherentRealization
+local notation "vtx" => coherentRealizationObjectsIso
+local notation "J" => toKanHomotopyCategory
+local notation "B" => coherentRealization.obj C
+local notation "I" => 𝟙 (coherentRealization.obj C)
+
+set_option backward.isDefEq.respectTransparency false in
+private theorem coherentRelativeConeIdentityIso_naturality {P Q : Over C} (f : P ⟶ Q) :
+    coherentRelativeConeMap f.left f.w I ≫ (coherentRelativeConeIdentityIso Q.hom).hom =
+      (coherentRelativeConeIdentityIso P.hom).hom ≫ coherentRealization.map (relativeRightConeMap f.left f.w) := by
+  apply pushout.hom_ext
+  · rw [← Category.assoc, coherentRelativeConeMap_coneLeg, Category.assoc,
+      coherentRelativeConeIdentityIso_joinLeg, ← coherentRealization.map_comp, ← Category.assoc,
+      coherentRelativeConeIdentityIso_joinLeg, ← coherentRealization.map_comp]
+    exact congrArg coherentRealization.map (cone_map f.left f.w).symm
+  · change coherentRelativeConeBase P.hom I ≫ _ = _
+    rw [← Category.assoc, coherentRelativeConeMap_base, coherentRelativeConeIdentityIso_base,
+      ← Category.assoc, coherentRelativeConeIdentityIso_base, ← coherentRealization.map_comp]
+    change coherentRealization.map (base Q.hom) =
+      coherentRealization.map (base P.hom ≫ relativeRightConeMap f.left f.w)
+    rw [base_map]
+
+private abbrev straighteningComponent {P Q : Over C} (f : P ⟶ Q) (s : C _⦋0⦌) :
+    (coherentStraighteningFunctor I |>.obj P).presheaf.value (vertex R vtx s) ⟶
+      (coherentStraighteningFunctor I |>.obj Q).presheaf.value (vertex R vtx s) :=
+  SimplicialPresheafDiagram.component ((coherentStraighteningFunctor I).map f) (vertex R vtx s)
+
+private abbrev toRealizedConeHom (p : X ⟶ C) (s : C _⦋0⦌) :=
+  homMap (coherentRelativeConeIdentityIso p).hom
+    (coherentRelativeConeIdentityIso_label p s) (coherentRelativeConeIdentityIso_apex p)
+
+private instance (p : X ⟶ C) (s : C _⦋0⦌) : IsIso (toRealizedConeHom p s) :=
+  CoherentWeight.isIso_homMap_iso (coherentRelativeConeIdentityIso p) _ _
+
+set_option backward.isDefEq.respectTransparency false in
+private theorem straighteningComponent_comp_toRealizedConeHom {P Q : Over C}
+    (f : P ⟶ Q) (s : C _⦋0⦌) :
+    straighteningComponent f s ≫ toRealizedConeHom Q.hom s =
+      toRealizedConeHom P.hom s ≫ straighteningValueMap R vtx s f.left f.w := by
+  unfold straighteningComponent
+  rw [coherentStraighteningFunctor_map_component]
+  unfold toRealizedConeHom straighteningValueMap realizedHomMap
+  let h := coherentRelativeConeIdentityIso_naturality f
+  let hx := (congrArg (fun k : coherentRealization.obj C ⟶ coherentRelativeCone Q.hom I ↦ k.obj (vertex R vtx s))
+    (coherentRelativeConeMap_base f.left f.w I))
+  let hy := coherentRelativeConeMap_apex I f.left f.w
+  let ux := coherentRelativeConeIdentityIso_label P.hom s
+  let uy := coherentRelativeConeIdentityIso_apex P.hom
+  let vx := coherentRelativeConeIdentityIso_label Q.hom s
+  let vy := coherentRelativeConeIdentityIso_apex Q.hom
+  let w := relativeRightConeMap f.left f.w
+  let wx := (vertex_map R vtx w _).trans (congrArg (vertex R vtx) (map_atBase s f.left f.w))
+  let wy := (vertex_map R vtx w _).trans (congrArg (vertex R vtx) (map_apex f.left f.w))
+  exact (homMap_comp h hx hy vx vy ((congrArg (coherentRealization.map w).obj ux).trans wx)
+    ((congrArg (coherentRealization.map w).obj uy).trans wy)).trans
+    (homMap_comp rfl ux uy wx wy _ _).symm
+
+set_option backward.isDefEq.respectTransparency false in
+private theorem isIso_straighteningComponent_of_contravariant {P Q : Over C}
+    (f : P ⟶ Q) (hf : contravariantHEquivalences C f) (s : C _⦋0⦌) :
+    IsIso (toKanHomotopyCategory.map (straighteningComponent f s)) := by
+  have hv := (SimplicialMap.isGeometricEquivalence_iff _).1
+    (rightCone_isCategoricalEquivalence_of_contravariant f hf)
+  have hg : IsIso (toKanHomotopyCategory.map (straighteningValueMap R vtx s f.left f.w)) := by
+    have hh := (SimplicialFunctor.isFullyFaithful_iff toKanHomotopyCategory _).1 hv.1
+      (vertex R vtx (atBase P.hom s)) (vertex R vtx (apex P.hom))
+    unfold straighteningValueMap realizedHomMap homMap
+    rw [Functor.map_comp]
+    exact IsIso.comp_isIso
+  have hs := congrArg toKanHomotopyCategory.map (straighteningComponent_comp_toRealizedConeHom f s)
+  simp only [Functor.map_comp] at hs
+  have ht : IsIso (toKanHomotopyCategory.map (straighteningComponent f s) ≫ toKanHomotopyCategory.map (toRealizedConeHom Q.hom s)) :=
+    hs.symm ▸ IsIso.comp_isIso
+  exact IsIso.of_isIso_comp_right _ (toKanHomotopyCategory.map (toRealizedConeHom Q.hom s))
+
+set_option backward.isDefEq.respectTransparency false in
+private theorem coherentFirstFiberComparison_toRealized (p : X ⟶ C) (s : C _⦋0⦌) :
+    coherentFirstFiberComparison p I s ≫ toRealizedConeHom p s =
+      fiberToStraightening R vtx p s := by
+  rw [coherentFirstFiberComparison_identity, HigherToposTheory.rightMappingComparison_eq_shared,
+    ← Functor.map_comp_assoc]
+  unfold fiberToStraightening
+  congr 2
+  apply (LeanFormalizations.Quasicategories.rightMappingSpaceHomEquiv _ _ _).injective
+  apply Subtype.ext
+  rw [rightMappingSpaceIso_probe, simplicialRelativeRightConeFiberLift_join]
+  exact (fiberLift_join p s).symm
+
+set_option backward.isDefEq.respectTransparency false in
+private theorem fiberToStraightening_naturality {P Q : Over C} (f : P ⟶ Q) (s : C _⦋0⦌) :
+    (LeanFormalizations.Quasicategories.rightMappingRealization R vtx).map
+      (vertexFiberMap P.hom Q.hom f.left f.w (SSet.const s)) ≫ fiberToStraightening R vtx Q.hom s =
+      fiberToStraightening R vtx P.hom s ≫ straighteningValueMap R vtx s f.left f.w := by
+  have w : f.left ≫ Q.hom = P.hom ≫ 𝟙 C := f.w.trans (Category.comp_id _).symm
+  have hmap : relativeFirstFiberBaseChange P.hom Q.hom f.left (𝟙 C) w s =
+      vertexFiberMap P.hom Q.hom f.left f.w (SSet.const s) := by
+    apply pullback.hom_ext
+    · simp only [relativeFirstFiberBaseChange, Category.assoc, pullback.congrHom_hom,
+        Category.comp_id, simplicialRelativeRightConeFiberMap, vertexFiberMap,
+        pullback.lift_fst]
+      exact (pullback.lift_fst _ _ _).symm
+    · exact SSet.stdSimplex.isTerminalObj₀.hom_ext _ _
+  have hcone : relativeFirstFiberConeMap P.hom Q.hom f.left (𝟙 C) w =
+      relativeRightConeMap f.left f.w := by
+    rw [relativeFirstFiberConeMap_eq]
+    apply pushout.hom_ext
+    · change simplicialRelativeJoinLeg P.hom ≫ simplicialRelativeRightConeMap P.hom Q.hom f.left (𝟙 C) w =
+        cone P.hom ≫ relativeRightConeMap f.left f.w
+      rw [cone_map]
+      exact pushout.inl_desc _ _ _
+    · change pushout.inr _ P.hom ≫ simplicialRelativeRightConeMap P.hom Q.hom f.left (𝟙 C) w =
+        base P.hom ≫ relativeRightConeMap f.left f.w
+      rw [base_map, simplicialRelativeRightConeMap_base, Category.id_comp]
+      rfl
+  have h := coherentRelativeFirstFiber_naturality P.hom Q.hom f.left (𝟙 C) w s
+  rw [hmap] at h
+  refine h.trans ?_
+  apply congrArg (fiberToStraightening R vtx P.hom s ≫ ·)
+  let g := relativeRightConeMap f.left f.w
+  exact homMap_congr_functor (congrArg coherentRealization.map hcone) _ _
+    ((vertex_map R vtx g _).trans (congrArg (vertex R vtx) (map_atBase s f.left f.w)))
+    ((vertex_map R vtx g _).trans (congrArg (vertex R vtx) (map_apex f.left f.w)))
+
+private theorem isIso_firstFiber_slice [C.Quasicategory] (p : X ⟶ C) (x : X _⦋0⦌)
+    (s : C _⦋0⦌) :
+    IsIso (toKanHomotopyCategory.map (fiberToStraightening R vtx (rightFibrationBaseSlice p x).hom s)) := by
+  apply isIso_toKanHomotopyCategory_map_of_simplicialGeometricWeakEquivalences
+  change simplicialGeometricWeakEquivalences (fiberToStraightening R vtx
+    (leftJoinExtensionsProjection ((SSet.const x : (Δ[0] : SSet.{u}) ⟶ X) ≫ p)) s)
+  rw [SSet.const_comp]
+  exact simplicialGeometricWeakEquivalences_fiberToStraightening_sliceProjection s _
+
+private theorem coherentFirstFiberMap_eq_vertexFiberMap {P Q : Over C} (f : P ⟶ Q)
+    (s : C _⦋0⦌) :
+    vertexFiberMap P.hom Q.hom f.left f.w (SSet.const s) = coherentFirstFiberMap s f := by
+  apply pullback.hom_ext
+  · rw [vertexFiberMap, pullback.lift_fst, firstFiberMap_fst]
+  · exact SSet.stdSimplex.isTerminalObj₀.hom_ext _ _
+
+set_option backward.isDefEq.respectTransparency false in
+private theorem mono_firstFiber_of_classification
+    (p : X ⟶ C)
+    (F : SimplicialPresheafDiagram (coherentRealization.obj C))
+    [∀ b, (F.presheaf.value b).KanComplex]
+    (m : Over.mk p ⟶ (coherentUnstraighteningFunctor I).obj F)
+    (hm : RightFibrationPointwiseEquivalence m) (s : C _⦋0⦌) :
+    Mono (toKanHomotopyCategory.map (fiberToStraightening R vtx p s)) := by
+  let j := (coherentUnstraighteningFunctorFiberIso I F s).hom
+  let α := ((coherentStraighteningAdjunction I).homEquiv (Over.mk p) F).symm m
+  let c := SimplicialPresheafDiagram.component α (coherentUnstraighteningLabel I s)
+  have hClass : IsIso (toKanHomotopyCategory.map (coherentFirstFiberMap s m)) :=
+    isIso_toKanHomotopyCategory_map_of_simplicialGeometricWeakEquivalences _
+      (simplicialGeometricWeakEquivalences_of_homotopyInverse
+        (coherentFirstFiberMap_eq_vertexFiberMap m s ▸ hm (SSet.const s)))
+  have hMate : IsIso (toKanHomotopyCategory.map
+      ((coherentRightMappingAdjunction.homEquiv _ _).symm (coherentFirstFiberMap s m ≫ j))) := by
+    apply (coherentRightMappingAdjunction_isIso_kanClass_iff _).2
+    rw [Functor.map_comp]
+    infer_instance
+  have h : IsIso (toKanHomotopyCategory.map (coherentFirstFiberComparison p I s) ≫
+      toKanHomotopyCategory.map c) := by
+    rw [← Functor.map_comp, ← coherentFirstFiberComparison_mate]
+    exact hMate
+  have hMono : Mono (toKanHomotopyCategory.map (coherentFirstFiberComparison p I s)) :=
+    mono_of_mono _ (toKanHomotopyCategory.map c)
+  rw [← coherentFirstFiberComparison_toRealized, Functor.map_comp]
+  infer_instance
+
+set_option backward.isDefEq.respectTransparency false in
+/-- The converse to the point-inclusion criterion, for an actual classifying
+Kan diagram and a pointwise equivalence to its coherent unstraightening. -/
+theorem isFinal_of_contravariantHEquivalences_rightFibrationPointInclusion
+    [X.Quasicategory] [C.Quasicategory] (p : X ⟶ C) (hp : rightFibrations p) (x : X _⦋0⦌)
+    (F : SimplicialPresheafDiagram (coherentRealization.obj C))
+    [∀ b, (F.presheaf.value b).KanComplex]
+    (m : Over.mk p ⟶ (coherentUnstraighteningFunctor I).obj F)
+    (hm : RightFibrationPointwiseEquivalence m)
+    (h : contravariantHEquivalences C (rightFibrationPointInclusion p x)) :
+    IsFinal X x := by
+  let f := rightFibrationSliceRepresentative p hp x
+  let i := rightFibrationBaseSliceIdentity p x
+  have hi : contravariantHEquivalences C i :=
+    contravariantHEquivalences_of_isRightAnodyne _
+      ((isRightAnodyne_iff_rightAnodyneExtensions _).2 (rightFibrationBaseSliceIdentity_rightAnodyne p x))
+  have hf : contravariantHEquivalences C f := by
+    rw [contravariantHEquivalences_iff, covariantHEquivalences_iff] at hi h ⊢
+    have hh := rightFibrationBaseSliceIdentity_comp_representative p hp x
+    change SimplicialMap.IsCategoricalEquivalence
+      ((simplicialRelativeLeftConeFunctor C.op).map ((overOpFunctor C).map f))
+    apply hi.of_precomp
+    change SimplicialMap.IsCategoricalEquivalence
+      (((simplicialRelativeLeftConeFunctor C.op).map ((overOpFunctor C).map i)) ≫
+        ((simplicialRelativeLeftConeFunctor C.op).map ((overOpFunctor C).map f)))
+    rw [← Functor.map_comp, ← Functor.map_comp, hh]
+    exact h
+  apply (isFinal_iff_rightFibrationPointwiseEquivalence_sliceRepresentative p hp x).2
+  intro v
+  obtain ⟨s, rfl⟩ := SSet.yonedaEquiv.symm.surjective v
+  rw [SSet.yonedaEquiv_symm_zero]
+  let g := vertexFiberMap _ _ f.left f.w (SSet.const s)
+  let A := LeanFormalizations.Quasicategories.rightMappingRealization R vtx
+  let l := toKanHomotopyCategory.map (fiberToStraightening R vtx (rightFibrationBaseSlice p x).hom s)
+  let r := toKanHomotopyCategory.map (fiberToStraightening R vtx p s)
+  let t := toKanHomotopyCategory.map (straighteningValueMap R vtx s f.left f.w)
+  have ht : IsIso t := by
+    have := isIso_straighteningComponent_of_contravariant f hf s
+    have he := congrArg toKanHomotopyCategory.map (straighteningComponent_comp_toRealizedConeHom f s)
+    simp only [Functor.map_comp] at he
+    have hc : IsIso (toKanHomotopyCategory.map (toRealizedConeHom (rightFibrationBaseSlice p x).hom s) ≫ t) :=
+      he ▸ IsIso.comp_isIso
+    exact IsIso.of_isIso_comp_left (toKanHomotopyCategory.map (toRealizedConeHom (rightFibrationBaseSlice p x).hom s)) t
+  have hl : IsIso l := isIso_firstFiber_slice p x s
+  have hn : toKanHomotopyCategory.map (A.map g) ≫ r = l ≫ t := by
+    dsimp only [r, l, t]
+    rw [← Functor.map_comp, ← Functor.map_comp]
+    exact congrArg toKanHomotopyCategory.map (fiberToStraightening_naturality f s)
+  have hc : IsIso (toKanHomotopyCategory.map (A.map g) ≫ r) := hn.symm ▸ IsIso.comp_isIso
+  have hr : Mono r := mono_firstFiber_of_classification p F m hm s
+  have hr' : IsSplitEpi r :=
+    ⟨⟨inv (toKanHomotopyCategory.map (A.map g) ≫ r) ≫ toKanHomotopyCategory.map (A.map g),
+      by rw [Category.assoc, IsIso.inv_hom_id]⟩⟩
+  have hrIso := isIso_of_mono_of_isSplitEpi r
+  have hg : IsIso (toKanHomotopyCategory.map (A.map g)) :=
+    IsIso.of_isIso_comp_right _ r
+  have hProj := fun K ↦ isIso_toKanHomotopyCategory_map_of_simplicialGeometricWeakEquivalences _
+    (coherentRightMappingProjection_geometricWeakEquivalence K)
+  have hNat := congrArg toKanHomotopyCategory.map (coherentRightMappingProjection.naturality g)
+  simp only [Functor.map_comp] at hNat
+  have hl' := hProj ((rightFibrationBaseSliceToKan p x s).obj)
+  have hr'' := hProj ((rightFibrationFiberToKan p hp s).obj)
+  have hg' : IsIso (toKanHomotopyCategory.map g) := by
+    have hComp : IsIso (toKanHomotopyCategory.map
+        (coherentRightMappingProjection.app ((rightFibrationBaseSliceToKan p x s).obj)) ≫
+      toKanHomotopyCategory.map g) := hNat ▸ IsIso.comp_isIso
+    exact IsIso.of_isIso_comp_left (toKanHomotopyCategory.map
+      (coherentRightMappingProjection.app ((rightFibrationBaseSliceToKan p x s).obj))) _
+  let : (pullback (rightFibrationBaseSlice p x).hom (SSet.const s : (Δ[0] : SSet.{u}) ⟶ C)).KanComplex :=
+    (rightFibrationBaseSliceToKan p x s).isKan
+  let : (pullback (Over.mk p).hom (SSet.const s : (Δ[0] : SSet.{u}) ⟶ C)).KanComplex :=
+    (rightFibrationFiberToKan p hp s).isKan
+  exact (isIso_toKanHomotopyCategory_map_iff_of_kan g).1 hg'
+
+end CoherentClassification
 
 end
 
