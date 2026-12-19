@@ -355,7 +355,7 @@ ref,kind,subsection,pdf_page,printed_page,status,lean_declarations,notes
 3.2.2.7,Proposition,3.2.2,198,180,planned,,
 3.2.2.8,Proposition,3.2.2,199,181,planned,,
 3.2.2.9,Lemma,3.2.2,200,182,planned,,
-3.2.2.10,Proposition,3.2.2,201,183,planned,,
+3.2.2.10,Proposition,3.2.2,201,183,planned,HigherToposTheory.categoricalEquivalence_of_mono_initialEdgeComparisons | HigherToposTheory.categoricalEquivalences_covariantMappingSimplexQuasiEquivalence_iff_forwardHoms | HigherToposTheory.isIso_opHomotopyEnrichmentPostcompose_of_cocartesianEdge_overSimplex,For the covariant dual the actual quasi-equivalence reduces to a monic first transition and the initial cylinder comparison. The total map is essentially surjective and its reverse realized Homs are isomorphisms. The target coCartesian edge test holds on opposite realized Homs. Forward realized Homs across the source cylinder remain to be compared.
 3.2.2.11,Proposition,3.2.2,202,184,planned,,
 3.2.2.12,Corollary,3.2.2,203,185,planned,,
 3.2.2.13,Corollary,3.2.2,205,187,planned,,
