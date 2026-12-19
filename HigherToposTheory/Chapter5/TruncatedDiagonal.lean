@@ -1,8 +1,11 @@
 module
 
+public import HigherToposTheory.Chapter1.FunctorSimplicialSets
 public import HigherToposTheory.Chapter2.TruncatedKanComplexes
+public import LeanFormalizations.Quasicategories.PointwiseIsomorphisms
 import HigherToposTheory.Chapter1.SimplicialLocalizedVertices
 import HigherToposTheory.Chapter2.TruncatedKanSimplexExtensions
+import LeanFormalizations.Quasicategories.CategoricalAnodyneSequential
 import LeanFormalizations.Quasicategories.EdgeSectionEvaluation
 import LeanFormalizations.Quasicategories.KanPushoutGluing
 import LeanFormalizations.Quasicategories.KanQuillenCriterion
@@ -21,7 +24,8 @@ import Mathlib.CategoryTheory.SmallObject.TransfiniteCompositionLifting
 [HTT Lemma 5.5.6.17](https://www.math.ias.edu/~lurie/papers/HTT.pdf#page=514)
 (April 2017 edition, printed p. 496): a Kan complex `X` is `k`-truncated for
 `k ≥ -2` exactly when the diagonal `X ⟶ X^{∂Δ[k+2]}` is a homotopy
-equivalence.
+equivalence. The diagonal is `functorDiagonal`, and evaluation at a vertex is
+the shared `PointwiseIsomorphisms.evaluation`.
 
 The printed proof evaluates at a vertex and computes the homotopy groups of the
 fibers. Here the diagonal factors through the cotensor with `Δ[k+2]`, whose
@@ -41,7 +45,7 @@ trivial Kan fibration.
 public section
 
 open CategoryTheory HomotopicalAlgebra Limits MonoidalCategory MonoidalClosed MorphismProperty
-open CartesianMonoidalCategory (snd lift)
+open CartesianMonoidalCategory (lift)
 open LeanFormalizations.Quasicategories SSet
 open scoped Simplicial MonoidalCategory.Arrow SSet.modelCategoryQuillen
 
@@ -51,27 +55,47 @@ namespace HigherToposTheory
 
 noncomputable section
 
-/-- The diagonal `X ⟶ X^K` sends each simplex of `X` to the constant family over `K`. -/
-def cotensorDiagonal (K X : SSet.{u}) : X ⟶ (ihom K).obj X :=
-  curry (snd K X)
-
 /-- Restricting a constant family along `f : A ⟶ K` gives the constant family over `A`. -/
-@[reassoc]
-theorem cotensorDiagonal_pre {A K : SSet.{u}} (f : A ⟶ K) (X : SSet.{u}) :
-    cotensorDiagonal K X ≫ (pre f).app X = cotensorDiagonal A X := by
-  rw [cotensorDiagonal, curry_pre_app, CartesianMonoidalCategory.whiskerRight_snd]
+@[reassoc (attr := simp)]
+theorem functorDiagonal_pre {A K : SSet.{u}} (f : A ⟶ K) (X : SSet.{u}) :
+    functorDiagonal K X ≫ (pre f).app X = functorDiagonal A X := by
+  rw [functorDiagonal, curry_pre_app, CartesianMonoidalCategory.whiskerRight_snd]
   rfl
 
-private theorem cotensorDiagonal_point_hom (X : SSet.{u}) :
-    cotensorDiagonal (Δ[0] : SSet.{u}) X ≫ pointCotensorNatIso.hom.app X = 𝟙 X := by
-  rw [pointCotensorNatIso_hom_app, cotensorDiagonal, CartesianMonoidalCategory.comp_lift_assoc,
+/-- Evaluating a constant family at a vertex recovers the simplex, so `e ∘ δ = id`. -/
+@[reassoc (attr := simp)]
+theorem functorDiagonal_evaluation (K X : SSet.{u}) (a : K _⦋0⦌) :
+    functorDiagonal K X ≫ PointwiseIsomorphisms.evaluation K X a = 𝟙 X := by
+  rw [PointwiseIsomorphisms.evaluation, CartesianMonoidalCategory.comp_lift_assoc,
     SSet.comp_const, Category.comp_id]
-  have h : lift (SSet.const (stdSimplex.obj₀Equiv.symm 0)) (curry (snd (Δ[0] : SSet.{u}) X)) =
-      lift (SSet.const (stdSimplex.obj₀Equiv.symm 0)) (𝟙 X) ≫
-        ((Δ[0] : SSet.{u}) ◁ curry (snd (Δ[0] : SSet.{u}) X)) := by
+  have h : lift (SSet.const a) (functorDiagonal K X) =
+      lift (SSet.const a) (𝟙 X) ≫ (K ◁ functorDiagonal K X) := by
     simp
-  rw [h, Category.assoc, ← uncurry_eq, uncurry_curry]
+  rw [h, Category.assoc, ← uncurry_eq, uncurry_functorDiagonal]
   exact CartesianMonoidalCategory.lift_snd _ _
+
+/-- Evaluation at a vertex is restriction to that vertex followed by the
+identification of the point cotensor. -/
+private theorem evaluation_eq_pre (K X : SSet.{u}) (a : K _⦋0⦌) :
+    PointwiseIsomorphisms.evaluation K X a =
+      (pre (SSet.yonedaEquiv.symm a)).app X ≫ pointCotensorNatIso.hom.app X := by
+  rw [pointCotensorNatIso_hom_app, CartesianMonoidalCategory.comp_lift_assoc,
+    SSet.comp_const, Category.comp_id]
+  have h : lift (SSet.const (stdSimplex.obj₀Equiv.symm 0))
+      ((pre (SSet.yonedaEquiv.symm a)).app X) =
+      lift (SSet.const (stdSimplex.obj₀Equiv.symm 0)) (𝟙 _) ≫
+        ((Δ[0] : SSet.{u}) ◁ (pre (SSet.yonedaEquiv.symm a)).app X) := by
+    simp
+  rw [h, Category.assoc, id_tensor_pre_app_comp_ev, ← Category.assoc,
+    CartesianMonoidalCategory.lift_whiskerRight, SSet.yonedaEquiv_symm_zero, SSet.comp_const]
+  rfl
+
+private theorem functorDiagonal_point (X : SSet.{u}) :
+    functorDiagonal (Δ[0] : SSet.{u}) X = pointCotensorNatIso.inv.app X := by
+  rw [← cancel_mono (pointCotensorNatIso.hom.app X), Iso.inv_hom_id_app]
+  have h := functorDiagonal_evaluation (Δ[0] : SSet.{u}) X (stdSimplex.obj₀Equiv.symm 0)
+  rwa [evaluation_eq_pre, stdSimplex.isTerminalObj₀.hom_ext (SSet.yonedaEquiv.symm _) (𝟙 _),
+    pre_id, NatTrans.id_app, Category.id_comp] at h
 
 private theorem isIso_kan_of_rlp {E B : SSet.{u}} {p : E ⟶ B}
     (h : (monomorphisms SSet.{u}).rlp p) : IsIso (toKanHomotopyCategory.map p) :=
@@ -80,17 +104,13 @@ private theorem isIso_kan_of_rlp {E B : SSet.{u}} {p : E ⟶ B}
 
 /-- The diagonal into `X^{∂Δ[n]}` is a Kan equivalence exactly when restriction
 from `X^{Δ[n]}` is one. -/
-private theorem isIso_kan_cotensorDiagonal_boundary_iff (X : SSet.{u}) [X.KanComplex] (n : ℕ) :
-    IsIso (toKanHomotopyCategory.map (cotensorDiagonal (∂Δ[n] : SSet.{u}) X)) ↔
+private theorem isIso_kan_functorDiagonal_boundary_iff (X : SSet.{u}) [X.KanComplex] (n : ℕ) :
+    IsIso (toKanHomotopyCategory.map (functorDiagonal (∂Δ[n] : SSet.{u}) X)) ↔
       IsIso (toKanHomotopyCategory.map ((pre (boundary n).ι).app X)) := by
   let F := toKanHomotopyCategory.{u}
   let t := stdSimplex.isTerminalObj₀.{u}.from (Δ[n] : SSet.{u})
-  have h₀ : cotensorDiagonal (Δ[0] : SSet.{u}) X = pointCotensorNatIso.inv.app X := by
-    rw [← cancel_mono (pointCotensorNatIso.hom.app X), cotensorDiagonal_point_hom,
-      Iso.inv_hom_id_app]
-    rfl
-  have : IsIso (cotensorDiagonal (Δ[0] : SSet.{u}) X) := by
-    rw [h₀]
+  have : IsIso (functorDiagonal (Δ[0] : SSet.{u}) X) := by
+    rw [functorDiagonal_point]
     infer_instance
   have ht : IsIso (F.map t) :=
     (simplicialGeometricWeakEquivalences_iff_isIso_toKanHomotopyCategory_map t).1
@@ -98,21 +118,10 @@ private theorem isIso_kan_cotensorDiagonal_boundary_iff (X : SSet.{u}) [X.KanCom
   have hpre : IsIso (F.map ((pre t).app X)) :=
     (isIso_toKanHomotopyCategory_map_iff_of_kan _).2
       ((isIso_toKanHomotopyCategory_map_iff_pre t).1 ht X)
-  have hδ : cotensorDiagonal (∂Δ[n] : SSet.{u}) X =
-      (cotensorDiagonal (Δ[0] : SSet.{u}) X ≫ (pre t).app X) ≫ (pre (boundary n).ι).app X := by
-    rw [cotensorDiagonal_pre, cotensorDiagonal_pre]
+  have hδ : functorDiagonal (∂Δ[n] : SSet.{u}) X =
+      (functorDiagonal (Δ[0] : SSet.{u}) X ≫ (pre t).app X) ≫ (pre (boundary n).ι).app X := by
+    rw [functorDiagonal_pre, functorDiagonal_pre]
   rw [hδ, F.map_comp, F.map_comp, isIso_comp_left_iff]
-
-/-- Lifting against `g` after restricting along `f` is symmetric in `f` and `g`:
-both say that `X` extends along the pushout-product of `f` and `g`. -/
-private theorem hasLiftingProperty_pre_comm {A B K L : SSet.{u}} (f : A ⟶ B) (g : K ⟶ L)
-    (X : SSet.{u}) :
-    HasLiftingProperty g ((pre f).app X) ↔ HasLiftingProperty f ((pre g).app X) := by
-  rw [← Arrow.PushoutProduct.hasLiftingProperty_mk_isTerminal_iff (X := X)
-      stdSimplex.isTerminalObj₀.{u},
-    ← Arrow.PushoutProduct.hasLiftingProperty_mk_isTerminal_iff (X := X)
-      stdSimplex.isTerminalObj₀.{u}]
-  exact HasLiftingProperty.iff_of_arrow_iso_left (Arrow.PushoutProduct.braiding _ _) _
 
 /-- A monomorphism whose missing simplices all have dimension at least `n`
 lifts against every map that lifts against the boundaries of dimension at least `n`. -/
@@ -157,9 +166,9 @@ private theorem rlp_pre_boundary_succ {X : SSet.{u}} [X.KanComplex] (m : ℕ)
       (anodyneExtensions.horn_ι 0)
   have h₁ : (monomorphisms SSet.{u}).rlp ((pre j₁).app X) := by
     intro K L g hg
-    rw [hasLiftingProperty_pre_comm]
+    apply SSet.hasLiftingProperty_pre_swap
     have : HasLiftingProperty (boundary m).ι ((pre g).app X) :=
-      (hasLiftingProperty_pre_comm _ _ X).1 (h g hg)
+      SSet.hasLiftingProperty_pre_swap _ _ (h g hg)
     exact (prefixPointJoinBoundary_isPushout m).hasLiftingProperty _
   have hcomp : (pre (j₁ ≫ j₂)).app X = (pre j₂).app X ≫ (pre j₁).app X := by
     rw [pre_map, NatTrans.comp_app]
@@ -211,47 +220,40 @@ theorem isHomotopyTruncated_iff_rlp_monomorphisms_pre_boundary {X : SSet.{u}} [X
 /-- **HTT Lemma 5.5.6.17**, indexed by `n = k + 2`. A Kan complex is
 `(n - 2)`-truncated exactly when its diagonal into `X^{∂Δ[n]}` is a simplicial
 homotopy equivalence. -/
-theorem isHomotopyTruncated_sub_two_iff_cotensorDiagonal {X : SSet.{u}} [X.KanComplex]
+theorem isHomotopyTruncated_sub_two_iff_functorDiagonal {X : SSet.{u}} [X.KanComplex]
     (n : ℕ) :
     IsHomotopyTruncated ((n : ℤ) - 2) X ↔
-      HasSimplicialHomotopyInverse (cotensorDiagonal (∂Δ[n] : SSet.{u}) X) := by
+      HasSimplicialHomotopyInverse (functorDiagonal (∂Δ[n] : SSet.{u}) X) := by
   rw [isHomotopyTruncated_iff_rlp_monomorphisms_pre_boundary,
     rlp_monomorphisms_iff_isIso_toKanHomotopyCategory_map_of_fibration,
-    ← isIso_toKanHomotopyCategory_map_iff_of_kan, isIso_kan_cotensorDiagonal_boundary_iff]
+    ← isIso_toKanHomotopyCategory_map_iff_of_kan, isIso_kan_functorDiagonal_boundary_iff]
 
 /-- **HTT Lemma 5.5.6.17.** For `k ≥ -2`, a Kan complex `X` is `k`-truncated
-exactly when the diagonal `X ⟶ X^{∂Δ[k+2]}` is a simplicial homotopy equivalence. -/
-theorem isHomotopyTruncated_iff_cotensorDiagonal {X : SSet.{u}} [X.KanComplex] {k : ℤ}
+exactly when the diagonal `X ⟶ X^{∂Δ[k+2]}` is a simplicial homotopy equivalence.
+The hypothesis `-2 ≤ k` follows HTT. The equivalence also holds for `k < -2`, since
+`IsHomotopyTruncated k` then means contractibility and `(k + 2).toNat = 0`. -/
+theorem isHomotopyTruncated_iff_functorDiagonal {X : SSet.{u}} [X.KanComplex] {k : ℤ}
     (hk : -2 ≤ k) :
     IsHomotopyTruncated k X ↔
-      HasSimplicialHomotopyInverse (cotensorDiagonal (∂Δ[(k + 2).toNat] : SSet.{u}) X) := by
-  rw [← isHomotopyTruncated_sub_two_iff_cotensorDiagonal, Int.toNat_of_nonneg (by omega),
+      HasSimplicialHomotopyInverse (functorDiagonal (∂Δ[(k + 2).toNat] : SSet.{u}) X) := by
+  rw [← isHomotopyTruncated_sub_two_iff_functorDiagonal, Int.toNat_of_nonneg (by omega),
     add_sub_cancel_right]
 
-/-- Evaluation `X^K ⟶ X` at a vertex `v` of `K`. -/
-def cotensorEvaluation {K : SSet.{u}} (v : (Δ[0] : SSet.{u}) ⟶ K) (X : SSet.{u}) :
-    (ihom K).obj X ⟶ X :=
-  (pre v).app X ≫ pointCotensorNatIso.hom.app X
-
-/-- Evaluating a constant family at a vertex recovers the simplex, so `e ∘ δ = id`. -/
-@[reassoc (attr := simp)]
-theorem cotensorDiagonal_cotensorEvaluation {K : SSet.{u}} (v : (Δ[0] : SSet.{u}) ⟶ K)
-    (X : SSet.{u}) : cotensorDiagonal K X ≫ cotensorEvaluation v X = 𝟙 X := by
-  rw [cotensorEvaluation, cotensorDiagonal_pre_assoc, cotensorDiagonal_point_hom]
-
 /-- The concluding form of the printed proof, with `n = k + 2`. Evaluation at a
-vertex of `∂Δ[n]` is a trivial Kan fibration exactly when `X` is `k`-truncated. -/
-theorem isHomotopyTruncated_sub_two_iff_rlp_monomorphisms_cotensorEvaluation {X : SSet.{u}}
-    [X.KanComplex] {n : ℕ} (v : (Δ[0] : SSet.{u}) ⟶ ∂Δ[n]) :
+vertex `a` of `∂Δ[n]` is a trivial Kan fibration exactly when `X` is `k`-truncated. -/
+theorem isHomotopyTruncated_sub_two_iff_rlp_monomorphisms_evaluation {X : SSet.{u}}
+    [X.KanComplex] {n : ℕ} (a : (∂Δ[n] : SSet.{u}) _⦋0⦌) :
     IsHomotopyTruncated ((n : ℤ) - 2) X ↔
-      (monomorphisms SSet.{u}).rlp (cotensorEvaluation v X) := by
-  have : Mono v := stdSimplex.isTerminalObj₀.mono_from v
-  have : Fibration (cotensorEvaluation v X) := (fibration_iff _).2
-    ((fibrations SSet.{u}).comp_mem _ _ (mem_fibrations _) ((fibrations SSet.{u}).of_isIso _))
+      (monomorphisms SSet.{u}).rlp (PointwiseIsomorphisms.evaluation (∂Δ[n] : SSet.{u}) X a) := by
+  have : Mono (SSet.yonedaEquiv.symm a) := stdSimplex.isTerminalObj₀.mono_from _
+  have : Fibration (PointwiseIsomorphisms.evaluation (∂Δ[n] : SSet.{u}) X a) := by
+    rw [evaluation_eq_pre]
+    exact (fibration_iff _).2 ((fibrations SSet.{u}).comp_mem _ _ (mem_fibrations _)
+      ((fibrations SSet.{u}).of_isIso _))
   let F := toKanHomotopyCategory.{u}
-  have h := congrArg F.map (cotensorDiagonal_cotensorEvaluation v X)
+  have h := congrArg F.map (functorDiagonal_evaluation (∂Δ[n] : SSet.{u}) X a)
   rw [F.map_comp, F.map_id] at h
-  rw [isHomotopyTruncated_sub_two_iff_cotensorDiagonal,
+  rw [isHomotopyTruncated_sub_two_iff_functorDiagonal,
     ← isIso_toKanHomotopyCategory_map_iff_of_kan,
     rlp_monomorphisms_iff_isIso_toKanHomotopyCategory_map_of_fibration]
   constructor
