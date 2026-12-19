@@ -1104,6 +1104,38 @@ def rightMappingSpaceHomotopyComparison (x y : M _⦋0⦌) :
       (vtx M x ⟶[H] vtx M y) :=
   (L).map (rightMappingRealization.map (rightMappingSpaceIso x y).inv ≫ rightMappingComparison x y)
 
+/-- On a quasicategory, the localized comparison is an isomorphism. -/
+theorem isIso_rightMappingSpaceHomotopyComparison [M.Quasicategory] (x y : M _⦋0⦌) :
+    IsIso (rightMappingSpaceHomotopyComparison x y) := by
+  rw [rightMappingSpaceHomotopyComparison, Functor.map_comp]
+  have := isIso_hRightMappingComparison x y
+  infer_instance
+
+set_option backward.isDefEq.respectTransparency false in
+/-- The shared comparison commutes with the actual right mapping map of an ambient functor. -/
+theorem rightMappingSpaceHomotopyComparison_naturality {X Y : SSet.{u}} (g : X ⟶ Y)
+    (x y : X _⦋0⦌) :
+    (L).map (rightMappingRealization.map (LeanFormalizations.Quasicategories.rightMappingSpaceMap g x y)) ≫
+        rightMappingSpaceHomotopyComparison (g.app (op ⦋0⦌) x) (g.app (op ⦋0⦌) y) =
+      rightMappingSpaceHomotopyComparison x y ≫
+        (L).map (realizedHomMap coherentRealization coherentRealizationObjectsIso g
+          (x := x) (y := y) rfl rfl) := by
+  let i := rightMappingSpaceIso x y
+  let j := rightMappingSpaceIso (g.app (op ⦋0⦌) x) (g.app (op ⦋0⦌) y)
+  have h : LeanFormalizations.Quasicategories.rightMappingSpaceMap g x y ≫ j.inv =
+      i.inv ≫ rightMappingSpaceMap g x y := by
+    apply (cancel_mono j.hom).1
+    rw [Category.assoc, Iso.inv_hom_id, Category.comp_id, Category.assoc,
+      rightMappingSpaceIso_naturality g x y]
+    exact (i.inv_hom_id_assoc _).symm
+  have comm : rightMappingRealization.map (LeanFormalizations.Quasicategories.rightMappingSpaceMap g x y) ≫
+        rightMappingRealization.map j.inv ≫
+          rightMappingComparison (g.app (op ⦋0⦌) x) (g.app (op ⦋0⦌) y) =
+      rightMappingRealization.map i.inv ≫ rightMappingComparison x y ≫
+        realizedHomMap coherentRealization coherentRealizationObjectsIso g (x := x) (y := y) rfl rfl := by
+    rw [← Functor.map_comp_assoc, h, Functor.map_comp, Category.assoc, rightMappingComparison_naturality]
+  simpa only [rightMappingSpaceHomotopyComparison, Functor.map_comp, Category.assoc] using congrArg (L).map comm
+
 set_option backward.isDefEq.respectTransparency false in
 /-- The shared right mapping-space comparison commutes with postcomposition by the original edge. -/
 theorem rightMappingSpaceHomotopyComparison_postcompose [M.Quasicategory]
