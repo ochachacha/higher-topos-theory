@@ -1,5 +1,6 @@
 import HigherToposTheory.Chapter4.RepresentableRightFibrations
 import HigherToposTheory.Chapter2.LocallyCartesianFibrations
+import LeanFormalizations.Quasicategories.KanAndOneSidedFibrations
 
 /-!
 The identity right fibration of the walking arrow is classified by the
@@ -50,3 +51,22 @@ example :
     exact (isFibrant_iff_of_isTerminal (𝟙 _) CartesianMonoidalCategory.isTerminalTensorUnit).2 inferInstance
   exact (isFinal_iff_isIso_rightFibrationEnrichedRepresentingMap (𝟙 base) rightFibration_identity
     target F classifierIso.hom pointwise_classifierIso).1 isFinal_stdSimplexOne_one source
+
+private abbrev discretePair : SSet.{0} := (SimplicialObject.const (Type 0)).obj (Fin 2)
+private abbrev discretePoint : SSet.{0} := (SimplicialObject.const (Type 0)).obj PUnit
+private abbrev discreteProjection : discretePair ⟶ discretePoint := SSet.const PUnit.unit
+
+-- The strict fiber over the point has two components, and the chosen vertex has
+-- no incoming edge from the second component.
+example : ¬ contravariantHEquivalences discretePoint
+    (rightFibrationPointInclusion discreteProjection (0 : Fin 2)) := by
+  have hT : IsTerminal discretePoint := Functor.isTerminalConst _ Types.isTerminalPUnit
+  have : discretePoint.KanComplex := (isFibrant_iff_of_isTerminal (𝟙 discretePoint) hT).2
+    inferInstance
+  have hp := (HomotopicalAlgebra.fibration_iff _).1 (SSet.fibration_of_const discreteProjection)
+  rw [kanFibrations_eq_left_inf_right] at hp
+  intro h
+  have hFinal := isFinal_of_contravariantHEquivalences_rightFibrationPointInclusion
+    discreteProjection hp.2 (0 : Fin 2) h
+  obtain ⟨e, h₁, h₀⟩ := hFinal.exists_hom (1 : Fin 2)
+  exact (by decide : (0 : Fin 2) ≠ 1) (h₀.symm.trans h₁)

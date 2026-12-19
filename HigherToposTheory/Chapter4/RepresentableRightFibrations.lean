@@ -9,6 +9,7 @@ public import LeanFormalizations.Quasicategories.FinalVertexRightAnodyne
 public import LeanFormalizations.Quasicategories.PointOvercategoryYoneda
 
 import HigherToposTheory.Chapter4.CategoricalEquivalenceConverse
+import HigherToposTheory.Chapter4.RightFibrationConeComparison
 public import HigherToposTheory.Chapter4.RightMappingComparisonConsequences
 import all HigherToposTheory.Chapter1.CoherentRealizationJoin
 import all HigherToposTheory.Chapter2.CoherentFirstFiberComparison
@@ -594,35 +595,6 @@ private theorem coherentFirstFiberMap_eq_vertexFiberMap {P Q : Over C} (f : P �
   · exact SSet.stdSimplex.isTerminalObj₀.hom_ext _ _
 
 set_option backward.isDefEq.respectTransparency false in
-private theorem mono_firstFiber_of_classification
-    (p : X ⟶ C)
-    (F : SimplicialPresheafDiagram (coherentRealization.obj C))
-    [∀ b, (F.presheaf.value b).KanComplex]
-    (m : Over.mk p ⟶ (coherentUnstraighteningFunctor I).obj F)
-    (hm : RightFibrationPointwiseEquivalence m) (s : C _⦋0⦌) :
-    Mono (toKanHomotopyCategory.map (fiberToStraightening R vtx p s)) := by
-  let j := (coherentUnstraighteningFunctorFiberIso I F s).hom
-  let α := ((coherentStraighteningAdjunction I).homEquiv (Over.mk p) F).symm m
-  let c := SimplicialPresheafDiagram.component α (coherentUnstraighteningLabel I s)
-  have hClass : IsIso (toKanHomotopyCategory.map (coherentFirstFiberMap s m)) :=
-    isIso_toKanHomotopyCategory_map_of_simplicialGeometricWeakEquivalences _
-      (simplicialGeometricWeakEquivalences_of_homotopyInverse
-        (coherentFirstFiberMap_eq_vertexFiberMap m s ▸ hm (SSet.const s)))
-  have hMate : IsIso (toKanHomotopyCategory.map
-      ((coherentRightMappingAdjunction.homEquiv _ _).symm (coherentFirstFiberMap s m ≫ j))) := by
-    apply (coherentRightMappingAdjunction_isIso_kanClass_iff _).2
-    rw [Functor.map_comp]
-    infer_instance
-  have h : IsIso (toKanHomotopyCategory.map (coherentFirstFiberComparison p I s) ≫
-      toKanHomotopyCategory.map c) := by
-    rw [← Functor.map_comp, ← coherentFirstFiberComparison_mate]
-    exact hMate
-  have hMono : Mono (toKanHomotopyCategory.map (coherentFirstFiberComparison p I s)) :=
-    mono_of_mono _ (toKanHomotopyCategory.map c)
-  rw [← coherentFirstFiberComparison_toRealized, Functor.map_comp]
-  infer_instance
-
-set_option backward.isDefEq.respectTransparency false in
 private theorem contravariantHEquivalences_sliceRepresentative_of_pointInclusion
     [C.Quasicategory] (p : X ⟶ C) (hp : rightFibrations p) (x : X _⦋0⦌)
     (h : contravariantHEquivalences C (rightFibrationPointInclusion p x)) :
@@ -712,16 +684,14 @@ theorem isSplitMono_sliceRepresentativeFiberMap_of_contravariantHEquivalences
   simp [s, ← Category.assoc]
 
 set_option backward.isDefEq.respectTransparency false in
-/-- The converse to the point-inclusion criterion, for an actual classifying
-Kan diagram and a pointwise equivalence to its coherent unstraightening. -/
+/-- A contravariantly equivalent point inclusion exhibits the chosen vertex
+as final in the original total quasicategory. -/
 theorem isFinal_of_contravariantHEquivalences_rightFibrationPointInclusion
-    [X.Quasicategory] [C.Quasicategory] (p : X ⟶ C) (hp : rightFibrations p) (x : X _⦋0⦌)
-    (F : SimplicialPresheafDiagram (coherentRealization.obj C))
-    [∀ b, (F.presheaf.value b).KanComplex]
-    (m : Over.mk p ⟶ (coherentUnstraighteningFunctor I).obj F)
-    (hm : RightFibrationPointwiseEquivalence m)
+    [C.Quasicategory] (p : X ⟶ C) (hp : rightFibrations p) (x : X _⦋0⦌)
     (h : contravariantHEquivalences C (rightFibrationPointInclusion p x)) :
     IsFinal X x := by
+  let : SSet.InnerFibration p := (SSet.innerFibration_iff _).2 (rightFibrations_le_innerFibrations _ hp)
+  let : X.Quasicategory := SSet.quasicategory_of_innerFibration p
   let f := rightFibrationSliceRepresentative p hp x
   apply (isFinal_iff_rightFibrationPointwiseEquivalence_sliceRepresentative p hp x).2
   intro v
@@ -732,7 +702,11 @@ theorem isFinal_of_contravariantHEquivalences_rightFibrationPointInclusion
   let r := toKanHomotopyCategory.map (fiberToStraightening R vtx p s)
   have hc : IsIso (toKanHomotopyCategory.map (A.map g) ≫ r) :=
     isIso_sliceRepresentativeFiberMap_comp_firstFiber p hp x h s
-  have hr : Mono r := mono_firstFiber_of_classification p F m hm s
+  have hr : Mono r := by
+    have := mono_coherentFirstFiberComparison_of_rightFibrations p hp s
+    dsimp only [r]
+    rw [← coherentFirstFiberComparison_toRealized, Functor.map_comp]
+    infer_instance
   have hr' : IsSplitEpi r :=
     ⟨⟨inv (toKanHomotopyCategory.map (A.map g) ≫ r) ≫ toKanHomotopyCategory.map (A.map g),
       by rw [Category.assoc, IsIso.inv_hom_id]⟩⟩
@@ -756,6 +730,17 @@ theorem isFinal_of_contravariantHEquivalences_rightFibrationPointInclusion
   let : (pullback (Over.mk p).hom (SSet.const s : (Δ[0] : SSet.{u}) ⟶ C)).KanComplex :=
     (rightFibrationFiberToKan p hp s).isKan
   exact (isIso_toKanHomotopyCategory_map_iff_of_kan g).1 hg'
+
+/-- The final-object and contravariant-equivalence conditions of HTT
+Proposition 4.4.4.5 for the original right fibration and the original point. -/
+theorem isHFinal_iff_contravariantHEquivalences_rightFibrationPointInclusion
+    [C.Quasicategory] (p : X ⟶ C) (hp : rightFibrations p) (x : X _⦋0⦌) :
+    SimplicialMap.IsHFinal x ↔ contravariantHEquivalences C (rightFibrationPointInclusion p x) := by
+  let : SSet.InnerFibration p := (SSet.innerFibration_iff _).2 (rightFibrations_le_innerFibrations _ hp)
+  let : X.Quasicategory := SSet.quasicategory_of_innerFibration p
+  exact (SimplicialMap.isHFinal_iff_isFinal x).trans
+    ⟨contravariantHEquivalences_rightFibrationPointInclusion_of_isFinal p x,
+      isFinal_of_contravariantHEquivalences_rightFibrationPointInclusion p hp x⟩
 
 /-- The adjoint transformation associated to the chosen point of a classified
 right fibration. Its domain is the straightening of the actual point map. -/
@@ -1230,10 +1215,7 @@ theorem representableRightFibration_tfae [X.Quasicategory] [C.Quasicategory]
   tfae_have 1 ↔ 2 :=
     (isFinal_iff_isIso_rightFibrationEnrichedRepresentingMap p hp x F m hm).symm.trans
       (SimplicialMap.isHFinal_iff_isFinal x).symm
-  tfae_have 2 → 3 := fun h ↦ contravariantHEquivalences_rightFibrationPointInclusion_of_isFinal p x
-    ((SimplicialMap.isHFinal_iff_isFinal x).1 h)
-  tfae_have 3 → 2 := fun h ↦ (SimplicialMap.isHFinal_iff_isFinal x).2
-    (isFinal_of_contravariantHEquivalences_rightFibrationPointInclusion p hp x F m hm h)
+  tfae_have 2 ↔ 3 := isHFinal_iff_contravariantHEquivalences_rightFibrationPointInclusion p hp x
   tfae_finish
 
 end ClassifiedPoint
