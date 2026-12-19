@@ -3,6 +3,7 @@ module
 import HigherToposTheory.Chapter4.ParametrizedFatUndercategoryCartesian
 import HigherToposTheory.Chapter2.Bifibrations
 import HigherToposTheory.Chapter2.LocallyCartesianFibrations
+import LeanFormalizations.Quasicategories.CocartesianInverseEdges
 
 open CategoryTheory Limits MorphismProperty SSet MonoidalCategory
 open HigherToposTheory LeanFormalizations.Quasicategories
@@ -83,6 +84,83 @@ example : ∃ f : T.{u} ⊗ I.{u} ⟶ I.{u},
   let t := stdSimplex.obj₀Equiv.{u}.symm (0 : Fin 3)
   have hEq := ConcreteCategory.congr_hom (NatTrans.congr_app h _) t
   exact (show (0 : Fin 2) ≠ 1 by decide) (stdSimplex.obj₀Equiv.symm.injective hEq)
+
+open ParametrizedFatUndercategory
+
+private abbrev pointShape := Over.mk (terminal.from (Δ[0] : SSet.{u}))
+private abbrev interval := Over.mk q.{u}
+private abbrev point := Over.mk (𝟙 (⊤_ SSet.{u}))
+
+private abbrev sourceDiagram : pointShape.{u} ⟶ interval.{u} :=
+  Over.homMk (stdSimplex.δ (1 : Fin 2)) (terminal.hom_ext _ _)
+
+private abbrev collapse : interval.{u} ⟶ point.{u} :=
+  Over.homMk q.{u} (Category.comp_id _)
+
+-- The relative undercategory of the source of the walking arrow has a
+-- non-Cartesian edge whose free edge is the walking arrow itself.
+example (hEquiv : ∀ {m : ℕ} (D : Fin (m + 1) ⥤ SSet.{u}) {X : SSet.{u}} {p : X ⟶ Δ[m]}
+    {f : covariantMappingSimplex D ⟶ X},
+    IsCovariantMappingSimplexQuasiEquivalence D p f → categoricalEquivalences f) :
+    ∃ e : I.{u} ⟶ (obj sourceDiagram.{u}).left,
+      e ≫ (projection sourceDiagram.{u}).left = 𝟙 I.{u} ∧
+        ¬ HigherToposTheory.IsCartesianEdge (postcomp sourceDiagram.{u} collapse.{u}).left e := by
+  let d : RelativeFatJoin.obj pointShape.{u} interval.{u} ⟶ interval.{u} :=
+    Over.homMk ((RelativeFatJoin.terminalIso pointShape.{u} interval.{u} terminalIsTerminal).hom ≫
+      fatJoinComparison _ _ ≫ (HigherToposTheory.simplicialJoinStdIso 0 1).hom ≫
+      stdSimplex.σ (0 : Fin 2))
+      (terminal.hom_ext _ _)
+  have hd : RelativeFatJoin.inlOver pointShape.{u} interval.{u} ≫ d = sourceDiagram.{u} := by
+    apply Over.OverMorphism.ext
+    change RelativeFatJoin.inl pointShape.{u} interval.{u} ≫
+      (RelativeFatJoin.terminalIso _ _ terminalIsTerminal).hom ≫
+      fatJoinComparison _ _ ≫ (HigherToposTheory.simplicialJoinStdIso 0 1).hom ≫ stdSimplex.σ 0 = _
+    rw [RelativeFatJoin.inl_terminalIso_assoc, fatJoinInl_comparison_assoc, ← Category.assoc]
+    change (HigherToposTheory.simplicialJoinInl (Δ[0] : SSet.{u}) I.{u} ≫
+      (HigherToposTheory.simplicialJoinStdIso 0 1).hom) ≫ stdSimplex.σ 0 = stdSimplex.δ 1
+    rw [HigherToposTheory.simplicialJoinStdIso_inl]
+    change stdSimplex.map _ ≫ stdSimplex.map (SimplexCategory.σ (0 : Fin 2)) =
+      stdSimplex.map (SimplexCategory.δ (1 : Fin 2))
+    rw [← Functor.map_comp]
+    exact congrArg stdSimplex.map (by decide)
+  let e := (homEquiv sourceDiagram.{u} interval.{u}).symm ⟨d, hd⟩
+  have he : extend sourceDiagram.{u} e = d := by
+    rw [← homEquiv_apply_val, show e = (homEquiv sourceDiagram.{u} interval.{u}).symm ⟨d, hd⟩
+      from rfl, Equiv.apply_symm_apply]
+  have hFree : e.left ≫ (projection sourceDiagram.{u}).left = 𝟙 I.{u} := by
+    change (e ≫ projection sourceDiagram.{u}).left = _
+    rw [← inr_extend, he]
+    change RelativeFatJoin.inr pointShape.{u} interval.{u} ≫
+      (RelativeFatJoin.terminalIso _ _ terminalIsTerminal).hom ≫
+      fatJoinComparison _ _ ≫ (HigherToposTheory.simplicialJoinStdIso 0 1).hom ≫ stdSimplex.σ 0 = _
+    rw [RelativeFatJoin.inr_terminalIso_assoc, fatJoinInr_comparison_assoc, ← Category.assoc]
+    change (HigherToposTheory.simplicialJoinInr (Δ[0] : SSet.{u}) I.{u} ≫
+      (HigherToposTheory.simplicialJoinStdIso 0 1).hom) ≫ stdSimplex.σ 0 = 𝟙 I.{u}
+    rw [HigherToposTheory.simplicialJoinStdIso_inr]
+    change stdSimplex.map _ ≫ stdSimplex.map (SimplexCategory.σ (0 : Fin 2)) =
+      𝟙 (stdSimplex.obj ⦋1⦌)
+    rw [← Functor.map_comp]
+    exact (congrArg stdSimplex.map (by decide :
+      AugmentedSimplexCategory.inr' ⦋0⦌ ⦋1⦌ ≫ SimplexCategory.σ 0 = 𝟙 ⦋1⦌)).trans
+      (stdSimplex.map_id _)
+  let : pointShape.{u}.left.Quasicategory := inferInstanceAs ((Δ[0] : SSet.{u}).Quasicategory)
+  have hK : IsCocartesianFibration pointShape.{u}.hom :=
+    (isCocartesianFibration_iff_shared _).2 (cocartesianFibrations_of_isTerminal _ terminalIsTerminal)
+  refine ⟨e.left, hFree, fun h ↦ ?_⟩
+  have h' := ((isCartesianFibration_postcomp_of_quasiEquivalence hEquiv hK
+    sourceDiagram.{u} collapse.{u} qCartesian).2 e.left).1 h
+  rw [hFree] at h'
+  let f := Edge.mk' (SSet.yonedaEquiv (𝟙 I.{u}))
+  have hf : SSet.yonedaEquiv.symm f.edge = 𝟙 I.{u} := Equiv.symm_apply_apply _ _
+  let : interval.{u}.left.Quasicategory := inferInstanceAs (I.{u}.Quasicategory)
+  rw [← hf, isCartesianEdge_iff_isIso_homMk_of_isTerminal _ terminalIsTerminal] at h'
+  obtain ⟨inv⟩ := (isIso_homMk_iff_nonempty_invStruct f).1 h'
+  have hs : inv.inv.edge 0 = 1 := congrArg (fun z : I.{u} _⦋0⦌ ↦ z 0) inv.inv.src_eq
+  have ht : inv.inv.edge 1 = 0 := congrArg (fun z : I.{u} _⦋0⦌ ↦ z 0) inv.inv.tgt_eq
+  have hOrder : inv.inv.edge 0 ≤ inv.inv.edge 1 :=
+    stdSimplex.monotone_apply inv.inv.edge (by decide : (0 : Fin 2) ≤ 1)
+  rw [hs, ht] at hOrder
+  exact (by decide : ¬ (1 : Fin 2) ≤ 0) hOrder
 
 end
 end ParametrizedFatUndercategoryExamples
