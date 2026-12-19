@@ -507,6 +507,202 @@ theorem crossEdgeOver_label {C D : SSet.{u}} (g : D ⟶ C) (y : D _⦋0⦌) :
   change (colored (Over.mk (𝟙 (I : SSet.{u})))).ι ≫ intervalEdge y ≫ fst D I = _
   rw [lift_fst]
 
+private theorem initialColor_zero_of_finalEdge {n : ℕ} (b : (Δ[0 + n + 2] : SSet.{u}) ⟶ I)
+    (h : LeanFormalizations.Quasicategories.lastOuterHornFinalEdge n ≫
+      (horn (0 + n + 2) (Fin.last (0 + n + 2))).ι ≫ b = 𝟙 I) :
+    (SSet.yonedaEquiv b) 0 = 0 := by
+  rw [← Category.assoc, LeanFormalizations.Quasicategories.lastOuterHornFinalEdge_comp_inclusion] at h
+  have hx := congrArg (fun a : (I : SSet.{u}) ⟶ I ↦ SSet.yonedaEquiv a 0) h
+  rw [SSet.yonedaEquiv_comp, SSet.yonedaEquiv_map, simplex_app_apply] at hx
+  change (SSet.yonedaEquiv b) (Fin.last (0 + n + 1)).castSucc = 0 at hx
+  have hm := stdSimplex.monotone_apply (SSet.yonedaEquiv b)
+    (Fin.zero_le (Fin.last (0 + n + 1)).castSucc)
+  change (SSet.yonedaEquiv b) 0 ≤ (SSet.yonedaEquiv b) (Fin.last (0 + n + 1)).castSucc at hm
+  rw [hx] at hm
+  exact le_antisymm hm (Fin.zero_le _)
+
+/-- Each cross edge of the universal cylinder is Cartesian. Its final-color
+label is already specified in a last horn. The base diagram extends across
+that horn because the image of its final edge in the source is degenerate. -/
+theorem crossEdgeOver_isCartesian {C D : SSet.{u}} [C.Quasicategory] (g : D ⟶ C)
+    (y : D _⦋0⦌) : IsCartesianEdge (totalOver g).hom (crossEdgeOver g y).left := by
+  rw [isCartesianEdge_iff_hasLift_lastOuterHorn]
+  intro n f b sq hEdge
+  let j := (horn (0 + n + 2) (Fin.last (0 + n + 2))).ι
+  let s : Over.mk (j ≫ b) ⟶ totalOver g := Over.homMk f sq.w
+  let a := diagramOver j b
+  let e := LeanFormalizations.Quasicategories.lastOuterHornFinalEdge.{u} n
+  have he : e ≫ j ≫ b = 𝟙 I := by
+    rw [← sq.w, ← Category.assoc, hEdge]
+    exact Over.w (crossEdgeOver g y)
+  let edgeIn : Over.mk (𝟙 (I : SSet.{u})) ⟶ Over.mk (j ≫ b) := Over.homMk e he
+  have hs : edgeIn ≫ s = crossEdgeOver g y := by
+    apply Over.OverMorphism.ext
+    exact hEdge
+  have hb : e ≫ (probeEquiv g _ s).base = SSet.const (g.app (op ⦋0⦌) y) := by
+    rw [← crossEdgeOver_base g y, ← hs, probeEquiv_precomp_base]
+    rfl
+  have hinv : Nonempty (Edge.mk' (SSet.yonedaEquiv
+      (e ≫ (probeEquiv g _ s).base))).InvStruct := by
+    rw [hb]
+    refine ⟨(Edge.InvStruct.invStructId (g.app (op ⦋0⦌) y)).ofEq ?_⟩
+    rw [Edge.mk'_edge, Edge.id_edge, ← SSet.comp_const (stdSimplex.σ (0 : Fin 1)),
+      stdSimplex.yonedaEquiv_σ_comp, SSet.yonedaEquiv_const]
+  obtain ⟨l, hl⟩ := LeanFormalizations.Quasicategories.exists_lastOuterHornExtension_of_invStruct
+    n (probeEquiv g _ s).base hinv
+  have hLast : Fin.last (0 + n + 2) ≠ 0 := by
+    intro hz
+    have hc := congrArg Fin.val hz
+    simp at hc
+  let : IsIso (coloredMap a) := coloredMap_isIso_of_le _ b
+    (colored_simplex_le_horn b _ hLast
+      (initialColor_zero_of_finalEdge b he))
+  exact hasLift_of_extendProbe g sq (extendProbe_of_coloredMap_isIso g a s l hl)
+
+private def sourceOver {C D : SSet.{u}} (g : D ⟶ C) : constantProbe C 0 ⟶ totalOver g :=
+  endProbeEquiv g C 0 (sourceFiberIso g).hom
+
+private def targetOver {C D : SSet.{u}} (g : D ⟶ C) : constantProbe D 1 ⟶ totalOver g :=
+  endProbeEquiv g D 1 (targetFiberIso g).hom
+
+private theorem probeEquiv_sourceOver {C D : SSet.{u}} (g : D ⟶ C) :
+    probeEquiv g _ (sourceOver g) = (zeroProbe g C).symm (𝟙 C) := by
+  change probeEquiv g _ (endProbeEquiv g C 0
+    ((endProbeEquiv g C 0).symm ((probeEquiv g _).symm ((zeroProbe g C).symm (𝟙 C))))) = _
+  rw [Equiv.apply_symm_apply, Equiv.apply_symm_apply]
+
+private theorem probeEquiv_targetOver {C D : SSet.{u}} (g : D ⟶ C) :
+    probeEquiv g _ (targetOver g) = (oneProbe g D).symm (𝟙 D) := by
+  change probeEquiv g _ (endProbeEquiv g D 1
+    ((endProbeEquiv g D 1).symm ((probeEquiv g _).symm ((oneProbe g D).symm (𝟙 D))))) = _
+  rw [Equiv.apply_symm_apply, Equiv.apply_symm_apply]
+
+open IntervalCorrespondence in
+private def cylinderFace (K : SSet.{u}) (i : Fin 2) : constantProbe K i ⟶ prism K :=
+  Over.homMk (intervalFace K i) (lift_snd _ _)
+
+open IntervalCorrespondence in
+private theorem cylinderOver_atSource {C D : SSet.{u}} (g : D ⟶ C) :
+    cylinderFace D 0 ≫ cylinderOver g = constantProbeMap g 0 ≫ sourceOver g := by
+  apply probeEquiv_ext g
+  · rw [probeEquiv_precomp_base, probeEquiv_precomp_base, cylinderOver_base, probeEquiv_sourceOver]
+    change intervalFace D 0 ≫ fst D I ≫ g = g ≫ 𝟙 C
+    rw [lift_fst_assoc, Category.id_comp, Category.comp_id]
+  · exact ((colored_zero D).symm ▸ SSet.Subcomplex.isInitialBot (X := D)).hom_ext _ _
+
+open IntervalCorrespondence in
+private theorem cylinderOver_atTarget {C D : SSet.{u}} (g : D ⟶ C) :
+    cylinderFace D 1 ≫ cylinderOver g = targetOver g := by
+  apply probeEquiv_ext g
+  · rw [probeEquiv_precomp_base, cylinderOver_base, probeEquiv_targetOver]
+    change intervalFace D 1 ≫ fst D I ≫ g = 𝟙 D ≫ g
+    rw [lift_fst_assoc]
+  · rw [probeEquiv_precomp_label, cylinderOver_label, probeEquiv_targetOver, coloredMap_ι_assoc]
+    change (colored (constantProbe D 1)).ι ≫ intervalFace D 1 ≫ fst D I = _ ≫ 𝟙 D
+    rw [lift_fst]
+
+/-- The interval correspondence uses the actual endpoint fiber
+isomorphisms of the dependent-product model. -/
+def correspondence {C D : SSet.{u}} (g : D ⟶ C) : IntervalCorrespondence C D where
+  total := (totalOver g).left
+  projection := (totalOver g).hom
+  source := (sourceFiberIso g).hom
+  target := (targetFiberIso g).hom
+  sourceEquivalence := SSet.categoricalEquivalences.of_isIso _
+  targetEquivalence := SSet.categoricalEquivalences.of_isIso _
+
+/-- The right functor is associated to the interval correspondence by
+its raised cylinder and the actual Cartesian edges. -/
+theorem isAssociatedRight {C D : SSet.{u}} [C.Quasicategory] (g : D ⟶ C) :
+    (correspondence g).IsAssociatedRight g := by
+  refine ⟨⟨(cylinderOver g).left, Over.w _, ?_, ?_⟩, ?_⟩
+  · exact congrArg Over.Hom.left (cylinderOver_atSource g)
+  · exact congrArg Over.Hom.left (cylinderOver_atTarget g)
+  · intro y
+    exact crossEdgeOver_isCartesian g y
+
+private theorem color_yoneda (i : Fin 2) (j : Fin 2) :
+    SSet.yonedaEquiv (color (I : SSet.{u}) i) j = i := by
+  rw [← Category.id_comp (color (I : SSet.{u}) i), SSet.yonedaEquiv_comp]
+  exact color_apply _ _ _
+
+private theorem intervalEdge_cases (f : (I : SSet.{u}) ⟶ I) :
+    f = color I 0 ∨ f = 𝟙 I ∨ f = color I 1 := by
+  rcases simplex_zero_or_one f with h0 | h1
+  · by_cases ht : SSet.yonedaEquiv f 1 = 0
+    · left
+      apply SSet.yonedaEquiv.injective
+      apply stdSimplex.ext
+      intro j
+      rw [color_yoneda]
+      fin_cases j
+      · exact h0
+      · exact ht
+    · right
+      left
+      have h1 := Fin.eq_one_of_ne_zero _ ht
+      apply SSet.yonedaEquiv.injective
+      apply stdSimplex.ext
+      intro j
+      fin_cases j
+      · exact h0
+      · exact h1
+  · exact Or.inr (Or.inr h1)
+
+open IntervalCorrespondence in
+/-- The target of a universal cross edge is the vertex in the strict
+one fiber specified by its label. -/
+theorem crossEdgeOver_atTarget {C D : SSet.{u}} (g : D ⟶ C) (y : D _⦋0⦌) :
+    SSet.stdSimplex.δ (0 : Fin 2) ≫ (crossEdgeOver g y).left =
+      SSet.const y ≫ (targetFiberIso g).hom ≫ pullback.fst _ _ := by
+  have h : SSet.stdSimplex.δ (0 : Fin 2) ≫ intervalEdge y =
+      (SSet.const y : (Δ[0] : SSet.{u}) ⟶ D) ≫ intervalFace D 1 := by
+    apply CartesianMonoidalCategory.hom_ext
+    · rw [Category.assoc, lift_fst, SSet.comp_const, Category.assoc, lift_fst, Category.comp_id]
+    · rw [Category.assoc, lift_snd, Category.comp_id, Category.assoc, lift_snd,
+        SSet.comp_const, SSet.stdSimplex.δ_zero_eq_const]
+  change SSet.stdSimplex.δ (0 : Fin 2) ≫ intervalEdge y ≫ (cylinderOver g).left = _
+  rw [← Category.assoc, h, Category.assoc]
+  exact congrArg (SSet.const y ≫ ·) (congrArg Over.Hom.left (cylinderOver_atTarget g))
+
+/-- The dependent-product interval correspondence is Cartesian over the
+walking arrow. Nondegenerate base edges lift by the universal cylinder,
+and degenerate base edges lift by degenerate edges. -/
+theorem isCartesianFibration_totalOver {C D : SSet.{u}} [C.Quasicategory] [D.Quasicategory]
+    (g : D ⟶ C) : IsCartesianFibration (totalOver g).hom := by
+  let : InnerFibration (totalOver g).hom := innerFibration_totalOver g
+  refine ⟨inferInstance, ?_⟩
+  intro f y hy
+  have degenerateLift (i : Fin 2) (hf : f = color I i) :
+      ∃ f' : (I : SSet.{u}) ⟶ (totalOver g).left,
+        SSet.stdSimplex.δ (0 : Fin 2) ≫ f' = y ∧ f' ≫ (totalOver g).hom = f ∧
+          IsCartesianEdge (totalOver g).hom f' := by
+    let z := SSet.yonedaEquiv y
+    refine ⟨SSet.const z, ?_, ?_, isPCartesianEdge_const _ _⟩
+    · rw [SSet.comp_const, ← SSet.yonedaEquiv_symm_zero, Equiv.symm_apply_apply]
+    · rw [SSet.const_comp, ← SSet.yonedaEquiv_comp]
+      rw [hy, hf, SSet.comp_const, SSet.yonedaEquiv_const]
+  rcases intervalEdge_cases f with h0 | h | h1
+  · exact degenerateLift 0 h0
+  · subst f
+    rw [Category.comp_id, SSet.stdSimplex.δ_zero_eq_const] at hy
+    let z : (Δ[0] : SSet.{u}) ⟶ correspondenceFiber (totalOver g).hom 1 :=
+      pullback.lift y (𝟙 _) (hy.trans (Category.id_comp _).symm)
+    let w := SSet.yonedaEquiv (z ≫ (targetFiberIso g).inv)
+    refine ⟨(crossEdgeOver g w).left, ?_, Over.w _, crossEdgeOver_isCartesian g w⟩
+    rw [crossEdgeOver_atTarget, ← SSet.yonedaEquiv_symm_zero, Equiv.symm_apply_apply]
+    rw [Category.assoc, Iso.inv_hom_id_assoc, pullback.lift_fst]
+  · exact degenerateLift 1 h1
+
+/-- **HTT Proposition 5.2.1.3(1).** Every functor of quasicategories is
+associated to a Cartesian interval correspondence whose specified
+endpoint comparisons are isomorphisms. -/
+theorem exists_cartesianIntervalCorrespondence {C D : SSet.{u}} [C.Quasicategory] [D.Quasicategory]
+    (g : D ⟶ C) : ∃ M : IntervalCorrespondence C D,
+      IsCartesianFibration M.projection ∧ IsIso M.source ∧ IsIso M.target ∧ M.IsAssociatedRight g :=
+  ⟨correspondence g, isCartesianFibration_totalOver g, inferInstanceAs (IsIso (sourceFiberIso g).hom),
+    inferInstanceAs (IsIso (targetFiberIso g).hom), isAssociatedRight g⟩
+
 end
 
 end HigherToposTheory.CartesianIntervalCorrespondence
