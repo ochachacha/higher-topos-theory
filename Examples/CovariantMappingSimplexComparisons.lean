@@ -78,12 +78,16 @@ local notation "Geo" => SimplicialGeometricHomotopyCategory
 
 example : IsIso (eHomWhiskerLeft Geo
     (ForgetEnrichment.of Geo (SimplicialMap.homotopyEnrichmentVertex T.op (SSet.opObjEquiv.symm y)))
-    (ForgetEnrichment.homOf Geo (SimplicialMap.homotopyEnrichmentEdge (opEdgeMap edge)))) := by
+    (ForgetEnrichment.homOf Geo (SimplicialMap.homotopyEnrichmentEdge (opEdgeMap edge)))) ∧
+    IsIso (eHomWhiskerRight Geo
+      (ForgetEnrichment.homOf Geo (SimplicialMap.homotopyEnrichmentEdge edge))
+      (ForgetEnrichment.of Geo (SimplicialMap.homotopyEnrichmentVertex T y))) := by
   let _ : InnerFibration (𝟙 T) := (innerFibration_iff _).2 (innerFibrations.id_mem _)
   have hc : HigherToposTheory.IsCocartesianEdge (𝟙 T) edge :=
     (HigherToposTheory.isCocartesianEdge_iff_shared _ _).2
       (isCocartesianEdge_of_leftFibrations (𝟙 T) (leftFibrations.of_isIso _) edge)
-  exact isIso_opHomotopyEnrichmentPostcompose_of_cocartesianEdge_overSimplex (𝟙 T) edge hc y
-    (by decide)
+  exact ⟨isIso_opHomotopyEnrichmentPostcompose_of_cocartesianEdge_overSimplex (𝟙 T) edge hc y
+    (by decide), isIso_homotopyEnrichmentPrecompose_of_cocartesianEdge_overSimplex (𝟙 T) edge hc y
+      (by decide)⟩
 
 end
