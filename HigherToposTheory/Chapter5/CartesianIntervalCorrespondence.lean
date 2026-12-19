@@ -603,6 +603,7 @@ private theorem cylinderOver_atTarget {C D : SSet.{u}} (g : D ⟶ C) :
 
 /-- The interval correspondence uses the actual endpoint fiber
 isomorphisms of the dependent-product model. -/
+@[expose]
 def correspondence {C D : SSet.{u}} (g : D ⟶ C) : IntervalCorrespondence C D where
   total := (totalOver g).left
   projection := (totalOver g).hom
@@ -611,15 +612,43 @@ def correspondence {C D : SSet.{u}} (g : D ⟶ C) : IntervalCorrespondence C D w
   sourceEquivalence := SSet.categoricalEquivalences.of_isIso _
   targetEquivalence := SSet.categoricalEquivalences.of_isIso _
 
+/-- The specified comparison to the source fiber is an isomorphism. -/
+instance correspondence_source_isIso {C D : SSet.{u}} (g : D ⟶ C) :
+    IsIso (correspondence g).source := inferInstanceAs (IsIso (sourceFiberIso g).hom)
+
+/-- The specified comparison to the target fiber is an isomorphism. -/
+instance correspondence_target_isIso {C D : SSet.{u}} (g : D ⟶ C) :
+    IsIso (correspondence g).target := inferInstanceAs (IsIso (targetFiberIso g).hom)
+
+/-- The universal cylinder with its prescribed endpoint maps in the
+constructed correspondence. -/
+def associatedRightCylinder {C D : SSet.{u}} (g : D ⟶ C) :
+    (correspondence g).Cylinder (g ≫ (correspondence g).sourceInclusion)
+      (correspondence g).targetInclusion where
+  hom := (cylinderOver g).left
+  over := Over.w _
+  atSource := congrArg Over.Hom.left (cylinderOver_atSource g)
+  atTarget := congrArg Over.Hom.left (cylinderOver_atTarget g)
+
+/-- The actual component of the universal cylinder is its specified cross edge. -/
+theorem associatedRightCylinder_edge {C D : SSet.{u}} (g : D ⟶ C) (y : D _⦋0⦌) :
+    IntervalCorrespondence.intervalEdge y ≫ (associatedRightCylinder g).hom =
+      (crossEdgeOver g y).left := by
+  rfl
+
+/-- The actual components of the universal cylinder are Cartesian. -/
+theorem associatedRightCylinder_edge_isCartesian {C D : SSet.{u}} [C.Quasicategory]
+    (g : D ⟶ C) (y : D _⦋0⦌) :
+    IsCartesianEdge (correspondence g).projection
+      (IntervalCorrespondence.intervalEdge y ≫ (associatedRightCylinder g).hom) := by
+  rw [associatedRightCylinder_edge]
+  exact crossEdgeOver_isCartesian g y
+
 /-- The right functor is associated to the interval correspondence by
 its raised cylinder and the actual Cartesian edges. -/
 theorem isAssociatedRight {C D : SSet.{u}} [C.Quasicategory] (g : D ⟶ C) :
-    (correspondence g).IsAssociatedRight g := by
-  refine ⟨⟨(cylinderOver g).left, Over.w _, ?_, ?_⟩, ?_⟩
-  · exact congrArg Over.Hom.left (cylinderOver_atSource g)
-  · exact congrArg Over.Hom.left (cylinderOver_atTarget g)
-  · intro y
-    exact crossEdgeOver_isCartesian g y
+    (correspondence g).IsAssociatedRight g :=
+  ⟨associatedRightCylinder g, associatedRightCylinder_edge_isCartesian g⟩
 
 private theorem color_yoneda (i : Fin 2) (j : Fin 2) :
     SSet.yonedaEquiv (color (I : SSet.{u}) i) j = i := by
@@ -694,14 +723,19 @@ theorem isCartesianFibration_totalOver {C D : SSet.{u}} [C.Quasicategory] [D.Qua
     rw [Category.assoc, Iso.inv_hom_id_assoc, pullback.lift_fst]
   · exact degenerateLift 1 h1
 
+/-- The model correspondence has a Cartesian projection. -/
+theorem isCartesianFibration_correspondence {C D : SSet.{u}} [C.Quasicategory] [D.Quasicategory]
+    (g : D ⟶ C) : IsCartesianFibration (correspondence g).projection :=
+  isCartesianFibration_totalOver g
+
 /-- **HTT Proposition 5.2.1.3(1).** Every functor of quasicategories is
 associated to a Cartesian interval correspondence whose specified
 endpoint comparisons are isomorphisms. -/
 theorem exists_cartesianIntervalCorrespondence {C D : SSet.{u}} [C.Quasicategory] [D.Quasicategory]
     (g : D ⟶ C) : ∃ M : IntervalCorrespondence C D,
       IsCartesianFibration M.projection ∧ IsIso M.source ∧ IsIso M.target ∧ M.IsAssociatedRight g :=
-  ⟨correspondence g, isCartesianFibration_totalOver g, inferInstanceAs (IsIso (sourceFiberIso g).hom),
-    inferInstanceAs (IsIso (targetFiberIso g).hom), isAssociatedRight g⟩
+  ⟨correspondence g, isCartesianFibration_correspondence g, inferInstance, inferInstance,
+    isAssociatedRight g⟩
 
 end
 
