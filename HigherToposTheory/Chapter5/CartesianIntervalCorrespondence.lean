@@ -25,8 +25,8 @@ namespace HigherToposTheory.CartesianIntervalCorrespondence
 
 noncomputable section
 
-private abbrev I := (Δ[1] : SSet.{u})
-private abbrev final : I.Subcomplex := stdSimplex.face {1}
+local notation "I" => (Δ[1] : SSet)
+abbrev final : (I : SSet.{u}).Subcomplex := stdSimplex.face {1}
 private abbrev Final := (final : SSet.{u})
 
 private def finalTerminal : IsTerminal (Final : SSet.{u}) :=
@@ -37,7 +37,7 @@ private abbrev localObject (X : SSet.{u}) : Over Final := Over.mk (finalTerminal
 private def localMap {X Y : SSet.{u}} (g : X ⟶ Y) : localObject X ⟶ localObject Y :=
   Over.homMk g (finalTerminal.hom_ext _ _)
 
-private abbrev colored (A : Over (I : SSet.{u})) : A.left.Subcomplex := final.preimage A.hom
+abbrev colored (A : Over (I : SSet.{u})) : A.left.Subcomplex := final.preimage A.hom
 
 private abbrev finalPullback : Over (I : SSet.{u}) ⥤ Over (Final : SSet.{u}) :=
   Over.pullback final.ι
@@ -56,14 +56,14 @@ private def finalHom (A : Over (I : SSet.{u})) (X : SSet.{u}) :
       left_inv := by intro a; apply Over.OverMorphism.ext; simp
       right_inv := by intro a; simp }
 
-private def coloredMap {A B : Over (I : SSet.{u})} (a : A ⟶ B) :
+def coloredMap {A B : Over (I : SSet.{u})} (a : A ⟶ B) :
     (colored A : SSet.{u}) ⟶ (colored B : SSet.{u}) :=
   SSet.Subcomplex.lift ((colored A).ι ≫ a.left) (by
     rw [← SSet.Subcomplex.image_eq_range, SSet.Subcomplex.image_le_iff,
       ← SSet.Subcomplex.preimage_comp, Over.w])
 
 @[reassoc]
-private theorem coloredMap_ι {A B : Over (I : SSet.{u})} (a : A ⟶ B) :
+theorem coloredMap_ι {A B : Over (I : SSet.{u})} (a : A ⟶ B) :
     coloredMap a ≫ (colored B).ι = (colored A).ι ≫ a.left :=
   SSet.Subcomplex.lift_ι _ _
 
@@ -117,16 +117,21 @@ private theorem finalHom_constantToFinal {A : Over (I : SSet.{u})} {X : SSet.{u}
     coloredMap_ι, Category.assoc]
   rfl
 
-private abbrev totalOver {C D : SSet.{u}} (g : D ⟶ C) : Over (I : SSet.{u}) :=
+private abbrev totalOverImpl {C D : SSet.{u}} (g : D ⟶ C) : Over (I : SSet.{u}) :=
   pullback (constantToFinal C) (finalPushforward.map (localMap g))
 
-private structure Probe {C D : SSet.{u}} (g : D ⟶ C) (A : Over (I : SSet.{u})) where
+/-- The interval diagram formed by a fixed source diagram and the dependent
+target label on the final-color subcomplex. -/
+def totalOver {C D : SSet.{u}} (g : D ⟶ C) : Over (I : SSet.{u}) := totalOverImpl g
+
+/-- The data represented by a probe of the interval diagram. -/
+structure Probe {C D : SSet.{u}} (g : D ⟶ C) (A : Over (I : SSet.{u})) where
   base : A.left ⟶ C
   label : (colored A : SSet.{u}) ⟶ D
   comm : (colored A).ι ≫ base = label ≫ g
 
-private def probeEquiv {C D : SSet.{u}} (g : D ⟶ C) (A : Over (I : SSet.{u})) :
-    (A ⟶ totalOver g) ≃ Probe g A where
+private def probeEquivImpl {C D : SSet.{u}} (g : D ⟶ C) (A : Over (I : SSet.{u})) :
+    (A ⟶ totalOverImpl g) ≃ Probe g A where
   toFun f :=
     { base := firstHom A C (f ≫ pullback.fst _ _)
       label := finalHom A D (f ≫ pullback.snd _ _)
@@ -145,7 +150,12 @@ private def probeEquiv {C D : SSet.{u}} (g : D ⟶ C) (A : Over (I : SSet.{u})) 
     cases a
     simp only [pullback.lift_fst, pullback.lift_snd, Equiv.apply_symm_apply]
 
-private theorem probeEquiv_ext {C D : SSet.{u}} (g : D ⟶ C) {A : Over (I : SSet.{u})}
+/-- Probes are diagrams and compatible labels on the actual final-color
+subcomplex of the probe. -/
+def probeEquiv {C D : SSet.{u}} (g : D ⟶ C) (A : Over (I : SSet.{u})) :
+    (A ⟶ totalOver g) ≃ Probe g A := probeEquivImpl g A
+
+theorem probeEquiv_ext {C D : SSet.{u}} (g : D ⟶ C) {A : Over (I : SSet.{u})}
     {a b : A ⟶ totalOver g}
     (hb : (probeEquiv g A a).base = (probeEquiv g A b).base)
     (hl : (probeEquiv g A a).label = (probeEquiv g A b).label) : a = b := by
@@ -155,18 +165,115 @@ private theorem probeEquiv_ext {C D : SSet.{u}} (g : D ⟶ C) {A : Over (I : SSe
   simp only [ha, hc] at hb hl
   congr 1
 
-private theorem probeEquiv_precomp_base {C D : SSet.{u}} (g : D ⟶ C) {A B : Over (I : SSet.{u})}
+theorem probeEquiv_precomp_base {C D : SSet.{u}} (g : D ⟶ C) {A B : Over (I : SSet.{u})}
     (a : A ⟶ B) (b : B ⟶ totalOver g) :
     (probeEquiv g A (a ≫ b)).base = a.left ≫ (probeEquiv g B b).base := by
-  let z : totalOver g ⟶ constantOver C := pullback.fst _ _
-  change ((a ≫ b) ≫ z).left ≫ fst C I = a.left ≫ (b ≫ z).left ≫ fst C I
+  let z : totalOverImpl g ⟶ constantOver C := pullback.fst _ _
+  let b' : B ⟶ totalOverImpl g := b
+  change ((a ≫ b') ≫ z).left ≫ fst C I = a.left ≫ (b' ≫ z).left ≫ fst C I
   rw [Category.assoc, Over.comp_left, Category.assoc]
 
-private theorem probeEquiv_precomp_label {C D : SSet.{u}} (g : D ⟶ C) {A B : Over (I : SSet.{u})}
+theorem probeEquiv_precomp_label {C D : SSet.{u}} (g : D ⟶ C) {A B : Over (I : SSet.{u})}
     (a : A ⟶ B) (b : B ⟶ totalOver g) :
     (probeEquiv g A (a ≫ b)).label = coloredMap a ≫ (probeEquiv g B b).label := by
-  dsimp only [probeEquiv, Equiv.coe_fn_mk]
+  let b' : B ⟶ totalOverImpl g := b
+  change (probeEquivImpl g A (a ≫ b')).label = coloredMap a ≫ (probeEquivImpl g B b').label
+  dsimp only [probeEquivImpl, Equiv.coe_fn_mk]
   rw [Category.assoc, finalHom_precomp]
+
+private abbrev color (K : SSet.{u}) (i : Fin 2) : K ⟶ (I : SSet.{u}) :=
+  SSet.const (stdSimplex.obj₀Equiv.symm i)
+
+abbrev diagramOver {X Y : SSet.{u}} (a : X ⟶ Y) (b : Y ⟶ (I : SSet.{u})) :
+    Over.mk (a ≫ b) ⟶ Over.mk b := Over.homMk a rfl
+
+private theorem color_apply {K : SSet.{u}} (i : Fin 2) {n : ℕ} (z : K _⦋n⦌)
+    (j : Fin (n + 1)) : ((color K i).app (op ⦋n⦌) z) j = i := by
+  rfl
+
+private theorem colored_zero (K : SSet.{u}) : colored (Over.mk (color K 0)) = ⊥ := by
+  ext ⟨⟨n⟩⟩ z
+  change (color K 0).app (op ⦋n⦌) z ∈ final.obj (op ⦋n⦌) ↔ False
+  rw [stdSimplex.mem_face_iff]
+  simp only [Finset.mem_singleton, color_apply]
+  constructor
+  · intro h
+    cases h 0
+  · exact False.elim
+
+private theorem colored_one (K : SSet.{u}) : colored (Over.mk (color K 1)) = ⊤ := by
+  ext ⟨⟨n⟩⟩ z
+  change (color K 1).app (op ⦋n⦌) z ∈ final.obj (op ⦋n⦌) ↔ True
+  rw [stdSimplex.mem_face_iff]
+  simp only [Finset.mem_singleton, color_apply, implies_true]
+
+private def coloredTop {A : Over (I : SSet.{u})} (h : colored A = ⊤) :
+    (colored A : SSet.{u}) ≅ A.left :=
+  Subcomplex.eqToIso h ≪≫ Subcomplex.topIso A.left
+
+@[simp]
+private theorem coloredTop_hom {A : Over (I : SSet.{u})} (h : colored A = ⊤) :
+    (coloredTop h).hom = (colored A).ι := rfl
+
+private theorem colored_ι_isIso {A : Over (I : SSet.{u})} (h : colored A = ⊤) :
+    IsIso (colored A).ι := by
+  rw [← coloredTop_hom h]
+  infer_instance
+
+private theorem coloredMap_isIso_of_le {X : SSet.{u}} (H : X.Subcomplex) (b : X ⟶ (I : SSet.{u}))
+    (h : colored (Over.mk b) ≤ H) : IsIso (coloredMap (diagramOver H.ι b)) := by
+  refine @NatIso.isIso_of_isIso_app _ _ _ _ _ _ _ ?_
+  intro d
+  apply (isIso_iff_bijective _).2
+  constructor
+  · intro x y eq
+    apply Subtype.ext
+    apply Subtype.ext
+    have hxy := congrArg Subtype.val eq
+    change x.val.val = y.val.val at hxy
+    exact hxy
+  · intro y
+    exact ⟨⟨⟨y.val, h d y.property⟩, y.property⟩, rfl⟩
+
+private theorem simplex_app_apply {m n : ℕ} (b : (Δ[n] : SSet.{u}) ⟶ I)
+    (x : (Δ[n] : SSet.{u}) _⦋m⦌) (j : Fin (m + 1)) :
+    (b.app (op ⦋m⦌) x) j = (SSet.yonedaEquiv b) (x j) := by
+  have h := stdSimplex.map_objEquiv_op_apply (SSet.yonedaEquiv b) x
+  rw [Equiv.symm_apply_apply] at h
+  rw [← h]
+  rfl
+
+private theorem colored_simplex_le_horn {n : ℕ} (b : (Δ[n] : SSet.{u}) ⟶ I)
+    (i : Fin (n + 1)) (hi : i ≠ 0) (hb : (SSet.yonedaEquiv b) 0 = 0) :
+    colored (Over.mk b) ≤ horn n i := by
+  rintro ⟨⟨m⟩⟩ (x : (Δ[n] : SSet.{u}) _⦋m⦌) hx
+  rw [mem_horn_iff_notMem_range]
+  refine ⟨0, hi.symm, ?_⟩
+  rintro ⟨k, hk⟩
+  change b.app (op ⦋m⦌) x ∈ final.obj (op ⦋m⦌) at hx
+  have h1 := (stdSimplex.mem_face_iff _ _).1 hx k
+  rw [simplex_app_apply] at h1
+  change x k = 0 at hk
+  rw [hk, hb] at h1
+  exact (by decide : (0 : Fin 2) ∉ ({1} : Finset (Fin 2))) h1
+
+private theorem simplex_zero_or_one {n : ℕ} (b : (Δ[n] : SSet.{u}) ⟶ I) :
+    (SSet.yonedaEquiv b) 0 = 0 ∨ b = color (Δ[n] : SSet.{u}) 1 := by
+  by_cases hb : (SSet.yonedaEquiv b) 0 = 0
+  · exact Or.inl hb
+  · right
+    apply SSet.yonedaEquiv.injective
+    apply stdSimplex.ext
+    intro i
+    have h1 : (SSet.yonedaEquiv b) 0 = 1 := Fin.eq_one_of_ne_zero _ hb
+    have hi := stdSimplex.monotone_apply (SSet.yonedaEquiv b) (Fin.zero_le i)
+    have hc : (SSet.yonedaEquiv (color (Δ[n] : SSet.{u}) 1)) i = 1 := by
+      rw [← Category.id_comp (color (Δ[n] : SSet.{u}) 1), SSet.yonedaEquiv_comp]
+      exact color_apply 1 _ i
+    rw [hc]
+    change (SSet.yonedaEquiv b) 0 ≤ (SSet.yonedaEquiv b) i at hi
+    rw [h1] at hi
+    exact (Fin.le_last _).antisymm hi
 
 end
 
