@@ -5,7 +5,7 @@ import HigherToposTheory.Chapter5.AdjunctionIntervalMappingProjection
 import HigherToposTheory.Chapter5.AdjunctionMappingSpaceComposition
 import HigherToposTheory.Chapter5.AdjunctionOppositeInterval
 import HigherToposTheory.Chapter5.AdjunctionTriangleComponents
-import HigherToposTheory.Chapter5.CartesianIntervalMappingCriterion
+import HigherToposTheory.Chapter5.CartesianCorrespondenceMapping
 import all HigherToposTheory.Chapter1.OppositeEdgeHomotopies
 import all LeanFormalizations.Quasicategories.LastOuterHornFilling
 import all LeanFormalizations.Quasicategories.RightMappingSpacePullbacks
@@ -246,7 +246,18 @@ private theorem isIso_op_targetInclusion_mappingSpace {C D : SSet.{u}} (g : D �
     congr 1
     exact (oppositeCorrespondenceFiberIso_hom_fst p 1).symm
   have := isIso_rightMappingSpaceMap_of_iso e.hom y z
-  have := isIso_rightMappingSpaceMap_intervalVertexFiber (oppositeIntervalProjection p) b
+  have hFiber (a : (Δ[0] : SSet.{u}) ⟶ Δ[1]) (ha : a = stdSimplex.δ (1 : Fin 2))
+      (v w : (pullback (oppositeIntervalProjection p) a) _⦋0⦌) :
+      IsIso (LeanFormalizations.Quasicategories.rightMappingSpaceMap
+        (pullback.fst (oppositeIntervalProjection p) a) v w) := by
+    subst a
+    let j := correspondenceSourceInclusion (oppositeIntervalProjection p)
+    have := isIso_rightMappingSpaceMap_correspondenceSourceInclusion (oppositeIntervalProjection p) v w
+    have h := rightMappingSpaceIso_naturality j v w
+    change IsIso (LeanFormalizations.Quasicategories.rightMappingSpaceMap j v w)
+    rw [← isIso_comp_left_iff (rightMappingSpaceIso v w).hom, ← h]
+    infer_instance
+  have := hFiber (SSet.const b) stdSimplex.δ_one_eq_const.symm
     (e.hom.app (op ⦋0⦌) y) (e.hom.app (op ⦋0⦌) z)
   change IsIso (LeanFormalizations.Quasicategories.rightMappingSpaceMap j y z)
   rw [hj, rightMappingSpaceMap_comp]
