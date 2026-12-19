@@ -1,14 +1,15 @@
 module
 
 public import HigherToposTheory.Chapter5.AdjunctionIntervalStrictification
+import HigherToposTheory.Chapter5.AdjunctionTriangleComponents
 public import Mathlib.AlgebraicTopology.SimplicialSet.Homotopy
 public import LeanFormalizations.Quasicategories.KanReplacement
 public import LeanFormalizations.Quasicategories.RightMappingSpaces
-import HigherToposTheory.Chapter1.OppositeEdgeHomotopies
+public import HigherToposTheory.Chapter1.OppositeEdgeHomotopies
 import HigherToposTheory.Chapter2.LocallyCartesianFibrations
 import HigherToposTheory.Chapter3.CartesianExponentials
 import Mathlib.AlgebraicTopology.SimplicialSet.HornColimits
-import LeanFormalizations.Quasicategories.RightMappingSpacePostcomposition
+public import LeanFormalizations.Quasicategories.RightMappingSpacePostcomposition
 import Mathlib.AlgebraicTopology.SimplicialSet.FundamentalGroupoid.Homotopy
 
 /-!
@@ -50,25 +51,24 @@ variable {f g} (η : AdjunctionUnitTransformation f g)
 def component (x : C _⦋0⦌) : SSet.Edge x ((f ≫ g).app (op ⦋0⦌) x) :=
   Edge.ofSimplicialObjectHomotopy η.toSimplicialObjectHomotopy x
 
+/-- The selected component is obtained by restricting the original transformation at the vertex. -/
+theorem component_yoneda (x : C _⦋0⦌) :
+    SSet.yonedaEquiv.symm (η.component x).edge = IntervalCorrespondence.intervalEdge x ≫ η.h :=
+  simplicialHomotopy_component_yoneda η x
+
 /-- The comparison induced by the right functor and precomposition with
 the unit component. We use right mapping spaces in the opposite
 quasicategories, where precomposition becomes postcomposition. -/
+@[expose]
 def mappingSpaceComparison [C.Quasicategory] (x : C _⦋0⦌) (y : D _⦋0⦌) :
     RightMappingSpace (opObjEquiv.symm y : D.op _⦋0⦌)
         (opObjEquiv.symm (f.app (op ⦋0⦌) x)) ⟶
       RightMappingSpace (opObjEquiv.symm (g.app (op ⦋0⦌) y) : C.op _⦋0⦌)
         (opObjEquiv.symm x) := by
   let : C.op.Quasicategory := quasicategory_op
-  let a : RightMappingSpace (opObjEquiv.symm y : D.op _⦋0⦌)
-      (opObjEquiv.symm (f.app (op ⦋0⦌) x)) ⟶
-        RightMappingSpace (opObjEquiv.symm (g.app (op ⦋0⦌) y) : C.op _⦋0⦌)
-          (opObjEquiv.symm ((f ≫ g).app (op ⦋0⦌) x)) := by
-    simpa only [SSet.opFunctor_map, Equiv.apply_symm_apply, NatTrans.comp_app,
-      ConcreteCategory.comp_apply] using
-        LeanFormalizations.Quasicategories.rightMappingSpaceMap (opFunctor.map g) (opObjEquiv.symm y)
-          (opObjEquiv.symm (f.app (op ⦋0⦌) x))
-  exact a ≫ rightMappingSpacePostcompose (opObjEquiv.symm (g.app (op ⦋0⦌) y))
-    (opEdge (η.component x))
+  exact LeanFormalizations.Quasicategories.rightMappingSpaceMap (opFunctor.map g) (opObjEquiv.symm y)
+    (opObjEquiv.symm (f.app (op ⦋0⦌) x)) ≫
+      rightMappingSpacePostcompose (opObjEquiv.symm (g.app (op ⦋0⦌) y)) (opEdge (η.component x))
 
 /-- The mapping-space condition for a unit uses the induced morphism in
 the homotopy category of spaces at every pair of objects. -/
