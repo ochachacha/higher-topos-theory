@@ -10,6 +10,7 @@ public import LeanFormalizations.Quasicategories.PointOvercategoryYoneda
 
 import HigherToposTheory.Chapter4.CategoricalEquivalenceConverse
 import HigherToposTheory.Chapter4.RightMappingComparisonConsequences
+import all HigherToposTheory.Chapter1.CoherentRealizationJoin
 import all HigherToposTheory.Chapter2.CoherentFirstFiberComparison
 import all HigherToposTheory.Chapter2.CoherentStraighteningAdjunction
 import all HigherToposTheory.Chapter2.CoherentRelativeFirstFiberNaturality
@@ -689,6 +690,214 @@ theorem isFinal_of_contravariantHEquivalences_rightFibrationPointInclusion
   let : (pullback (Over.mk p).hom (SSet.const s : (Δ[0] : SSet.{u}) ⟶ C)).KanComplex :=
     (rightFibrationFiberToKan p hp s).isKan
   exact (isIso_toKanHomotopyCategory_map_iff_of_kan g).1 hg'
+
+/-- The adjoint transformation associated to the chosen point of a classified
+right fibration. Its domain is the straightening of the actual point map. -/
+abbrev rightFibrationPointAdjoint (p : X ⟶ C) (x : X _⦋0⦌)
+    (F : SimplicialPresheafDiagram (coherentRealization.obj C))
+    (m : Over.mk p ⟶ (coherentUnstraighteningFunctor I).obj F) :=
+  ((coherentStraighteningAdjunction I).homEquiv _ F).symm
+    (rightFibrationPointInclusion p x ≫ m)
+
+set_option backward.isDefEq.respectTransparency false in
+private theorem isIso_component_iff_fiber_of_isIso_firstFiber
+    (p : X ⟶ C) (F : SimplicialPresheafDiagram (coherentRealization.obj C))
+    [∀ b, (F.presheaf.value b).KanComplex]
+    (m : Over.mk p ⟶ (coherentUnstraighteningFunctor I).obj F) (s : C _⦋0⦌)
+    (h : IsIso (toKanHomotopyCategory.map (fiberToStraightening R vtx p s))) :
+    IsIso (toKanHomotopyCategory.map (SimplicialPresheafDiagram.component
+        (((coherentStraighteningAdjunction I).homEquiv (Over.mk p) F).symm m) (vertex R vtx s))) ↔
+      IsIso (toKanHomotopyCategory.map (coherentFirstFiberMap s m)) := by
+  have hs := congrArg toKanHomotopyCategory.map (coherentFirstFiberComparison_toRealized p s)
+  rw [Functor.map_comp] at hs
+  have ht : IsIso (toKanHomotopyCategory.map (coherentFirstFiberComparison p I s) ≫
+    toKanHomotopyCategory.map (toRealizedConeHom p s)) := hs.symm ▸ h
+  have : IsIso (toKanHomotopyCategory.map (coherentFirstFiberComparison p I s)) :=
+    IsIso.of_isIso_comp_right _ (toKanHomotopyCategory.map (toRealizedConeHom p s))
+  let c := SimplicialPresheafDiagram.component
+    (((coherentStraighteningAdjunction I).homEquiv (Over.mk p) F).symm m) (coherentUnstraighteningLabel I s)
+  change IsIso (toKanHomotopyCategory.map c) ↔ _
+  have hMate := coherentFirstFiberComparison_mate (p := p) (φ := I) (s := s) F m
+  change _ = coherentFirstFiberComparison p I s ≫ c at hMate
+  rw [← isIso_comp_left_iff (toKanHomotopyCategory.map (coherentFirstFiberComparison p I s)),
+    ← Functor.map_comp, ← hMate, coherentRightMappingAdjunction_isIso_kanClass_iff,
+    Functor.map_comp, isIso_comp_right_iff]
+
+/-- The point transformation becomes an equivalence objectwise in the Kan
+homotopy category exactly when the chosen vertex is final. -/
+theorem isFinal_iff_isIso_rightFibrationPointAdjoint [X.Quasicategory] [C.Quasicategory]
+    (p : X ⟶ C) (hp : rightFibrations p) (x : X _⦋0⦌)
+    (F : SimplicialPresheafDiagram (coherentRealization.obj C))
+    [∀ b, (F.presheaf.value b).KanComplex]
+    (m : Over.mk p ⟶ (coherentUnstraighteningFunctor I).obj F)
+    (hm : RightFibrationPointwiseEquivalence m) :
+    IsFinal X x ↔ ∀ s : C _⦋0⦌, IsIso (toKanHomotopyCategory.map
+      (SimplicialPresheafDiagram.component (rightFibrationPointAdjoint p x F m) (vertex R vtx s))) := by
+  let i := rightFibrationBaseSliceIdentity p x
+  let e := rightFibrationSliceRepresentative p hp x
+  have hi : contravariantHEquivalences C i := contravariantHEquivalences_of_isRightAnodyne _
+    ((isRightAnodyne_iff_rightAnodyneExtensions _).2 (rightFibrationBaseSliceIdentity_rightAnodyne p x))
+  rw [isFinal_iff_isIso_rightFibrationSliceComparison p hp x]
+  refine forall_congr' fun s ↦ ?_
+  have he : rightFibrationPointInclusion p x ≫ m = i ≫ e ≫ m := by
+    rw [← Category.assoc, rightFibrationBaseSliceIdentity_comp_representative]
+  have hi' := isIso_straighteningComponent_of_contravariant i hi s
+  change IsIso (rightFibrationSliceComparison p hp x s) ↔
+    IsIso (toKanHomotopyCategory.map (SimplicialPresheafDiagram.component
+      (((coherentStraighteningAdjunction I).homEquiv _ F).symm (rightFibrationPointInclusion p x ≫ m))
+      (vertex R vtx s)))
+  rw [he, Adjunction.homEquiv_naturality_left_symm, SimplicialPresheafDiagram.component_comp,
+    Functor.map_comp, isIso_comp_left_iff]
+  have hComp := isIso_component_iff_fiber_of_isIso_firstFiber
+    (rightFibrationBaseSlice p x).hom F (e ≫ m) s (isIso_firstFiber_slice p x s)
+  refine Iff.trans ?_ hComp.symm
+  rw [← coherentFirstFiberMap_eq_vertexFiberMap]
+  have hw : vertexFiberMap _ _ (e ≫ m).left (e ≫ m).w (SSet.const s) =
+      vertexFiberMap _ _ e.left e.w (SSet.const s) ≫ vertexFiberMap _ _ m.left m.w (SSet.const s) :=
+    (vertexFiberMap_comp _ _ _ _ _ e.w m.w _).symm
+  change IsIso (rightFibrationSliceComparison p hp x s) ↔
+    IsIso (toKanHomotopyCategory.map (vertexFiberMap _ _ (e ≫ m).left (e ≫ m).w (SSet.const s)))
+  rw [hw, Functor.map_comp]
+  have : IsIso (toKanHomotopyCategory.map (vertexFiberMap _ _ m.left m.w (SSet.const s))) :=
+    isIso_toKanHomotopyCategory_map_of_simplicialGeometricWeakEquivalences _
+      (simplicialGeometricWeakEquivalences_of_homotopyInverse (hm (SSet.const s)))
+  rw [isIso_comp_right_iff, rightFibrationSliceComparison_eq_classOf]
+  exact (KanHomotopyCategory.isIso_classOf_iff_hasSimplicialHomotopyInverse
+    (X := rightFibrationBaseSliceToKan p x s) (Y := rightFibrationFiberToKan p hp s) _).trans
+    (isIso_toKanHomotopyCategory_map_iff_of_kan _).symm
+
+section EnrichedAction
+
+open MonoidalCategory
+open scoped MonoidalCategory
+local notation "J" => toKanHomotopyCategory
+
+private abbrev representedPointDiagram (c : C _⦋0⦌) :
+    SimplicialPresheafDiagram (coherentRealization.obj C) :=
+  ⟨enrichedHomPresheaf I (vertex R vtx c)⟩
+
+private def coherentPointCollapse (c : C _⦋0⦌) :
+    coherentRelativeCone (pointMap c) I ⟶ coherentRealization.obj C :=
+  (coherentRelativeConeIdentityIso (pointMap c)).hom ≫ coherentRealization.map (pointConeCollapse c)
+
+set_option backward.isDefEq.respectTransparency false in
+private theorem coherentPointCollapse_base (c : C _⦋0⦌) :
+    coherentRelativeConeBase (pointMap c) I ≫ coherentPointCollapse c = I := by
+  rw [coherentPointCollapse, ← Category.assoc, coherentRelativeConeIdentityIso_base,
+    ← coherentRealization.map_comp]
+  change coherentRealization.map (base (pointMap c) ≫ pointConeCollapse c) = _
+  rw [base_pointConeCollapse, coherentRealization.map_id]
+
+private theorem coherentPointCollapse_apex (c : C _⦋0⦌) :
+    (coherentPointCollapse c).obj (coherentRelativeConeApex (pointMap c) I) = vertex R vtx c := by
+  change (coherentRealization.map (pointConeCollapse c)).obj
+    ((coherentRelativeConeIdentityIso (pointMap c)).hom.obj (coherentRelativeConeApex (pointMap c) I)) = _
+  rw [coherentRelativeConeIdentityIso_apex]
+  exact (vertex_map R vtx (pointConeCollapse c) (apex (pointMap c))).trans
+    (congrArg (vertex R vtx) (pointConeCollapse_apex c))
+
+private def pointStraighteningComparison (c : C _⦋0⦌) :
+    (coherentStraighteningFunctor I).obj (Over.mk (pointMap c)) ⟶ representedPointDiagram c :=
+  SimplicialPresheaf.Transformation.ofAction
+    (fun b ↦ homMap (coherentPointCollapse c)
+      (congrArg (fun g : coherentRealization.obj C ⟶ coherentRealization.obj C ↦ g.obj b)
+        (coherentPointCollapse_base c)) (coherentPointCollapse_apex c))
+    (fun x y ↦ by
+      have h := homPresheafComparison_action I (coherentRelativeConeBase (pointMap c) I) I
+        (coherentPointCollapse c) (by rw [coherentPointCollapse_base, Category.id_comp])
+        (coherentRelativeConeApex (pointMap c) I) (vertex R vtx c) (coherentPointCollapse_apex c) x y
+      exact h)
+
+set_option backward.isDefEq.respectTransparency false in
+private theorem isIso_pointStraighteningComparison (s c : C _⦋0⦌) :
+    IsIso (SimplicialPresheafDiagram.component (pointStraighteningComparison c) (vertex R vtx s)) := by
+  unfold pointStraighteningComparison SimplicialPresheafDiagram.component
+  rw [SimplicialPresheaf.Transformation.mapValue_ofAction]
+  have h :
+      toRealizedConeHom (pointMap c) s ≫ pointToRealizedHom R vtx s c =
+        homMap (coherentPointCollapse c)
+          (congrArg (fun g : coherentRealization.obj C ⟶ coherentRealization.obj C ↦ g.obj (vertex R vtx s))
+            (coherentPointCollapse_base c))
+          (coherentPointCollapse_apex c) :=
+    homMap_comp rfl
+      (coherentRelativeConeIdentityIso_label (pointMap c) s)
+      (coherentRelativeConeIdentityIso_apex (pointMap c))
+      ((vertex_map R vtx (pointConeCollapse c) _).trans (congrArg (vertex R vtx) (pointConeCollapse_atBase s c)))
+      ((vertex_map R vtx (pointConeCollapse c) _).trans (congrArg (vertex R vtx) (pointConeCollapse_apex c)))
+      _ _
+  rw [← h]
+  have hp (d : ℕ) : PreservesColimit
+      (span (LeanFormalizations.Quasicategories.simplicialJoinInl (Δ[0] : SSet.{u}) Δ[0]) (pointMap c))
+        (R ⋙ CoherentWeight.degree d) := by
+    have hDegree : CoherentWeight.degree.{u} d =
+        degreewiseCategories.{u} ⋙ (evaluation SimplexCategoryᵒᵖ Cat.{u,u}).obj (op ⦋d⦌) := rfl
+    rw [hDegree]
+    infer_instance
+  have := isIso_pointToRealizedHom R coherentRealizationStdSimplexIso vtx s c hp
+  infer_instance
+
+set_option backward.isDefEq.respectTransparency false in
+private def pointStraighteningUnit (c : C _⦋0⦌) :
+    (𝟙_ SSet.{u}) ⟶ ((coherentStraighteningFunctor I).obj (Over.mk (pointMap c))).presheaf.value
+      (vertex R vtx c) :=
+  letI : IsIso (SimplicialPresheafDiagram.component (pointStraighteningComparison c) (vertex R vtx c)) :=
+    isIso_pointStraighteningComparison c c
+  eId SSet.{u} (vertex R vtx c) ≫
+    inv (SimplicialPresheafDiagram.component (pointStraighteningComparison c) (vertex R vtx c))
+
+set_option backward.isDefEq.respectTransparency false in
+private theorem pointStraighteningUnit_comp (c : C _⦋0⦌) :
+    pointStraighteningUnit c ≫
+      SimplicialPresheafDiagram.component (pointStraighteningComparison c) (vertex R vtx c) =
+    eId SSet.{u} (vertex R vtx c) := by
+  let : IsIso (SimplicialPresheafDiagram.component (pointStraighteningComparison c) (vertex R vtx c)) :=
+    isIso_pointStraighteningComparison c c
+  rw [pointStraighteningUnit, Category.assoc, IsIso.inv_hom_id, Category.comp_id]
+
+/-- The simplicial map inducing the H-enriched comparison associated to a
+point of the value at the candidate representing object. -/
+def rightFibrationEnrichedRepresentingMap (F : SimplicialPresheafDiagram (coherentRealization.obj C))
+    (s c : C _⦋0⦌) (η : 𝟙_ SSet.{u} ⟶ F.presheaf.value (vertex R vtx c)) :
+    (vertex R vtx s ⟶[SSet.{u}] vertex R vtx c) ⟶ F.presheaf.value (vertex R vtx s) :=
+  (ρ_ _).inv ≫ (vertex R vtx s ⟶[SSet.{u}] vertex R vtx c) ◁ η ≫
+    F.presheaf.action (vertex R vtx s) (vertex R vtx c)
+
+set_option backward.isDefEq.respectTransparency false in
+private theorem pointAdjoint_component_eq_action
+    (F : SimplicialPresheafDiagram (coherentRealization.obj C)) (c s : C _⦋0⦌)
+    (α : (coherentStraighteningFunctor I).obj (Over.mk (pointMap c)) ⟶ F) :
+    SimplicialPresheafDiagram.component (pointStraighteningComparison c) (vertex R vtx s) ≫
+        rightFibrationEnrichedRepresentingMap F s c (pointStraighteningUnit c ≫
+          SimplicialPresheafDiagram.component α (vertex R vtx c)) =
+      SimplicialPresheafDiagram.component α (vertex R vtx s) := by
+  let S := ((coherentStraighteningFunctor I).obj (Over.mk (pointMap c))).presheaf
+  let b := vertex R vtx s
+  let a := vertex R vtx c
+  let δ := pointStraighteningUnit c
+  let β := pointStraighteningComparison c
+  let ψ := (ρ_ (b ⟶[SSet.{u}] a)).inv ≫ (b ⟶[SSet.{u}] a) ◁ δ ≫ S.action b a
+  have hα : ψ ≫ SimplicialPresheafDiagram.component α b =
+      rightFibrationEnrichedRepresentingMap F s c (δ ≫ SimplicialPresheafDiagram.component α a) := by
+    unfold rightFibrationEnrichedRepresentingMap ψ
+    rw [Category.assoc, Category.assoc, SimplicialPresheaf.Transformation.action_naturality α,
+      ← whiskerLeft_comp_assoc]
+  have hβ : ψ ≫ SimplicialPresheafDiagram.component β b = 𝟙 _ := by
+    unfold ψ
+    rw [Category.assoc, Category.assoc, SimplicialPresheaf.Transformation.action_naturality β,
+      ← whiskerLeft_comp_assoc, pointStraighteningUnit_comp]
+    change (ρ_ _).inv ≫ (b ⟶[SSet.{u}] a) ◁ eId SSet.{u} a ≫
+        (enrichedHomPresheaf I a).action b a = _
+    rw [enrichedHomPresheaf_action]
+    change (ρ_ _).inv ≫ (b ⟶[SSet.{u}] a) ◁ eId SSet.{u} a ≫
+        (𝟙 _) ▷ (a ⟶[SSet.{u}] a) ≫ eComp SSet.{u} b a a = _
+    rw [id_whiskerRight, Category.id_comp, e_comp_id]
+  let := isIso_pointStraighteningComparison s c
+  have hψ : ψ = inv (SimplicialPresheafDiagram.component β b) := by
+    rw [← cancel_mono (SimplicialPresheafDiagram.component β b), IsIso.inv_hom_id]
+    exact hβ
+  rw [← hα, hψ, ← Category.assoc, IsIso.hom_inv_id, Category.id_comp]
+
+end EnrichedAction
 
 end CoherentClassification
 
