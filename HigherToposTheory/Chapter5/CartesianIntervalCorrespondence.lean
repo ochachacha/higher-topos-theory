@@ -1,9 +1,16 @@
 module
 
 public import HigherToposTheory.Chapter5.QuasicategoryAdjunction
+import HigherToposTheory.Chapter2.CartesianFiberwiseEquivalence
 import HigherToposTheory.Chapter3.CartesianCategoricalFibrations
+import HigherToposTheory.Chapter3.MarkedFinalFiberExtension
+import HigherToposTheory.Chapter4.CategoricalEquivalenceConverse
+import HigherToposTheory.Chapter4.Cofinality
 import LeanFormalizations.Quasicategories.BoundaryFactorization
+import LeanFormalizations.Quasicategories.CoherentIsomorphismExtensions
+import LeanFormalizations.Quasicategories.CoherentRelativeRetraction
 import all LeanFormalizations.Quasicategories.CylinderMappingFiberKan
+import LeanFormalizations.Quasicategories.PrescribedEquivalenceExtension
 import LeanFormalizations.Quasicategories.SimplicialDependentProduct
 import LeanFormalizations.Quasicategories.SimplicialSubcomplexPullbacks
 import Mathlib.CategoryTheory.Limits.Constructions.Over.Basic
@@ -11,9 +18,21 @@ import Mathlib.CategoryTheory.Limits.Constructions.Over.Basic
 /-!
 # The Cartesian correspondence of a functor
 
+HTT Proposition 5.2.1.3 (April 9, 2017, printed pp. 336–338,
+[PDF pp. 354–356](https://www.math.ias.edu/~lurie/papers/HTT.pdf#page=354)).
+
 The total space is constructed by a dependent product along the final
 endpoint of the interval. A probe is a diagram in the source category
 together with a lift to the target category on its final-color subcomplex.
+
+To compare two associated correspondences, first replace them by trivial
+Kan fibrations so that the specified endpoint inclusions form a monomorphism.
+A marked contraction towards the initial color supplies the source coordinate
+of a comparison to the dependent product. A coherent homotopy arranges
+agreement with the target coordinate on the final-color subcomplex. The
+strict-fiber criterion identifies the resulting comparison as a categorical
+equivalence. A pullback of trivial Kan fibrations then produces the common
+correspondence with both endpoint diagrams prescribed.
 -/
 
 public section
@@ -525,11 +544,13 @@ private theorem initialColor_zero_of_finalEdge {n : ℕ} (b : (Δ[0 + n + 2] : S
   rw [hx] at hm
   exact le_antisymm hm (Fin.zero_le _)
 
-/-- Each cross edge of the universal cylinder is Cartesian. Its final-color
-label is already specified in a last horn. The base diagram extends across
-that horn because the image of its final edge in the source is degenerate. -/
-theorem crossEdgeOver_isCartesian {C D : SSet.{u}} [C.Quasicategory] (g : D ⟶ C)
-    (y : D _⦋0⦌) : IsCartesianEdge (totalOver g).hom (crossEdgeOver g y).left := by
+/-- A cross edge is Cartesian if its source coordinate is an equivalence.
+Its label is already specified on the last horn, whose source coordinate
+extends by the outer horn criterion for equivalences. -/
+private theorem isCartesianEdge_of_base_invStruct {C D : SSet.{u}} [C.Quasicategory] (g : D ⟶ C)
+    (E : Over.mk (𝟙 (I : SSet.{u})) ⟶ totalOver g)
+    (hInv : Nonempty (Edge.mk' (SSet.yonedaEquiv (probeEquiv g _ E).base)).InvStruct) :
+    IsCartesianEdge (totalOver g).hom E.left := by
   rw [isCartesianEdge_iff_hasLift_lastOuterHorn]
   intro n f b sq hEdge
   let j := (horn (0 + n + 2) (Fin.last (0 + n + 2))).ι
@@ -538,20 +559,17 @@ theorem crossEdgeOver_isCartesian {C D : SSet.{u}} [C.Quasicategory] (g : D ⟶ 
   let e := LeanFormalizations.Quasicategories.lastOuterHornFinalEdge.{u} n
   have he : e ≫ j ≫ b = 𝟙 I := by
     rw [← sq.w, ← Category.assoc, hEdge]
-    exact Over.w (crossEdgeOver g y)
+    exact Over.w E
   let edgeIn : Over.mk (𝟙 (I : SSet.{u})) ⟶ Over.mk (j ≫ b) := Over.homMk e he
-  have hs : edgeIn ≫ s = crossEdgeOver g y := by
+  have hs : edgeIn ≫ s = E := by
     apply Over.OverMorphism.ext
     exact hEdge
-  have hb : e ≫ (probeEquiv g _ s).base = SSet.const (g.app (op ⦋0⦌) y) := by
-    rw [← crossEdgeOver_base g y, ← hs, probeEquiv_precomp_base]
-    rfl
+  have hb : e ≫ (probeEquiv g _ s).base = (probeEquiv g _ E).base :=
+    ((probeEquiv_precomp_base g edgeIn s).symm).trans (congrArg (fun f ↦ (probeEquiv g _ f).base) hs)
   have hinv : Nonempty (Edge.mk' (SSet.yonedaEquiv
       (e ≫ (probeEquiv g _ s).base))).InvStruct := by
     rw [hb]
-    refine ⟨(Edge.InvStruct.invStructId (g.app (op ⦋0⦌) y)).ofEq ?_⟩
-    rw [Edge.mk'_edge, Edge.id_edge, ← SSet.comp_const (stdSimplex.σ (0 : Fin 1)),
-      stdSimplex.yonedaEquiv_σ_comp, SSet.yonedaEquiv_const]
+    exact hInv
   obtain ⟨l, hl⟩ := LeanFormalizations.Quasicategories.exists_lastOuterHornExtension_of_invStruct
     n (probeEquiv g _ s).base hinv
   have hLast : Fin.last (0 + n + 2) ≠ 0 := by
@@ -562,6 +580,16 @@ theorem crossEdgeOver_isCartesian {C D : SSet.{u}} [C.Quasicategory] (g : D ⟶ 
     (colored_simplex_le_horn b _ hLast
       (initialColor_zero_of_finalEdge b he))
   exact hasLift_of_extendProbe g sq (extendProbe_of_coloredMap_isIso g a s l hl)
+
+/-- The source coordinate of the specified cross edge is an identity, so
+that edge is Cartesian. -/
+theorem crossEdgeOver_isCartesian {C D : SSet.{u}} [C.Quasicategory] (g : D ⟶ C)
+    (y : D _⦋0⦌) : IsCartesianEdge (totalOver g).hom (crossEdgeOver g y).left := by
+  apply isCartesianEdge_of_base_invStruct g (crossEdgeOver g y)
+  rw [crossEdgeOver_base]
+  refine ⟨(Edge.InvStruct.invStructId (g.app (op ⦋0⦌) y)).ofEq ?_⟩
+  rw [Edge.mk'_edge, Edge.id_edge, ← SSet.comp_const (stdSimplex.σ (0 : Fin 1)),
+    stdSimplex.yonedaEquiv_σ_comp, SSet.yonedaEquiv_const]
 
 private def sourceOver {C D : SSet.{u}} (g : D ⟶ C) : constantProbe C 0 ⟶ totalOver g :=
   endProbeEquiv g C 0 (sourceFiberIso g).hom
@@ -932,6 +960,802 @@ theorem isAssociatedRight_iff_of_equivalence {C D : SSet.{u}}
       have hvCart := (isCartesianEdge_iff_of_equivalence_over v M₀.projection
         h₀.categoricalFibrations (hvOver.symm ▸ hrFib) hvEquiv e).1 (hvOver.symm ▸ hrCart)
       simpa only [e, Category.assoc] using hvCart
+
+open MarkedSSet in
+private theorem exists_markedExtension_atFinal {A X : MarkedSSet.{u}}
+    {Y : SSet.{u}} {p : Y ⟶ (I : SSet.{u})} (hY : IsCartesianFibration p)
+    (j : A ⟶ X) (hj : Mono j.hom) (f : X ⟶ natural p hY)
+    (F : A ⊗ sharp.obj I ⟶ natural p hY) (b : X ⊗ sharp.obj I ⟶ sharp.obj I)
+    (hFinal : (X ◁ markedFinalVertex 1) ≫ b = fst _ _ ≫ f ≫ naturalHom p hY)
+    (hOver : F ≫ naturalHom p hY = (j ▷ sharp.obj I) ≫ b)
+    (hAtFinal : (A ◁ markedFinalVertex 1) ≫ F = fst _ _ ≫ j ≫ f) :
+    ∃ H : X ⊗ sharp.obj I ⟶ natural p hY,
+      H ≫ naturalHom p hY = b ∧ (j ▷ sharp.obj I) ≫ H = F ∧
+      (X ◁ markedFinalVertex 1) ≫ H = fst _ _ ≫ f := by
+  let t := markedFinalVertex.{u} 1
+  let P := Functor.PushoutObjObj.ofHasPushout (curriedTensor MarkedSSet.{u}) j t
+  have hw : (j ▷ flat.obj Δ[0]) ≫ fst X (flat.obj Δ[0]) ≫ f = (A ◁ t) ≫ F := by
+    rw [hAtFinal, whiskerRight_fst_assoc]
+  let a := P.isPushout.desc (fst _ _ ≫ f) F hw
+  have sq : CommSq a P.ι (naturalHom p hY) b := ⟨by
+    apply P.hom_ext
+    · rw [← Category.assoc, P.isPushout.inl_desc, ← Category.assoc, P.inl_ι, Category.assoc]
+      exact hFinal.symm
+    · rw [← Category.assoc, P.isPushout.inr_desc, ← Category.assoc, P.inr_ι]
+      exact hOver⟩
+  have hp : markedAnodyne P.ι := (markedAnodyne_pushoutProduct_iff P).1
+    ((markedAnodyne_pushoutProduct_comm).1
+      (markedAnodyne_pushoutProduct (markedAnodyne_markedFinalVertex 1) ((cofibrations_iff j).2 hj)))
+  obtain ⟨l⟩ := ((rlp_markedAnodyne_naturalHom hY) _ hp).sq_hasLift sq |>.exists_lift
+  refine ⟨l.l, l.fac_right, ?_, ?_⟩
+  · change ((curriedTensor MarkedSSet).map j).app (sharp.obj I) ≫ l.l = F
+    rw [← P.inr_ι, Category.assoc, l.fac_left, P.isPushout.inr_desc]
+  · change ((curriedTensor MarkedSSet).obj X).map t ≫ l.l = _
+    rw [← P.inl_ι, Category.assoc, l.fac_left, P.isPushout.inl_desc]
+
+private def intervalMeet : (I : SSet.{u}) ⊗ I ⟶ I :=
+  HornPrism.retraction (⟨fun x ↦ min x.1 x.2, fun _ _ h ↦ min_le_min h.1 h.2⟩ :
+    Fin 2 × Fin 2 →o Fin 2)
+
+private theorem intervalFace_meet {X : SSet.{u}} (p : X ⟶ (I : SSet.{u})) (i : Fin 2) :
+    IntervalCorrespondence.intervalFace X i ≫ (p ▷ I) ≫ intervalMeet = if i = 0 then color X 0 else p := by
+  apply SSet.hom_ext
+  intro d
+  apply ConcreteCategory.hom_ext
+  intro x
+  apply stdSimplex.ext
+  intro k
+  by_cases hi : i = 0
+  · subst i
+    rw [ite_eq_left rfl]
+    change min (stdSimplex.asOrderHom (p.app d x) k) 0 = 0
+    exact min_eq_right (Fin.zero_le _)
+  · have hi' := (show ∀ j : Fin 2, j ≠ 0 → j = 1 by decide) i hi
+    subst i
+    rw [ite_eq_right (by decide : (1 : Fin 2) ≠ 0)]
+    change min (stdSimplex.asOrderHom (p.app d x) k) 1 = stdSimplex.asOrderHom (p.app d x) k
+    exact min_eq_left (Fin.le_last _)
+
+private theorem colorMeet_whisker (X : SSet.{u}) (i : Fin 2) :
+    (color X i ▷ I) ≫ intervalMeet = if i = 0 then color (X ⊗ I) 0 else snd X I := by
+  apply SSet.hom_ext
+  intro d
+  apply ConcreteCategory.hom_ext
+  rintro ⟨x, y⟩
+  apply stdSimplex.ext
+  intro k
+  by_cases hi : i = 0
+  · subst i
+    rw [ite_eq_left rfl]
+    change min 0 (stdSimplex.asOrderHom y k) = 0
+    exact min_eq_left (Fin.zero_le _)
+  · have hi' := (show ∀ j : Fin 2, j ≠ 0 → j = 1 by decide) i hi
+    subst i
+    rw [ite_eq_right (by decide : (1 : Fin 2) ≠ 0)]
+    change min 1 (stdSimplex.asOrderHom y k) = stdSimplex.asOrderHom y k
+    exact min_eq_right (Fin.le_last _)
+
+open MarkedSSet in
+private def markedAssociatedCylinder {C D : SSet.{u}} (M : IntervalCorrespondence C D)
+    (hM : IsCartesianFibration M.projection) (g : D ⟶ C)
+    (F : M.Cylinder (g ≫ M.sourceInclusion) M.targetInclusion)
+    (hF : ∀ y : D _⦋0⦌, IsCartesianEdge M.projection
+      (IntervalCorrespondence.intervalEdge y ≫ F.hom)) :
+    flat.obj D ⊗ sharp.obj I ⟶ natural M.projection hM where
+  hom := F.hom
+  map_mem {e} he := by
+    change (I : SSet.{u}) ⟶ D ⊗ I at e
+    obtain ⟨y, hy⟩ := he.1
+    change SSet.const y = e ≫ fst D I at hy
+    rcases intervalEdge_cases (e ≫ snd D I) with h₀ | h₁ | h₂
+    · have hEdge : e = SSet.const y ≫ IntervalCorrespondence.intervalFace D 0 := by
+        apply CartesianMonoidalCategory.hom_ext
+        · simpa only [Category.assoc, lift_fst, Category.comp_id] using hy.symm
+        · rw [Category.assoc, lift_snd, SSet.comp_const]
+          exact h₀
+      change IsCartesianEdge M.projection (e ≫ F.hom)
+      rw [hEdge, Category.assoc, F.atSource, SSet.const_comp]
+      exact hM.isCartesianEdge_const _
+
+    · have hEdge : e = IntervalCorrespondence.intervalEdge y := by
+        apply CartesianMonoidalCategory.hom_ext
+        · exact hy.symm.trans (lift_fst _ _).symm
+        · exact h₁.trans (lift_snd _ _).symm
+      exact hEdge.symm ▸ hF y
+    · have hEdge : e = SSet.const y ≫ IntervalCorrespondence.intervalFace D 1 := by
+        apply CartesianMonoidalCategory.hom_ext
+        · simpa only [Category.assoc, lift_fst, Category.comp_id] using hy.symm
+        · rw [Category.assoc, lift_snd, SSet.comp_const]
+          exact h₂
+      change IsCartesianEdge M.projection (e ≫ F.hom)
+      rw [hEdge, Category.assoc, F.atTarget, SSet.const_comp]
+      exact hM.isCartesianEdge_const _
+
+private theorem sourceInclusion_over {C D : SSet.{u}} (M : IntervalCorrespondence C D) :
+    M.sourceInclusion ≫ M.projection = color C 0 := by
+  rw [Category.assoc, pullback.condition, ← Category.assoc]
+  congr 1
+
+private theorem targetInclusion_over {C D : SSet.{u}} (M : IntervalCorrespondence C D) :
+    M.targetInclusion ≫ M.projection = color D 1 := by
+  rw [Category.assoc, pullback.condition, ← Category.assoc]
+  congr 1
+
+open MarkedSSet in
+private theorem exists_markedContraction {C D : SSet.{u}} (M : IntervalCorrespondence C D)
+    (hM : IsCartesianFibration M.projection) (g : D ⟶ C) (hG : M.IsAssociatedRight g)
+    (hj : Mono (coprod.desc M.sourceInclusion M.targetInclusion)) :
+    ∃ H : natural M.projection hM ⊗ sharp.obj I ⟶ natural M.projection hM,
+      H.hom ≫ M.projection = (M.projection ▷ I) ≫ intervalMeet ∧
+      (M.sourceInclusion ▷ I) ≫ H.hom = fst C I ≫ M.sourceInclusion ∧
+      IntervalCorrespondence.intervalFace D 0 ≫ (M.targetInclusion ▷ I) ≫ H.hom =
+        g ≫ M.sourceInclusion := by
+  obtain ⟨F, hF⟩ := hG
+  let X := natural M.projection hM
+  let A := flat.obj (C ⨿ D)
+  let J := sharp.obj (I : SSet.{u})
+  let j : A ⟶ X := (flatHomEquiv _ _).symm (coprod.desc M.sourceInclusion M.targetInclusion)
+  let l : flat.obj C ⟶ A := flat.map coprod.inl
+  let r : flat.obj D ⟶ A := flat.map coprod.inr
+  let hCoprod := mapIsColimitOfPreservesOfIsColimit flat (coprod.inl : C ⟶ C ⨿ D) coprod.inr
+    (coprodIsCoprod C D)
+  let hTensor := mapIsColimitOfPreservesOfIsColimit (tensorRight J) l r hCoprod
+  let F₀ : flat.obj C ⊗ J ⟶ X := fst _ _ ≫ (flatHomEquiv _ _).symm M.sourceInclusion
+  let F₁ : flat.obj D ⊗ J ⟶ X := markedAssociatedCylinder M hM g F hF
+  let G : A ⊗ J ⟶ X := hTensor.desc (BinaryCofan.mk F₀ F₁)
+  have hGl : (l ▷ J) ≫ G = F₀ := BinaryCofan.IsColimit.inl_desc hTensor _ _
+  have hGr : (r ▷ J) ≫ G = F₁ := BinaryCofan.IsColimit.inr_desc hTensor _ _
+  let base : X ⊗ J ⟶ J := (sharpHomEquiv _ _).symm ((M.projection ▷ I) ≫ intervalMeet)
+  let t := markedFinalVertex.{u} 1
+  have hFinal (K : SSet.{u}) : K ◁ t.hom = fst K (Δ[0] : SSet.{u}) ≫
+      IntervalCorrespondence.intervalFace K 1 := by
+    apply CartesianMonoidalCategory.hom_ext
+    · simp
+    · rw [whiskerLeft_snd, Category.assoc, lift_snd]
+      exact stdSimplex.isTerminalObj₀.hom_ext (snd K Δ[0]) (fst K Δ[0] ≫ stdSimplex.isTerminalObj₀.from K)
+        |> congrArg (· ≫ t.hom)
+  have h₁ : (X ◁ t) ≫ base = fst X (flat.obj Δ[0]) ≫ 𝟙 X ≫ naturalHom M.projection hM := by
+    apply MarkedSSet.hom_ext
+    change (M.total ◁ t.hom) ≫ (M.projection ▷ I) ≫ intervalMeet =
+      fst M.total (Δ[0] : SSet.{u}) ≫ 𝟙 M.total ≫ M.projection
+    rw [hFinal, Category.assoc, intervalFace_meet, Category.id_comp,
+      ite_eq_right (by decide : (1 : Fin 2) ≠ 0)]
+  have h₂ : G ≫ naturalHom M.projection hM = (j ▷ J) ≫ base := by
+    apply BinaryCofan.IsColimit.hom_ext hTensor
+    · change (l ▷ J) ≫ G ≫ naturalHom M.projection hM = (l ▷ J) ≫ (j ▷ J) ≫ base
+      rw [← Category.assoc, hGl, ← comp_whiskerRight_assoc]
+      apply MarkedSSet.hom_ext
+      change (fst C I ≫ M.sourceInclusion) ≫ M.projection =
+        ((coprod.inl ≫ coprod.desc M.sourceInclusion M.targetInclusion) ▷ I) ≫
+          (M.projection ▷ I) ≫ intervalMeet
+      rw [coprod.inl_desc, Category.assoc, ← comp_whiskerRight_assoc, sourceInclusion_over,
+        colorMeet_whisker, ite_eq_left rfl, SSet.comp_const]
+    · change (r ▷ J) ≫ G ≫ naturalHom M.projection hM = (r ▷ J) ≫ (j ▷ J) ≫ base
+      rw [← Category.assoc, hGr, ← comp_whiskerRight_assoc]
+      apply MarkedSSet.hom_ext
+      change F.hom ≫ M.projection =
+        ((coprod.inr ≫ coprod.desc M.sourceInclusion M.targetInclusion) ▷ I) ≫
+          (M.projection ▷ I) ≫ intervalMeet
+      rw [coprod.inr_desc, F.over, ← comp_whiskerRight_assoc, targetInclusion_over,
+        colorMeet_whisker, ite_eq_right (by decide : (1 : Fin 2) ≠ 0)]
+  have h₃ : (A ◁ t) ≫ G = fst A (flat.obj Δ[0]) ≫ j ≫ 𝟙 X := by
+    rw [Category.comp_id]
+    apply BinaryCofan.IsColimit.hom_ext
+      (mapIsColimitOfPreservesOfIsColimit (tensorRight (flat.obj Δ[0])) l r hCoprod)
+    · change (l ▷ flat.obj Δ[0]) ≫ (A ◁ t) ≫ G = (l ▷ flat.obj Δ[0]) ≫ fst A _ ≫ j
+      rw [← whisker_exchange_assoc, hGl, whiskerRight_fst_assoc]
+      apply MarkedSSet.hom_ext
+      change (C ◁ t.hom) ≫ fst C I ≫ M.sourceInclusion = fst C Δ[0] ≫
+        coprod.inl ≫ coprod.desc M.sourceInclusion M.targetInclusion
+      rw [whiskerLeft_fst_assoc, coprod.inl_desc]
+    · change (r ▷ flat.obj Δ[0]) ≫ (A ◁ t) ≫ G = (r ▷ flat.obj Δ[0]) ≫ fst A _ ≫ j
+      rw [← whisker_exchange_assoc, hGr, whiskerRight_fst_assoc]
+      apply MarkedSSet.hom_ext
+      change (D ◁ t.hom) ≫ F.hom = fst D Δ[0] ≫
+        coprod.inr ≫ coprod.desc M.sourceInclusion M.targetInclusion
+      rw [hFinal, Category.assoc, F.atTarget, coprod.inr_desc]
+  obtain ⟨H, hH, hG, _⟩ := exists_markedExtension_atFinal hM j hj (𝟙 X) G base h₁ h₂ h₃
+  have hs := congrArg MarkedSSet.Hom.hom ((comp_whiskerRight_assoc l j J H).trans
+    ((congrArg ((l ▷ J) ≫ ·) hG).trans hGl))
+  change ((coprod.inl ≫ coprod.desc M.sourceInclusion M.targetInclusion) ▷ I) ≫
+    H.hom = fst C I ≫ M.sourceInclusion at hs
+  rw [coprod.inl_desc] at hs
+  have ht := congrArg MarkedSSet.Hom.hom ((comp_whiskerRight_assoc r j J H).trans
+    ((congrArg ((r ▷ J) ≫ ·) hG).trans hGr))
+  change ((coprod.inr ≫ coprod.desc M.sourceInclusion M.targetInclusion) ▷ I) ≫ H.hom = F.hom at ht
+  rw [coprod.inr_desc] at ht
+  exact ⟨H, congrArg MarkedSSet.Hom.hom hH, hs, (congrArg (IntervalCorrespondence.intervalFace D 0 ≫ ·) ht).trans F.atSource⟩
+
+private theorem correspondenceFiber_equivalence_of_trivialKan {X Y : SSet.{u}}
+    {q : Y ⟶ (I : SSet.{u})} (r : X ⟶ Y) (hr : trivialKanFibrations r) (k : Fin 2) :
+    categoricalEquivalences (baseChangeMap (r := r) (q := q) rfl
+      (SSet.const (stdSimplex.obj₀Equiv.symm k) : (Δ[0] : SSet.{u}) ⟶ I)) :=
+  categoricalEquivalence_of_rlp_monomorphisms
+    (by
+      change SSet.modelCategoryQuillen.I.rlp r at hr
+      rw [← SSet.rlp_monomorphisms] at hr
+      exact (monomorphisms SSet.{u}).rlp.of_isPullback (isPullback_baseChangeMap rfl _) hr)
+
+private def liftToFiber {X K : SSet.{u}} (p : X ⟶ (I : SSet.{u}))
+    (a : K ⟶ X) (k : Fin 2) (h : a ≫ p = color K k) : K ⟶ correspondenceFiber p k :=
+  pullback.lift a (stdSimplex.isTerminalObj₀.from K) (h.trans (SSet.comp_const _ _).symm)
+
+@[reassoc]
+private theorem liftToFiber_fst {X K : SSet.{u}} (p : X ⟶ (I : SSet.{u}))
+    (a : K ⟶ X) (k : Fin 2) (h : a ≫ p = color K k) :
+    liftToFiber p a k h ≫ pullback.fst _ _ = a := pullback.lift_fst _ _ _
+
+private def correspondenceLift {C D X : SSet.{u}} (M : IntervalCorrespondence C D)
+    (r : X ⟶ M.total) (hr : trivialKanFibrations r) (c : C ⟶ X) (d : D ⟶ X)
+    (hc : c ≫ r = M.sourceInclusion) (hd : d ≫ r = M.targetInclusion) :
+    IntervalCorrespondence C D where
+  total := X
+  projection := r ≫ M.projection
+  source := liftToFiber (r ≫ M.projection) c 0 (by rw [← Category.assoc, hc, sourceInclusion_over])
+  target := liftToFiber (r ≫ M.projection) d 1 (by rw [← Category.assoc, hd, targetInclusion_over])
+  sourceEquivalence := by
+    apply categoricalEquivalences.of_postcomp _ _ (correspondenceFiber_equivalence_of_trivialKan r hr 0)
+    have he : liftToFiber (r ≫ M.projection) c 0 (by rw [← Category.assoc, hc, sourceInclusion_over]) ≫
+        baseChangeMap (r := r) (q := M.projection) rfl
+          (SSet.const (stdSimplex.obj₀Equiv.symm 0) : (Δ[0] : SSet.{u}) ⟶ I) = M.source := by
+      apply pullback.hom_ext
+      · rw [Category.assoc, baseChangeMap_fst, liftToFiber_fst_assoc, hc]
+      · exact stdSimplex.isTerminalObj₀.hom_ext _ _
+    exact he.symm ▸ M.sourceEquivalence
+  targetEquivalence := by
+    apply categoricalEquivalences.of_postcomp _ _ (correspondenceFiber_equivalence_of_trivialKan r hr 1)
+    have he : liftToFiber (r ≫ M.projection) d 1 (by rw [← Category.assoc, hd, targetInclusion_over]) ≫
+        baseChangeMap (r := r) (q := M.projection) rfl
+          (SSet.const (stdSimplex.obj₀Equiv.symm 1) : (Δ[0] : SSet.{u}) ⟶ I) = M.target := by
+      apply pullback.hom_ext
+      · rw [Category.assoc, baseChangeMap_fst, liftToFiber_fst_assoc, hd]
+      · exact stdSimplex.isTerminalObj₀.hom_ext _ _
+    exact he.symm ▸ M.targetEquivalence
+
+private theorem isCartesianFibration_comp_trivialKan {X Y S : SSet.{u}}
+    {r : X ⟶ Y} {p : Y ⟶ S} (hr : trivialKanFibrations r) (hp : IsCartesianFibration p) :
+    IsCartesianFibration (r ≫ p) :=
+  isCartesianFibration_comp ((isRightFibration_iff_isCartesianFibration_and_isCartesianEdge r).1
+    (isRightFibration_of_trivialKanFibrations hr)).1 hp
+
+/-- A categorical equivalence over the interval and under the two specified endpoint inclusions. -/
+private structure Comparison {C D : SSet.{u}} (A B : IntervalCorrespondence C D) where
+  hom : A.total ⟶ B.total
+  over : hom ≫ B.projection = A.projection
+  atSource : A.sourceInclusion ≫ hom = B.sourceInclusion
+  atTarget : A.targetInclusion ≫ hom = B.targetInclusion
+  equivalence : categoricalEquivalences hom
+
+private def Comparison.comp {C D : SSet.{u}} {A B E : IntervalCorrespondence C D}
+    (f : Comparison A B) (g : Comparison B E) : Comparison A E where
+  hom := f.hom ≫ g.hom
+  over := by rw [Category.assoc, g.over, f.over]
+  atSource := by rw [← Category.assoc, f.atSource, g.atSource]
+  atTarget := by rw [← Category.assoc, f.atTarget, g.atTarget]
+  equivalence := categoricalEquivalences.comp_mem _ _ f.equivalence g.equivalence
+
+private theorem exists_commonSpan {C D : SSet.{u}} {A B P : IntervalCorrespondence C D}
+    (hA : IsCartesianFibration A.projection) (hB : IsCartesianFibration B.projection)
+    (hP : IsCartesianFibration P.projection) (f : Comparison A P) (g : Comparison B P) :
+    ∃ R : IntervalCorrespondence C D,
+      IsCartesianFibration R.projection ∧ Nonempty (Comparison R A) ∧ Nonempty (Comparison R B) := by
+  have hFibA : categoricalFibrations (f.hom ≫ P.projection) := f.over.symm ▸ hA.categoricalFibrations
+  have hFibB : categoricalFibrations (g.hom ≫ P.projection) := g.over.symm ▸ hB.categoricalFibrations
+  obtain ⟨V, a, r, v, ha, hae, hr, hav, hv⟩ :=
+    exists_retractedFactorization f.hom P.projection hFibA f.equivalence
+  obtain ⟨W, b, s, w, hb, hbe, hs, hbw, hw⟩ :=
+    exists_retractedFactorization g.hom P.projection hFibB g.equivalence
+  let X := pullback r s
+  let n := pullback.fst r s ≫ r
+  have hn : n = pullback.snd r s ≫ s := pullback.condition
+  have hrv : trivialKanFibrations r :=
+    show SSet.modelCategoryQuillen.I.rlp r from SSet.rlp_monomorphisms ▸ hr
+  have hsv : trivialKanFibrations s :=
+    show SSet.modelCategoryQuillen.I.rlp s from SSet.rlp_monomorphisms ▸ hs
+  have h₀ : trivialKanFibrations (pullback.fst r s) :=
+    trivialKanFibrations.of_isPullback (IsPullback.of_hasPullback r s).flip hsv
+  have h₁ : trivialKanFibrations (pullback.snd r s) :=
+    trivialKanFibrations.of_isPullback (IsPullback.of_hasPullback r s) hrv
+  have hTriv : trivialKanFibrations n := trivialKanFibrations.comp_mem _ _ h₀ hrv
+  let c : C ⟶ X := pullback.lift (A.sourceInclusion ≫ a) (B.sourceInclusion ≫ b) (by
+    rw [Category.assoc, ha, f.atSource, Category.assoc, hb, g.atSource])
+  let d : D ⟶ X := pullback.lift (A.targetInclusion ≫ a) (B.targetInclusion ≫ b) (by
+    rw [Category.assoc, ha, f.atTarget, Category.assoc, hb, g.atTarget])
+  have hc : c ≫ n = P.sourceInclusion := by
+    rw [← Category.assoc, pullback.lift_fst, Category.assoc, ha, f.atSource]
+  have hd : d ≫ n = P.targetInclusion := by
+    rw [← Category.assoc, pullback.lift_fst, Category.assoc, ha, f.atTarget]
+  let R := correspondenceLift P n hTriv c d hc hd
+  have hcR : R.sourceInclusion = c := liftToFiber_fst (n ≫ P.projection) c 0
+    (by rw [← Category.assoc, hc, sourceInclusion_over])
+  have hdR : R.targetInclusion = d := liftToFiber_fst (n ≫ P.projection) d 1
+    (by rw [← Category.assoc, hd, targetInclusion_over])
+  refine ⟨R, isCartesianFibration_comp_trivialKan hTriv hP, ⟨?_⟩, ⟨?_⟩⟩
+  · refine ⟨pullback.fst r s ≫ v, ?_, ?_, ?_, ?_⟩
+    · change (pullback.fst r s ≫ v) ≫ A.projection = n ≫ P.projection
+      rw [Category.assoc, ← f.over, hv]
+      exact (Category.assoc _ _ _).symm
+    · refine (congrArg (fun e : C ⟶ X ↦ e ≫ pullback.fst r s ≫ v) hcR).trans ?_
+      rw [← Category.assoc, pullback.lift_fst, Category.assoc, hav, Category.comp_id]
+    · refine (congrArg (fun e : D ⟶ X ↦ e ≫ pullback.fst r s ≫ v) hdR).trans ?_
+      rw [← Category.assoc, pullback.lift_fst, Category.assoc, hav, Category.comp_id]
+    · exact categoricalEquivalences.comp_mem _ _
+        (categoricalEquivalence_of_rlp_monomorphisms
+          (SSet.rlp_monomorphisms.symm ▸ (show SSet.modelCategoryQuillen.I.rlp _ from h₀)))
+        (categoricalEquivalences.of_precomp a v hae (hav.symm ▸ categoricalEquivalences.id_mem _))
+  · refine ⟨pullback.snd r s ≫ w, ?_, ?_, ?_, ?_⟩
+    · change (pullback.snd r s ≫ w) ≫ B.projection = n ≫ P.projection
+      rw [Category.assoc, ← g.over, hw]
+      exact (Category.assoc _ _ _).symm.trans (congrArg (· ≫ P.projection) hn.symm)
+    · refine (congrArg (fun e : C ⟶ X ↦ e ≫ pullback.snd r s ≫ w) hcR).trans ?_
+      rw [← Category.assoc, pullback.lift_snd, Category.assoc, hbw, Category.comp_id]
+    · refine (congrArg (fun e : D ⟶ X ↦ e ≫ pullback.snd r s ≫ w) hdR).trans ?_
+      rw [← Category.assoc, pullback.lift_snd, Category.assoc, hbw, Category.comp_id]
+    · exact categoricalEquivalences.comp_mem _ _
+        (categoricalEquivalence_of_rlp_monomorphisms
+          (SSet.rlp_monomorphisms.symm ▸ (show SSet.modelCategoryQuillen.I.rlp _ from h₁)))
+        (categoricalEquivalences.of_precomp b w hbe (hbw.symm ▸ categoricalEquivalences.id_mem _))
+
+private theorem exists_monoEndpointReplacement {C D : SSet.{u}} (M : IntervalCorrespondence C D)
+    (hM : IsCartesianFibration M.projection) :
+    ∃ Q : IntervalCorrespondence C D, IsCartesianFibration Q.projection ∧
+      Mono (coprod.desc Q.sourceInclusion Q.targetInclusion) ∧
+      Nonempty (Comparison Q M) := by
+  let F := factorizationData (monomorphisms SSet.{u}) trivialKanFibrations
+    (coprod.desc M.sourceInclusion M.targetInclusion)
+  let c := coprod.inl ≫ F.i
+  let d := coprod.inr ≫ F.i
+  have hc : c ≫ F.p = M.sourceInclusion := by
+    rw [Category.assoc, F.fac, coprod.inl_desc]
+  have hd : d ≫ F.p = M.targetInclusion := by
+    rw [Category.assoc, F.fac, coprod.inr_desc]
+  let Q := correspondenceLift M F.p F.hp c d hc hd
+  have hcQ : Q.sourceInclusion = c := liftToFiber_fst (F.p ≫ M.projection) c 0
+    (by rw [← Category.assoc, hc, sourceInclusion_over])
+  have hdQ : Q.targetInclusion = d := liftToFiber_fst (F.p ≫ M.projection) d 1
+    (by rw [← Category.assoc, hd, targetInclusion_over])
+  have hj : coprod.desc Q.sourceInclusion Q.targetInclusion = F.i := by
+    apply coprod.hom_ext
+    · exact (coprod.inl_desc _ _).trans hcQ
+    · exact (coprod.inr_desc _ _).trans hdQ
+  refine ⟨Q, isCartesianFibration_comp_trivialKan F.hp hM, hj.symm ▸ F.hi, ⟨⟨F.p, rfl,
+    (congrArg (fun x : C ⟶ F.Z ↦ x ≫ F.p) hcQ).trans hc,
+    (congrArg (fun x : D ⟶ F.Z ↦ x ≫ F.p) hdQ).trans hd, ?_⟩⟩⟩
+  exact categoricalEquivalence_of_rlp_monomorphisms
+    (SSet.rlp_monomorphisms.symm ▸ (show SSet.modelCategoryQuillen.I.rlp F.p from F.hp))
+
+@[reassoc]
+private theorem intervalFace_natural {A B : SSet.{u}} (a : A ⟶ B) (i : Fin 2) :
+    IntervalCorrespondence.intervalFace A i ≫ (a ▷ I) = a ≫ IntervalCorrespondence.intervalFace B i := by
+  apply CartesianMonoidalCategory.hom_ext
+  · simp
+  · simp [SSet.comp_const]
+
+private theorem endpointFiberProjection_over {X : SSet.{u}} (p : X ⟶ (I : SSet.{u})) (i : Fin 2) :
+    pullback.fst p (SSet.const (stdSimplex.obj₀Equiv.symm i) : (Δ[0] : SSet.{u}) ⟶ I) ≫ p =
+      color (correspondenceFiber p i) i := by
+  rw [pullback.condition, SSet.comp_const]
+
+private def coloredFiberIso {X : SSet.{u}} (p : X ⟶ (I : SSet.{u})) :
+    (colored (Over.mk p) : SSet.{u}) ≅ correspondenceFiber p 1 := by
+  let e := stdSimplex.faceSingletonIso.{u} (1 : Fin 2)
+  let j : (Δ[0] : SSet.{u}) ⟶ I := SSet.const (stdSimplex.obj₀Equiv.symm 1)
+  have he : e.hom ≫ final.ι = j :=
+    stdSimplex.faceSingletonIso_one_hom_comp_ι_eq_δ.trans stdSimplex.δ_zero_eq_const
+  have hi : e.inv ≫ j = final.ι := by rw [← he, Iso.inv_hom_id_assoc]
+  let f : pullback p final.ι ⟶ pullback p j := pullback.lift (pullback.fst _ _)
+    (pullback.snd _ _ ≫ e.inv) (by rw [Category.assoc, hi, pullback.condition])
+  let g : pullback p j ⟶ pullback p final.ι := pullback.lift (pullback.fst _ _)
+    (pullback.snd _ _ ≫ e.hom) (by rw [Category.assoc, he, pullback.condition])
+  refine final.preimageIsoPullback p ≪≫ ⟨f, g, ?_, ?_⟩
+  · apply pullback.hom_ext <;> simp [f, g]
+  · apply pullback.hom_ext
+    · change (g ≫ f) ≫ pullback.fst p j = pullback.fst p j
+      rw [Category.assoc, pullback.lift_fst, pullback.lift_fst]
+    · exact stdSimplex.isTerminalObj₀.hom_ext _ _
+
+@[reassoc]
+private theorem coloredFiberIso_hom_fst {X : SSet.{u}} (p : X ⟶ (I : SSet.{u})) :
+    (coloredFiberIso p).hom ≫ pullback.fst _ _ = (colored (Over.mk p)).ι := by
+  dsimp only [coloredFiberIso, Iso.trans_hom]
+  rw [Category.assoc, pullback.lift_fst, final.preimageIsoPullback_hom_fst]
+  rfl
+
+private def coproductAppColimit (A B : SSet.{u}) (d : SimplexCategoryᵒᵖ) :
+    IsColimit (BinaryCofan.mk ((coprod.inl : A ⟶ A ⨿ B).app d) ((coprod.inr : B ⟶ A ⨿ B).app d)) :=
+  mapIsColimitOfPreservesOfIsColimit ((evaluation _ (Type u)).obj d) _ _ (coprodIsCoprod A B)
+
+private theorem hasMonoFiberComparisons {C D : SSet.{u}} (M : IntervalCorrespondence C D)
+    (h : Mono (coprod.desc M.sourceInclusion M.targetInclusion)) :
+    Mono M.source ∧ Mono M.target := by
+  have h₀ : Mono M.sourceInclusion := by
+    rw [← coprod.inl_desc M.sourceInclusion M.targetInclusion]
+    have : Mono (coprod.inl : C ⟶ C ⨿ D) := (NatTrans.mono_iff_mono_app _).2 fun n ↦
+      (mono_iff_injective _).2 ((Types.binaryCofan_isColimit_iff _).1 ⟨coproductAppColimit C D n⟩).1
+    infer_instance
+  have h₁ : Mono M.targetInclusion := by
+    rw [← coprod.inr_desc M.sourceInclusion M.targetInclusion]
+    have : Mono (coprod.inr : D ⟶ C ⨿ D) := (NatTrans.mono_iff_mono_app _).2 fun n ↦
+      (mono_iff_injective _).2 ((Types.binaryCofan_isColimit_iff _).1 ⟨coproductAppColimit C D n⟩).2.1
+    infer_instance
+  exact ⟨mono_of_mono M.source (pullback.fst _ _), mono_of_mono M.target (pullback.fst _ _)⟩
+
+private theorem exists_strictFiberRetractions {C D : SSet.{u}} [C.Quasicategory] [D.Quasicategory]
+    (M : IntervalCorrespondence C D) (h : Mono (coprod.desc M.sourceInclusion M.targetInclusion)) :
+    ∃ (c : correspondenceFiber M.projection 0 ⟶ C) (d : correspondenceFiber M.projection 1 ⟶ D),
+      M.source ≫ c = 𝟙 C ∧ M.target ≫ d = 𝟙 D := by
+  obtain ⟨h₀, h₁⟩ := hasMonoFiberComparisons M h
+  obtain ⟨c, hc⟩ := LeanFormalizations.Quasicategories.extends_of_mono_categoricalEquivalence
+    M.source M.sourceEquivalence (𝟙 C)
+  obtain ⟨d, hd⟩ := LeanFormalizations.Quasicategories.extends_of_mono_categoricalEquivalence
+    M.target M.targetEquivalence (𝟙 D)
+  exact ⟨c, d, hc, hd⟩
+
+private theorem mono_endpointFibers {X : SSet.{u}} (p : X ⟶ (I : SSet.{u})) :
+    Mono (coprod.desc
+      (pullback.fst p (SSet.const (stdSimplex.obj₀Equiv.symm 0) : (Δ[0] : SSet.{u}) ⟶ I))
+      (pullback.fst p (SSet.const (stdSimplex.obj₀Equiv.symm 1) : (Δ[0] : SSet.{u}) ⟶ I))) := by
+  let F := correspondenceFiber p 0
+  let G := correspondenceFiber p 1
+  let a : F ⟶ X := pullback.fst _ _
+  let b : G ⟶ X := pullback.fst _ _
+  have hMono (i : Fin 2) : Mono (SSet.const (stdSimplex.obj₀Equiv.symm i) : (Δ[0] : SSet.{u}) ⟶ I) :=
+    stdSimplex.isTerminalObj₀.mono_from _
+  have ha : Mono a := haveI := hMono 0; inferInstanceAs (Mono (pullback.fst _ _))
+  have hb : Mono b := haveI := hMono 1; inferInstanceAs (Mono (pullback.fst _ _))
+  change Mono (coprod.desc a b)
+  apply (NatTrans.mono_iff_mono_app _).2
+  intro d
+  apply (mono_iff_injective _).2
+  obtain ⟨_, _, hSplit⟩ := (Types.binaryCofan_isColimit_iff _).1 ⟨coproductAppColimit F G d⟩
+  have hCover (z : (F ⨿ G).obj d) : (∃ x, (coprod.inl : F ⟶ F ⨿ G).app d x = z) ∨
+      (∃ y, (coprod.inr : G ⟶ F ⨿ G).app d y = z) := by
+    change z ∈ Set.range ((coprod.inl : F ⟶ F ⨿ G).app d) ∪ Set.range ((coprod.inr : G ⟶ F ⨿ G).app d)
+    have he := hSplit.sup_eq_top
+    change Set.range ((coprod.inl : F ⟶ F ⨿ G).app d) ∪
+      Set.range ((coprod.inr : G ⟶ F ⨿ G).app d) = Set.univ at he
+    rw [he]
+    trivial
+  have hl (x : F.obj d) : (coprod.desc a b).app d ((coprod.inl : F ⟶ F ⨿ G).app d x) = a.app d x :=
+    ConcreteCategory.congr_hom (NatTrans.congr_app (coprod.inl_desc a b) d) x
+  have hr (y : G.obj d) : (coprod.desc a b).app d ((coprod.inr : G ⟶ F ⨿ G).app d y) = b.app d y :=
+    ConcreteCategory.congr_hom (NatTrans.congr_app (coprod.inr_desc a b) d) y
+  have hneq (x : F.obj d) (y : G.obj d) : a.app d x ≠ b.app d y := by
+    intro h
+    have hp₀ := ConcreteCategory.congr_hom (NatTrans.congr_app (endpointFiberProjection_over p 0) d) x
+    have hp₁ := ConcreteCategory.congr_hom (NatTrans.congr_app (endpointFiberProjection_over p 1) d) y
+    have e : (color F 0).app d x = (color G 1).app d y :=
+      hp₀.symm.trans ((congrArg (p.app d) h).trans hp₁)
+    exact (by decide : (0 : Fin 2) ≠ 1)
+      (congrArg (fun z : (I : SSet.{u}).obj d ↦ stdSimplex.asOrderHom z 0) e)
+  intro x y hxy
+  rcases hCover x with ⟨x, rfl⟩ | ⟨x, rfl⟩ <;>
+    rcases hCover y with ⟨y, rfl⟩ | ⟨y, rfl⟩
+  · rw [hl, hl] at hxy
+    exact congrArg ((coprod.inl : F ⟶ F ⨿ G).app d)
+      ((mono_iff_injective _).1 ((NatTrans.mono_iff_mono_app _).1 ha d) hxy)
+  · exact (hneq _ _ ((hl _).symm.trans (hxy.trans (hr _)))).elim
+  · exact (hneq _ _ ((hl _).symm.trans (hxy.symm.trans (hr _)))).elim
+  · rw [hr, hr] at hxy
+    exact congrArg ((coprod.inr : G ⟶ F ⨿ G).app d)
+      ((mono_iff_injective _).1 ((NatTrans.mono_iff_mono_app _).1 hb d) hxy)
+
+private abbrev cohFace (X : SSet.{u}) (x : coherentIso.{u} _⦋0⦌) : X ⟶ X ⊗ coherentIso.{u} :=
+  lift (𝟙 X) (SSet.const x)
+
+@[reassoc]
+private theorem cohFace_natural {X Y : SSet.{u}} (a : X ⟶ Y) (x : coherentIso.{u} _⦋0⦌) :
+    cohFace X x ≫ (a ▷ coherentIso.{u}) = a ≫ cohFace Y x := by
+  apply CartesianMonoidalCategory.hom_ext
+  · simp
+  · simp [SSet.comp_const]
+
+private abbrev InvertibleEdge {X : SSet.{u}} (e : (I : SSet.{u}) ⟶ X) : Prop :=
+  Nonempty (Edge.mk' (SSet.yonedaEquiv e)).InvStruct
+
+private theorem InvertibleEdge.comp {X Y : SSet.{u}} [X.Quasicategory] [Y.Quasicategory]
+    {e : (I : SSet.{u}) ⟶ X} (he : InvertibleEdge e) (f : X ⟶ Y) : InvertibleEdge (e ≫ f) := by
+  obtain ⟨t, ht⟩ := (LeanFormalizations.Quasicategories.nonempty_invStruct_iff_exists_coherentIso_extension e).1 he
+  exact (LeanFormalizations.Quasicategories.nonempty_invStruct_iff_exists_coherentIso_extension _).2
+    ⟨t ≫ f, by rw [← Category.assoc, ht]⟩
+
+private theorem InvertibleEdge.of_coherentHomotopy {X Y : SSet.{u}} [Y.Quasicategory]
+    (e : (I : SSet.{u}) ⟶ X) (H : X ⊗ coherentIso.{u} ⟶ Y)
+    (h : InvertibleEdge (e ≫ cohFace X coherentIso.x₀ ≫ H)) :
+    InvertibleEdge (e ≫ cohFace X coherentIso.x₁ ≫ H) := by
+  let j : (I : SSet.{u}) ⟶ coherentIso.{u} := SSet.yonedaEquiv.symm coherentIso.hom.edge
+  let : Mono j := anodyneExtensions_le_monomorphisms j
+    LeanFormalizations.Quasicategories.anodyneExtensions_coherentIso_forwardEdge
+  obtain ⟨t, ht⟩ := (LeanFormalizations.Quasicategories.nonempty_invStruct_iff_exists_coherentIso_extension _).1 h
+  have ht' : cohFace I coherentIso.x₀ ≫ (e ▷ coherentIso.{u}) ≫ H = j ≫ t := by
+    rw [← Category.assoc, cohFace_natural, Category.assoc, ht]
+  obtain ⟨K, _, hK⟩ := LeanFormalizations.Quasicategories.exists_coherentCylinder_extension_of_mono
+    j t ((e ▷ coherentIso.{u}) ≫ H) ht'
+  apply (LeanFormalizations.Quasicategories.nonempty_invStruct_iff_exists_coherentIso_extension _).2
+  refine ⟨cohFace coherentIso.{u} coherentIso.x₁ ≫ K, ?_⟩
+  rw [← Category.assoc, ← cohFace_natural, Category.assoc, hK, ← Category.assoc,
+    cohFace_natural, Category.assoc]
+
+private theorem exists_correctedCoordinate {C D : SSet.{u}} [C.Quasicategory]
+    (M : IntervalCorrespondence C D) [Mono M.target] (g : D ⟶ C)
+    (a : M.total ⟶ C) (d : correspondenceFiber M.projection 1 ⟶ D)
+    (ha : M.targetInclusion ≫ a = g) (hd : M.target ≫ d = 𝟙 D) :
+    ∃ (a' : M.total ⟶ C), M.sourceInclusion ≫ a' = M.sourceInclusion ≫ a ∧
+      pullback.fst M.projection (SSet.const (stdSimplex.obj₀Equiv.symm 1) : (Δ[0] : SSet.{u}) ⟶ I) ≫ a' =
+        d ≫ g ∧ ∀ e : (I : SSet.{u}) ⟶ M.total, InvertibleEdge (e ≫ a) → InvertibleEdge (e ≫ a') := by
+  let X₀ := correspondenceFiber M.projection 0
+  let X₁ := correspondenceFiber M.projection 1
+  let j₀ : X₀ ⟶ M.total := pullback.fst _ _
+  let j₁ : X₁ ⟶ M.total := pullback.fst _ _
+  let j := coprod.desc j₀ j₁
+  let : Mono j := mono_endpointFibers M.projection
+  have hw : M.target ≫ j₁ ≫ a = M.target ≫ d ≫ g := by
+    rw [← Category.assoc, ← Category.assoc, hd, Category.id_comp]
+    exact ha
+  obtain ⟨H, hH₀, hH₁, _⟩ :=
+    LeanFormalizations.Quasicategories.exists_coherentHomotopy_relative_of_categoricalAnodyneExtension
+      ⟨inferInstance, M.targetEquivalence⟩ hw
+  let P := mapIsColimitOfPreservesOfIsColimit (tensorRight coherentIso.{u})
+    (coprod.inl : X₀ ⟶ X₀ ⨿ X₁) (coprod.inr : X₁ ⟶ X₀ ⨿ X₁) (coprodIsCoprod X₀ X₁)
+  let K : (X₀ ⨿ X₁) ⊗ coherentIso.{u} ⟶ C := P.desc (BinaryCofan.mk (fst _ _ ≫ j₀ ≫ a) H)
+  have hK₀ : (coprod.inl ▷ coherentIso.{u}) ≫ K = fst X₀ _ ≫ j₀ ≫ a :=
+    BinaryCofan.IsColimit.inl_desc P _ _
+  have hK₁ : (coprod.inr ▷ coherentIso.{u}) ≫ K = H := BinaryCofan.IsColimit.inr_desc P _ _
+  have hK : cohFace (X₀ ⨿ X₁) coherentIso.x₀ ≫ K = j ≫ a := by
+    apply coprod.hom_ext
+    · rw [← cohFace_natural_assoc, hK₀, lift_fst_assoc, Category.id_comp, coprod.inl_desc_assoc]
+    · rw [← cohFace_natural_assoc, hK₁, hH₀, coprod.inr_desc_assoc]
+  obtain ⟨L, hL₀, hL⟩ := LeanFormalizations.Quasicategories.exists_coherentCylinder_extension_of_mono j a K hK
+  let a' := cohFace M.total coherentIso.x₁ ≫ L
+  have h₀ : j₀ ≫ a' = j₀ ≫ a := by
+    change j₀ ≫ cohFace M.total coherentIso.x₁ ≫ L = _
+    rw [← coprod.inl_desc j₀ j₁, ← cohFace_natural_assoc, comp_whiskerRight_assoc,
+      hL, hK₀, lift_fst_assoc, Category.id_comp, coprod.inl_desc]
+  have h₁ : j₁ ≫ a' = d ≫ g := by
+    change j₁ ≫ cohFace M.total coherentIso.x₁ ≫ L = _
+    rw [← coprod.inr_desc j₀ j₁, ← cohFace_natural_assoc, comp_whiskerRight_assoc, hL, hK₁, hH₁]
+  refine ⟨a', ?_, h₁, ?_⟩
+  · change (M.source ≫ j₀) ≫ a' = (M.source ≫ j₀) ≫ a
+    simp only [Category.assoc, h₀]
+  · intro e he
+    apply InvertibleEdge.of_coherentHomotopy e L
+    rwa [hL₀]
+
+open MarkedSSet in
+private theorem exists_contractedCoordinate {C D : SSet.{u}} [C.Quasicategory]
+    (M : IntervalCorrespondence C D) (hM : IsCartesianFibration M.projection)
+    (g : D ⟶ C) (hG : M.IsAssociatedRight g)
+    (hj : Mono (coprod.desc M.sourceInclusion M.targetInclusion))
+    (r : correspondenceFiber M.projection 0 ⟶ C) (hr : M.source ≫ r = 𝟙 C) :
+    ∃ a : M.total ⟶ C, M.sourceInclusion ≫ a = 𝟙 C ∧ M.targetInclusion ≫ a = g ∧
+      ∀ e : (I : SSet.{u}) ⟶ M.total, IsCartesianEdge M.projection e → InvertibleEdge (e ≫ a) := by
+  obtain ⟨H, hH, h₀, h₁⟩ := exists_markedContraction M hM g hG hj
+  let Hₛ : M.total ⊗ I ⟶ M.total := H.hom
+  change Hₛ ≫ M.projection = _ at hH
+  change (M.sourceInclusion ▷ I) ≫ Hₛ = _ at h₀
+  change IntervalCorrespondence.intervalFace D 0 ≫ (M.targetInclusion ▷ I) ≫ Hₛ = _ at h₁
+  let t : M.total ⟶ M.total := IntervalCorrespondence.intervalFace M.total 0 ≫ Hₛ
+  have ht : t ≫ M.projection = color M.total 0 := by
+    change (IntervalCorrespondence.intervalFace M.total 0 ≫ Hₛ) ≫ M.projection = _
+    rw [Category.assoc, hH, intervalFace_meet, ite_eq_left rfl]
+  let a := liftToFiber M.projection t 0 ht
+  have ha : a ≫ pullback.fst _ _ = t := liftToFiber_fst M.projection t 0 ht
+  have hSource : M.sourceInclusion ≫ a = M.source := by
+    apply pullback.hom_ext
+    · rw [Category.assoc, ha]
+      change M.sourceInclusion ≫ IntervalCorrespondence.intervalFace M.total 0 ≫ Hₛ = _
+      rw [← intervalFace_natural_assoc, h₀, lift_fst_assoc, Category.id_comp]
+    · exact stdSimplex.isTerminalObj₀.hom_ext _ _
+  have ha₁ : M.targetInclusion ≫ a = g ≫ M.source := by
+    apply pullback.hom_ext
+    · rw [Category.assoc, ha, Category.assoc]
+      change M.targetInclusion ≫ IntervalCorrespondence.intervalFace M.total 0 ≫ Hₛ = _
+      rw [← intervalFace_natural_assoc, h₁]
+      rfl
+    · exact stdSimplex.isTerminalObj₀.hom_ext _ _
+  refine ⟨a ≫ r, by rw [← Category.assoc, hSource, hr],
+    by rw [← Category.assoc, ha₁, Category.assoc, hr, Category.comp_id], ?_⟩
+  intro e he
+  have hm : e ≫ IntervalCorrespondence.intervalFace M.total 0 ∈
+      (natural M.projection hM ⊗ sharp.obj I).marked := by
+    apply (mem_tensorObj_marked_iff _ _ _).2
+    refine ⟨?_, trivial⟩
+    change IsCartesianEdge M.projection ((e ≫ IntervalCorrespondence.intervalFace M.total 0) ≫ fst M.total I)
+    rwa [Category.assoc, lift_fst, Category.comp_id]
+  have hCart : IsCartesianEdge M.projection (e ≫ t) := by
+    change IsCartesianEdge M.projection (e ≫ IntervalCorrespondence.intervalFace M.total 0 ≫ Hₛ)
+    rw [← Category.assoc]
+    exact H.map_mem hm
+  let j : (Δ[0] : SSet.{u}) ⟶ I := SSet.const (stdSimplex.obj₀Equiv.symm 0)
+  let p₀ := pullback.snd M.projection j
+  have hp₀ := isCartesianFibration_of_isPullback (IsPullback.of_hasPullback M.projection j) hM
+  let : InnerFibration p₀ := hp₀.1
+  let : (correspondenceFiber M.projection 0).Quasicategory := quasicategory_of_innerFibration p₀
+  have hFiber : IsCartesianEdge p₀ (e ≫ a) := by
+    apply isCartesianEdge_of_isPullback (IsPullback.of_hasPullback M.projection j)
+    rwa [Category.assoc, ha]
+  have hInv : InvertibleEdge (e ≫ a) := by
+    let E := Edge.mk' (SSet.yonedaEquiv (e ≫ a))
+    apply (isIso_homMk_iff_nonempty_invStruct E).1
+    apply (isCartesianEdge_iff_isIso_homMk_of_isTerminal p₀ stdSimplex.isTerminalObj₀ E).1
+    simpa only [E, Edge.mk'_edge, Equiv.symm_apply_apply] using hFiber
+  rw [← Category.assoc]
+  exact hInv.comp r
+
+private theorem invertibleEdge_const {X : SSet.{u}} (x : X _⦋0⦌) :
+    InvertibleEdge (SSet.const (X := I) x) := by
+  refine ⟨(Edge.InvStruct.invStructId x).ofEq ?_⟩
+  rw [Edge.mk'_edge, Edge.id_edge, ← SSet.comp_const (stdSimplex.σ (0 : Fin 1)),
+    stdSimplex.yonedaEquiv_σ_comp, SSet.yonedaEquiv_const]
+
+private theorem invertibleEdge_of_cartesian_const {X : SSet.{u}} (p : X ⟶ (I : SSet.{u}))
+    (hp : IsCartesianFibration p) (e : (I : SSet.{u}) ⟶ X) (he : IsCartesianEdge p e)
+    (i : Fin 2) (h : e ≫ p = color I i) : InvertibleEdge e := by
+  let : InnerFibration p := hp.1
+  let : X.Quasicategory := quasicategory_of_innerFibration p
+  let E := Edge.mk' (SSet.yonedaEquiv e)
+  apply (isIso_homMk_iff_nonempty_invStruct E).1
+  apply (isIso_homMk_iff_isPCartesianEdge_and_isIso_homMk_map p E).2
+  refine ⟨?_, ?_⟩
+  · simpa only [E, Edge.mk'_edge, Equiv.symm_apply_apply] using he
+  · apply (isIso_homMk_iff_nonempty_invStruct (E.map p)).2
+    have hEdge : (E.map p).edge = SSet.yonedaEquiv (color I i) := by
+      rw [← h, SSet.yonedaEquiv_comp, Edge.map_edge]
+      rfl
+    obtain ⟨inv⟩ := invertibleEdge_const (stdSimplex.obj₀Equiv.symm i)
+    exact ⟨inv.ofEq ((Edge.mk'_edge _).trans hEdge.symm)⟩
+
+private theorem isCartesianEdge_of_invertibleEdge_interval {X : SSet.{u}}
+    (p : X ⟶ (I : SSet.{u})) (hp : IsCartesianFibration p) (e : (I : SSet.{u}) ⟶ X)
+    (he : InvertibleEdge e) : IsCartesianEdge p e := by
+  let : InnerFibration p := hp.1
+  let : X.Quasicategory := quasicategory_of_innerFibration p
+  let E := Edge.mk' (SSet.yonedaEquiv e)
+  have heIso := (isIso_homMk_iff_nonempty_invStruct E).2 he
+  have hCart := ((isIso_homMk_iff_isPCartesianEdge_and_isIso_homMk_map p E).1 heIso).1
+  simpa only [E, Edge.mk'_edge, Equiv.symm_apply_apply] using hCart
+
+private theorem categoricalEquivalence_of_baseChangeMap_eq {X Y S Z : SSet.{u}}
+    {f : X ⟶ Y} {p : X ⟶ S} {q : Y ⟶ S} (h : f ≫ q = p) (z : Z ⟶ S)
+    (he : categoricalEquivalences (baseChangeMap h z)) :
+    categoricalEquivalences (baseChangeMap (r := f) (q := q) rfl z) := by
+  subst p
+  exact he
+
+private theorem categoricalEquivalence_of_endpoint_comparison {C D : SSet.{u}}
+    (M N : IntervalCorrespondence C D) (hM : IsCartesianFibration M.projection)
+    (hN : IsCartesianFibration N.projection) (f : M.total ⟶ N.total)
+    (hf : f ≫ N.projection = M.projection)
+    (h₀ : M.sourceInclusion ≫ f = N.sourceInclusion)
+    (h₁ : M.targetInclusion ≫ f = N.targetInclusion)
+    (hEdge : ∀ e : (I : SSet.{u}) ⟶ M.total, IsCartesianEdge M.projection e →
+      IsCartesianEdge N.projection (e ≫ f)) : categoricalEquivalences f := by
+  apply SimplicialMap.IsCategoricalEquivalence.categoricalEquivalences
+  apply categoricalEquivalence_of_cartesianFibration_vertexFibers f N.projection
+    (hf.symm ▸ hM) hN (fun e he ↦ hEdge e (hf ▸ he))
+  intro z
+  have vz : z = stdSimplex.obj₀Equiv.symm (stdSimplex.obj₀Equiv z) := (Equiv.symm_apply_apply _ _).symm
+  rw [vz, SimplicialMap.isCategoricalEquivalence_iff_categoricalEquivalences]
+  let z' := stdSimplex.obj₀Equiv z
+  change categoricalEquivalences (baseChangeMap (p := f ≫ N.projection) rfl
+    (SSet.const (stdSimplex.obj₀Equiv.symm z') : (Δ[0] : SSet.{u}) ⟶ I))
+  have hAt (i : Fin 2) : categoricalEquivalences (baseChangeMap hf
+      (SSet.const (stdSimplex.obj₀Equiv.symm i) : (Δ[0] : SSet.{u}) ⟶ I)) := by
+    fin_cases i
+    · apply categoricalEquivalences.of_precomp M.source _ M.sourceEquivalence
+      have he : M.source ≫ baseChangeMap hf (SSet.const (stdSimplex.obj₀Equiv.symm 0) :
+          (Δ[0] : SSet.{u}) ⟶ I) = N.source := by
+        apply pullback.hom_ext
+        · rw [Category.assoc, baseChangeMap_fst, ← Category.assoc]
+          exact h₀
+        · exact stdSimplex.isTerminalObj₀.hom_ext _ _
+      exact he.symm ▸ N.sourceEquivalence
+    · apply categoricalEquivalences.of_precomp M.target _ M.targetEquivalence
+      have he : M.target ≫ baseChangeMap hf (SSet.const (stdSimplex.obj₀Equiv.symm 1) :
+          (Δ[0] : SSet.{u}) ⟶ I) = N.target := by
+        apply pullback.hom_ext
+        · rw [Category.assoc, baseChangeMap_fst, ← Category.assoc]
+          exact h₁
+        · exact stdSimplex.isTerminalObj₀.hom_ext _ _
+      exact he.symm ▸ N.targetEquivalence
+  exact categoricalEquivalence_of_baseChangeMap_eq hf _ (hAt z')
+
+private theorem exists_comparisonToModel {C D : SSet.{u}} [C.Quasicategory] [D.Quasicategory]
+    (M : IntervalCorrespondence C D) (hM : IsCartesianFibration M.projection)
+    (g : D ⟶ C) (hG : M.IsAssociatedRight g)
+    (hj : Mono (coprod.desc M.sourceInclusion M.targetInclusion)) :
+    Nonempty (Comparison M (correspondence g)) := by
+  obtain ⟨c, d, hc, hd⟩ := exists_strictFiberRetractions M hj
+  have : Mono M.target := (hasMonoFiberComparisons M hj).2
+  obtain ⟨a, ha₀, ha₁, haCart⟩ := exists_contractedCoordinate M hM g hG hj c hc
+  obtain ⟨r, hr₀, hr₁, hrCart⟩ := exists_correctedCoordinate M g a d ha₁ hd
+  let X := Over.mk M.projection
+  let L : (colored X : SSet.{u}) ⟶ D := (coloredFiberIso M.projection).hom ≫ d
+  have hL : L ≫ g = (colored X).ι ≫ r := by
+    change ((coloredFiberIso M.projection).hom ≫ d) ≫ g = _
+    rw [Category.assoc, ← hr₁, coloredFiberIso_hom_fst_assoc]
+  let F := (probeEquiv g X).symm ⟨r, L, hL.symm⟩
+  have hBase : (probeEquiv g _ F).base = r := congrArg Probe.base (Equiv.apply_symm_apply _ _)
+  have hLabel : (probeEquiv g _ F).label = L := congrArg Probe.label (Equiv.apply_symm_apply _ _)
+  let j₀ : constantProbe C 0 ⟶ X := Over.homMk M.sourceInclusion (sourceInclusion_over M)
+  let j₁ : constantProbe D 1 ⟶ X := Over.homMk M.targetInclusion (targetInclusion_over M)
+  have hSource : j₀ ≫ F = sourceOver g := by
+    apply (probeEquiv g _).injective
+    apply (zeroProbe g C).injective
+    change (probeEquiv g _ (j₀ ≫ F)).base = (probeEquiv g _ (sourceOver g)).base
+    rw [probeEquiv_precomp_base, hBase, probeEquiv_sourceOver]
+    exact hr₀.trans ha₀
+  have hTarget : j₁ ≫ F = targetOver g := by
+    apply (probeEquiv g _).injective
+    apply (oneProbe g D).injective
+    rw [probeEquiv_targetOver, Equiv.apply_symm_apply]
+    change (coloredTop (colored_one D)).inv ≫ (probeEquiv g _ (j₁ ≫ F)).label = 𝟙 D
+    rw [probeEquiv_precomp_label, hLabel]
+    have hFib : coloredMap j₁ ≫ (coloredFiberIso M.projection).hom =
+        (colored (constantProbe D 1)).ι ≫ M.target := by
+      apply pullback.hom_ext
+      · rw [Category.assoc, coloredFiberIso_hom_fst, coloredMap_ι, Category.assoc]
+        rfl
+      · exact stdSimplex.isTerminalObj₀.hom_ext _ _
+    change (coloredTop (colored_one D)).inv ≫ coloredMap j₁ ≫ (coloredFiberIso M.projection).hom ≫ d = 𝟙 D
+    rw [← Category.assoc (coloredMap j₁), hFib, Category.assoc, hd]
+    exact (congrArg ((coloredTop (colored_one D)).inv ≫ ·) (Category.comp_id _)).trans
+      (by
+        rw [← coloredTop_hom (colored_one D), Iso.inv_hom_id]
+        rfl)
+  have hf : F.left ≫ (correspondence g).projection = M.projection := Over.w F
+  have hf₀ : M.sourceInclusion ≫ F.left = (correspondence g).sourceInclusion :=
+    congrArg Over.Hom.left hSource
+  have hf₁ : M.targetInclusion ≫ F.left = (correspondence g).targetInclusion :=
+    congrArg Over.Hom.left hTarget
+  have hCart := isCartesianFibration_correspondence g
+  let : InnerFibration M.projection := hM.1
+  let : M.total.Quasicategory := quasicategory_of_innerFibration M.projection
+  let : InnerFibration (correspondence g).projection := hCart.1
+  let : InnerFibration (totalOver g).hom := (isCartesianFibration_totalOver g).1
+  let : (totalOver g).left.Quasicategory := quasicategory_of_innerFibration (totalOver g).hom
+  refine ⟨⟨F.left, hf, hf₀, hf₁,
+    categoricalEquivalence_of_endpoint_comparison M (correspondence g) hM hCart _ hf hf₀ hf₁ ?_⟩⟩
+  intro e he
+  rcases intervalEdge_cases (e ≫ M.projection) with h₀ | h | h₁
+  · apply isCartesianEdge_of_invertibleEdge_interval _ hCart
+    exact (invertibleEdge_of_cartesian_const M.projection hM e he 0 h₀).comp F.left
+  · let e' : Over.mk (𝟙 (I : SSet.{u})) ⟶ X := Over.homMk e h
+    change IsCartesianEdge (totalOver g).hom (e' ≫ F).left
+    apply isCartesianEdge_of_base_invStruct g (e' ≫ F)
+    rw [probeEquiv_precomp_base, hBase]
+    exact hrCart e (haCart e he)
+  · apply isCartesianEdge_of_invertibleEdge_interval _ hCart
+    exact (invertibleEdge_of_cartesian_const M.projection hM e he 1 h₁).comp F.left
+
+/-- **HTT Proposition 5.2.1.3(3).** Two Cartesian interval correspondences associated to the same
+functor admit a common Cartesian correspondence mapping to each by a categorical equivalence over
+the interval and under the specified endpoint diagrams. -/
+theorem exists_commonCartesianIntervalCorrespondence {C D : SSet.{u}} [C.Quasicategory] [D.Quasicategory]
+    (M₀ M₁ : IntervalCorrespondence C D) (g : D ⟶ C)
+    (h₀ : IsCartesianFibration M₀.projection) (h₁ : IsCartesianFibration M₁.projection)
+    (hg₀ : M₀.IsAssociatedRight g) (hg₁ : M₁.IsAssociatedRight g) :
+    ∃ (M : IntervalCorrespondence C D) (s₀ : M.total ⟶ M₀.total) (s₁ : M.total ⟶ M₁.total),
+      IsCartesianFibration M.projection ∧ M.IsAssociatedRight g ∧
+      categoricalEquivalences s₀ ∧ categoricalEquivalences s₁ ∧
+      s₀ ≫ M₀.projection = M.projection ∧ s₁ ≫ M₁.projection = M.projection ∧
+      M.sourceInclusion ≫ s₀ = M₀.sourceInclusion ∧ M.sourceInclusion ≫ s₁ = M₁.sourceInclusion ∧
+      M.targetInclusion ≫ s₀ = M₀.targetInclusion ∧ M.targetInclusion ≫ s₁ = M₁.targetInclusion := by
+  obtain ⟨Q₀, hQ₀, hMono₀, ⟨e₀⟩⟩ := exists_monoEndpointReplacement M₀ h₀
+  obtain ⟨Q₁, hQ₁, hMono₁, ⟨e₁⟩⟩ := exists_monoEndpointReplacement M₁ h₁
+  have hgQ₀ := (isAssociatedRight_iff_of_equivalence Q₀ M₀ e₀.hom g e₀.over e₀.atSource
+    e₀.atTarget e₀.equivalence hQ₀ h₀).2 hg₀
+  have hgQ₁ := (isAssociatedRight_iff_of_equivalence Q₁ M₁ e₁.hom g e₁.over e₁.atSource
+    e₁.atTarget e₁.equivalence hQ₁ h₁).2 hg₁
+  obtain ⟨f₀⟩ := exists_comparisonToModel Q₀ hQ₀ g hgQ₀ hMono₀
+  obtain ⟨f₁⟩ := exists_comparisonToModel Q₁ hQ₁ g hgQ₁ hMono₁
+  obtain ⟨M, hM, ⟨u₀⟩, ⟨u₁⟩⟩ := exists_commonSpan hQ₀ hQ₁ (isCartesianFibration_correspondence g) f₀ f₁
+  let s₀ := u₀.comp e₀
+  let s₁ := u₁.comp e₁
+  have hgM := (isAssociatedRight_iff_of_equivalence M M₀ s₀.hom g s₀.over s₀.atSource
+    s₀.atTarget s₀.equivalence hM h₀).2 hg₀
+  exact ⟨M, s₀.hom, s₁.hom, hM, hgM, s₀.equivalence, s₁.equivalence,
+    s₀.over, s₁.over, s₀.atSource, s₁.atSource, s₀.atTarget, s₁.atTarget⟩
 
 end
 

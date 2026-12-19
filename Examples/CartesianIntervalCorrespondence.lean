@@ -28,6 +28,21 @@ example :
   rw [crossEdgeOver_base]
   congr 1
 
+-- Compare any correspondence for the final side with the explicit dependent-product model.
+example (M : IntervalCorrespondence Source Target) (hM : IsCartesianFibration M.projection)
+    (h : M.IsAssociatedRight lastSide) :
+    ∃ (Q : IntervalCorrespondence Source Target) (toM : Q.total ⟶ M.total)
+      (toModel : Q.total ⟶ (correspondence lastSide).total),
+      IsCartesianFibration Q.projection ∧ Q.IsAssociatedRight lastSide ∧
+      categoricalEquivalences toM ∧ categoricalEquivalences toModel ∧
+      toM ≫ M.projection = Q.projection ∧ toModel ≫ (correspondence lastSide).projection = Q.projection ∧
+      Q.sourceInclusion ≫ toM = M.sourceInclusion ∧
+      Q.sourceInclusion ≫ toModel = (correspondence lastSide).sourceInclusion ∧
+      Q.targetInclusion ≫ toM = M.targetInclusion ∧
+      Q.targetInclusion ≫ toModel = (correspondence lastSide).targetInclusion :=
+  exists_commonCartesianIntervalCorrespondence M (correspondence lastSide) lastSide hM
+    (isCartesianFibration_correspondence lastSide) h (isAssociatedRight lastSide)
+
 end
 
 end HigherToposTheory.CartesianIntervalCorrespondence.Examples
