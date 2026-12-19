@@ -230,14 +230,24 @@ theorem isHomotopyTruncated_sub_two_iff_functorDiagonal {X : SSet.{u}} [X.KanCom
 
 /-- **HTT Lemma 5.5.6.17.** For `k ≥ -2`, a Kan complex `X` is `k`-truncated
 exactly when the diagonal `X ⟶ X^{∂Δ[k+2]}` is a simplicial homotopy equivalence.
-The hypothesis `-2 ≤ k` follows HTT. The equivalence also holds for `k < -2`, since
-`IsHomotopyTruncated k` then means contractibility and `(k + 2).toNat = 0`. -/
+The hypothesis `-2 ≤ k` follows HTT. The equivalence also holds for `k < -2`
+(`isHomotopyTruncated_iff_functorDiagonal_of_any`). -/
 theorem isHomotopyTruncated_iff_functorDiagonal {X : SSet.{u}} [X.KanComplex] {k : ℤ}
     (hk : -2 ≤ k) :
     IsHomotopyTruncated k X ↔
       HasSimplicialHomotopyInverse (functorDiagonal (∂Δ[(k + 2).toNat] : SSet.{u}) X) := by
   rw [← isHomotopyTruncated_sub_two_iff_functorDiagonal, Int.toNat_of_nonneg (by omega),
     add_sub_cancel_right]
+
+/-- HTT Lemma 5.5.6.17 without the lower bound on `k`. Below `-2`, truncation means
+contractibility as at `-2`, and `(k + 2).toNat = 0`, so the boundary is again `∂Δ[0]`. -/
+theorem isHomotopyTruncated_iff_functorDiagonal_of_any {X : SSet.{u}} [X.KanComplex] (k : ℤ) :
+    IsHomotopyTruncated k X ↔
+      HasSimplicialHomotopyInverse (functorDiagonal (∂Δ[(k + 2).toNat] : SSet.{u}) X) := by
+  rcases le_or_gt (-2) k with hk | hk
+  · exact isHomotopyTruncated_iff_functorDiagonal hk
+  · rw [Int.toNat_of_nonpos (by omega), ← isHomotopyTruncated_sub_two_iff_functorDiagonal,
+      IsHomotopyTruncated, IsHomotopyTruncated, ite_eq_left hk.le, ite_eq_left (by norm_num)]
 
 /-- The concluding form of the printed proof, with `n = k + 2`. Evaluation at a
 vertex `a` of `∂Δ[n]` is a trivial Kan fibration exactly when `X` is `k`-truncated. -/

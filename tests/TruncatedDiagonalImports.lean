@@ -4,9 +4,9 @@ import HigherToposTheory
 
 open HigherToposTheory
 
-/-- The Book root exports HTT Lemma 5.5.6.17, its trivial-fibration forms and the
-restriction and evaluation equations of the diagonal, which remains exported from
-its new home in `Chapter1.FunctorSimplicialSets`. -/
+/-- The Book root exports HTT Lemma 5.5.6.17, its variant without a lower bound on
+`k`, its trivial-fibration forms and the restriction and evaluation equations of the
+diagonal. -/
 example : List Lean.Name := [
   ``functorDiagonal,
   ``uncurry_functorDiagonal,
@@ -15,5 +15,6 @@ example : List Lean.Name := [
   ``isHomotopyTruncated_iff_rlp_monomorphisms_pre_boundary,
   ``isHomotopyTruncated_sub_two_iff_functorDiagonal,
   ``isHomotopyTruncated_iff_functorDiagonal,
+  ``isHomotopyTruncated_iff_functorDiagonal_of_any,
   ``isHomotopyTruncated_sub_two_iff_rlp_monomorphisms_evaluation
 ]
