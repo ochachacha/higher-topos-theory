@@ -623,36 +623,42 @@ private theorem mono_firstFiber_of_classification
   infer_instance
 
 set_option backward.isDefEq.respectTransparency false in
-/-- The converse to the point-inclusion criterion, for an actual classifying
-Kan diagram and a pointwise equivalence to its coherent unstraightening. -/
-theorem isFinal_of_contravariantHEquivalences_rightFibrationPointInclusion
-    [X.Quasicategory] [C.Quasicategory] (p : X ⟶ C) (hp : rightFibrations p) (x : X _⦋0⦌)
-    (F : SimplicialPresheafDiagram (coherentRealization.obj C))
-    [∀ b, (F.presheaf.value b).KanComplex]
-    (m : Over.mk p ⟶ (coherentUnstraighteningFunctor I).obj F)
-    (hm : RightFibrationPointwiseEquivalence m)
+private theorem contravariantHEquivalences_sliceRepresentative_of_pointInclusion
+    [C.Quasicategory] (p : X ⟶ C) (hp : rightFibrations p) (x : X _⦋0⦌)
     (h : contravariantHEquivalences C (rightFibrationPointInclusion p x)) :
-    IsFinal X x := by
+    contravariantHEquivalences C (rightFibrationSliceRepresentative p hp x) := by
   let f := rightFibrationSliceRepresentative p hp x
   let i := rightFibrationBaseSliceIdentity p x
   have hi : contravariantHEquivalences C i :=
     contravariantHEquivalences_of_isRightAnodyne _
       ((isRightAnodyne_iff_rightAnodyneExtensions _).2 (rightFibrationBaseSliceIdentity_rightAnodyne p x))
-  have hf : contravariantHEquivalences C f := by
-    rw [contravariantHEquivalences_iff, covariantHEquivalences_iff] at hi h ⊢
-    have hh := rightFibrationBaseSliceIdentity_comp_representative p hp x
-    change SimplicialMap.IsCategoricalEquivalence
-      ((simplicialRelativeLeftConeFunctor C.op).map ((overOpFunctor C).map f))
-    apply hi.of_precomp
-    change SimplicialMap.IsCategoricalEquivalence
-      (((simplicialRelativeLeftConeFunctor C.op).map ((overOpFunctor C).map i)) ≫
-        ((simplicialRelativeLeftConeFunctor C.op).map ((overOpFunctor C).map f)))
-    rw [← Functor.map_comp, ← Functor.map_comp, hh]
-    exact h
-  apply (isFinal_iff_rightFibrationPointwiseEquivalence_sliceRepresentative p hp x).2
-  intro v
-  obtain ⟨s, rfl⟩ := SSet.yonedaEquiv.symm.surjective v
-  rw [SSet.yonedaEquiv_symm_zero]
+  change contravariantHEquivalences C f
+  rw [contravariantHEquivalences_iff, covariantHEquivalences_iff] at hi h ⊢
+  have hh := rightFibrationBaseSliceIdentity_comp_representative p hp x
+  change SimplicialMap.IsCategoricalEquivalence
+    ((simplicialRelativeLeftConeFunctor C.op).map ((overOpFunctor C).map f))
+  apply hi.of_precomp
+  change SimplicialMap.IsCategoricalEquivalence
+    (((simplicialRelativeLeftConeFunctor C.op).map ((overOpFunctor C).map i)) ≫
+      ((simplicialRelativeLeftConeFunctor C.op).map ((overOpFunctor C).map f)))
+  rw [← Functor.map_comp, ← Functor.map_comp, hh]
+  exact h
+
+private abbrev sliceRepresentativeFiberMap [C.Quasicategory]
+    (p : X ⟶ C) (hp : rightFibrations p) (x : X _⦋0⦌) (s : C _⦋0⦌) :=
+  let f := rightFibrationSliceRepresentative p hp x
+  vertexFiberMap _ _ f.left f.w (SSet.const s)
+
+set_option backward.isDefEq.respectTransparency false in
+private theorem isIso_sliceRepresentativeFiberMap_comp_firstFiber
+    [C.Quasicategory] (p : X ⟶ C) (hp : rightFibrations p) (x : X _⦋0⦌)
+    (h : contravariantHEquivalences C (rightFibrationPointInclusion p x)) (s : C _⦋0⦌) :
+    IsIso (toKanHomotopyCategory.map
+        ((LeanFormalizations.Quasicategories.rightMappingRealization R vtx).map
+          (sliceRepresentativeFiberMap p hp x s)) ≫
+      toKanHomotopyCategory.map (fiberToStraightening R vtx p s)) := by
+  let f := rightFibrationSliceRepresentative p hp x
+  have hf := contravariantHEquivalences_sliceRepresentative_of_pointInclusion p hp x h
   let g := vertexFiberMap _ _ f.left f.w (SSet.const s)
   let A := LeanFormalizations.Quasicategories.rightMappingRealization R vtx
   let l := toKanHomotopyCategory.map (fiberToStraightening R vtx (rightFibrationBaseSlice p x).hom s)
@@ -670,7 +676,62 @@ theorem isFinal_of_contravariantHEquivalences_rightFibrationPointInclusion
     dsimp only [r, l, t]
     rw [← Functor.map_comp, ← Functor.map_comp]
     exact congrArg toKanHomotopyCategory.map (fiberToStraightening_naturality f s)
-  have hc : IsIso (toKanHomotopyCategory.map (A.map g) ≫ r) := hn.symm ▸ IsIso.comp_isIso
+  exact hn.symm ▸ IsIso.comp_isIso
+
+set_option backward.isDefEq.respectTransparency false in
+/-- For a contravariantly equivalent point inclusion, the map from the strict fiber
+of the original base slice to the strict fiber of the original right fibration has
+a retraction in the Kan homotopy category. -/
+theorem isSplitMono_sliceRepresentativeFiberMap_of_contravariantHEquivalences
+    [C.Quasicategory] (p : X ⟶ C) (hp : rightFibrations p) (x : X _⦋0⦌)
+    (h : contravariantHEquivalences C (rightFibrationPointInclusion p x)) (s : C _⦋0⦌) :
+    IsSplitMono (toKanHomotopyCategory.map
+      (vertexFiberMap _ _ (rightFibrationSliceRepresentative p hp x).left
+        (rightFibrationSliceRepresentative p hp x).w (SSet.const s))) := by
+  let g := sliceRepresentativeFiberMap p hp x s
+  let A := LeanFormalizations.Quasicategories.rightMappingRealization R vtx
+  let r := toKanHomotopyCategory.map (fiberToStraightening R vtx p s)
+  let hP := toKanHomotopyCategory.map (coherentRightMappingProjection.app
+    (pullback (rightFibrationBaseSlice p x).hom (SSet.const s : (Δ[0] : SSet.{u}) ⟶ C)))
+  let hQ := toKanHomotopyCategory.map (coherentRightMappingProjection.app
+    (pullback (Over.mk p).hom (SSet.const s : (Δ[0] : SSet.{u}) ⟶ C)))
+  have hNat : toKanHomotopyCategory.map (A.map g) ≫ hQ = hP ≫ toKanHomotopyCategory.map g := by
+    simpa only [Functor.map_comp, Functor.id_map, A, hP, hQ] using
+      congrArg toKanHomotopyCategory.map (coherentRightMappingProjection.naturality g)
+  have hQIso : IsIso hQ := isIso_toKanHomotopyCategory_map_of_simplicialGeometricWeakEquivalences _
+    (coherentRightMappingProjection_geometricWeakEquivalence _)
+  have hComp : IsIso (toKanHomotopyCategory.map (A.map g) ≫ r) :=
+    isIso_sliceRepresentativeFiberMap_comp_firstFiber p hp x h s
+  let s := inv hQ ≫ r ≫ inv (toKanHomotopyCategory.map (A.map g) ≫ r) ≫ hP
+  refine ⟨⟨s, ?_⟩⟩
+  have hPIso : IsIso hP := isIso_toKanHomotopyCategory_map_of_simplicialGeometricWeakEquivalences _
+    (coherentRightMappingProjection_geometricWeakEquivalence _)
+  apply (cancel_epi hP).1
+  change hP ≫ toKanHomotopyCategory.map g ≫ s = hP ≫ 𝟙 _
+  rw [← Category.assoc hP, ← hNat, Category.assoc, Category.comp_id]
+  simp [s, ← Category.assoc]
+
+set_option backward.isDefEq.respectTransparency false in
+/-- The converse to the point-inclusion criterion, for an actual classifying
+Kan diagram and a pointwise equivalence to its coherent unstraightening. -/
+theorem isFinal_of_contravariantHEquivalences_rightFibrationPointInclusion
+    [X.Quasicategory] [C.Quasicategory] (p : X ⟶ C) (hp : rightFibrations p) (x : X _⦋0⦌)
+    (F : SimplicialPresheafDiagram (coherentRealization.obj C))
+    [∀ b, (F.presheaf.value b).KanComplex]
+    (m : Over.mk p ⟶ (coherentUnstraighteningFunctor I).obj F)
+    (hm : RightFibrationPointwiseEquivalence m)
+    (h : contravariantHEquivalences C (rightFibrationPointInclusion p x)) :
+    IsFinal X x := by
+  let f := rightFibrationSliceRepresentative p hp x
+  apply (isFinal_iff_rightFibrationPointwiseEquivalence_sliceRepresentative p hp x).2
+  intro v
+  obtain ⟨s, rfl⟩ := SSet.yonedaEquiv.symm.surjective v
+  rw [SSet.yonedaEquiv_symm_zero]
+  let g := vertexFiberMap _ _ f.left f.w (SSet.const s)
+  let A := LeanFormalizations.Quasicategories.rightMappingRealization R vtx
+  let r := toKanHomotopyCategory.map (fiberToStraightening R vtx p s)
+  have hc : IsIso (toKanHomotopyCategory.map (A.map g) ≫ r) :=
+    isIso_sliceRepresentativeFiberMap_comp_firstFiber p hp x h s
   have hr : Mono r := mono_firstFiber_of_classification p F m hm s
   have hr' : IsSplitEpi r :=
     ⟨⟨inv (toKanHomotopyCategory.map (A.map g) ≫ r) ≫ toKanHomotopyCategory.map (A.map g),
