@@ -404,6 +404,7 @@ public import HigherToposTheory.Chapter5.ConeCylinderComparison
 public import HigherToposTheory.Chapter4.InfinityColimitComparison
 public import HigherToposTheory.Chapter4.RelativeColimits
 public import HigherToposTheory.Chapter4.LeftFibrationRelativeColimits
+public import HigherToposTheory.Chapter4.LeftFibrationColimitCones
 public import HigherToposTheory.Chapter5.RightExactHInitial
 public import HigherToposTheory.Chapter2.PullbackCategoricalEquivalence
 public import HigherToposTheory.Chapter5.RightExactInvariance
