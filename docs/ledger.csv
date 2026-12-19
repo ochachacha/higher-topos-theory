@@ -549,7 +549,7 @@ ref,kind,subsection,pdf_page,printed_page,status,lean_declarations,notes
 4.4.4.2,Remark,4.4.4,318,300,planned,,
 4.4.4.3,Remark,4.4.4,318,300,planned,,
 4.4.4.4,Definition,4.4.4,318,300,planned,,
-4.4.4.5,Proposition,4.4.4,318,300,planned,,
+4.4.4.5,Proposition,4.4.4,318,300,planned,,Finality and contravariant equivalence of the original point inclusion are equivalent. The enriched representability clause uses a supplied pointwise Kan coherent classifier. Its comparison with the general classification of section 3.3.2 remains open.
 4.4.4.6,Remark,4.4.4,319,301,planned,,
 4.4.4.7,Remark,4.4.4,319,301,planned,,
 4.4.4.8,Notation,4.4.4,319,301,planned,,
