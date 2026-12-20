@@ -1,5 +1,7 @@
 import AccessibleFunctorCompactTransport
 import AccessibleFunctorSmallSlices
+import AccessibleFunctorSmallGeneration
+import AccessibleFunctorIndExtension
 
 /-!
 # Axiom audit
@@ -96,3 +98,5 @@ end HigherToposTheoryTests.AxiomAudit
 
 #assert_standard_axioms AccessibleFunctorCompactTransport
 #assert_standard_axioms AccessibleFunctorSmallSlices
+#assert_standard_axioms AccessibleFunctorSmallGeneration
+#assert_standard_axioms AccessibleFunctorIndExtension

@@ -1,9 +1,46 @@
-# Hub #2964 transport and generation checkpoint
+# Hub #2964 original functor-category accessibility checkpoint
 
 HTT Proposition 5.4.4.3, April 9, 2017, printed p. 434 and PDF p. 452.
-The Book base is `163f699f8913414a48590ddf334d4352f98c4f52`, tree
-`d806d0e2ab08b7f4581b85ec504684ba73d3ed43`. The Book's Mathlib,
-Shared and toolchain pins are unchanged.
+The continuation starts at Book `79bed89f28ddc4a9c2d58898710fd15156354647`,
+tree `8b8d551928b18f15f76c8eea4c4b5b657b8cdbc8`, and uses the transport
+and generation checkpoint below. The Mathlib and Shared pins are
+`fc4f59e577feb1a4956671bc04ac18aaaf8cd842` and
+`add9228c0df77a23adcc9653d123929c556bdde1` with Lean 4.36.0.
+
+## Sharp-rank assembly and equivalence
+
+- `exists_sharpCardinalForSmallShape` picks a single regular `τ` in the
+  universe of small shapes and values. The original `K` is `τ`-small,
+  `κ < τ`, and the strict cardinal-power bound holds. Cardinal lifting
+  connects the relative compact-generator theorem to the ambient-cardinal
+  bound of HTT 5.4.4.2. It preserves the compact subcomplex and the colimit
+  indexing bound.
+- `exists_sharpRank_smallModel_compactGeneratorFunctors` takes a
+  literal Ind-equivalence to arbitrary original `C`. It applies #2990's
+  small model of `C^τ` and postcomposes on the original `K`.
+  `range_ihom_map_fullSubcategory` identifies this original generator
+  inclusion as full.
+- `smallGeneration_of_sharpRank` applies the verified strict-fiber
+  transport to the original `C` and its literal compact inclusion.
+  The small reindexing uses the inverse of a categorical equivalence of
+  commas with a small degreewise model in a presheaf category. Its leg
+  into the original comma is cofinal. The original cone restricts to
+  the composite with the original generator projection and has exactly
+  the original point as apex. The canonical evaluations into the original
+  target slices are cofinal.
+- `exists_indExtension_of_smallModel_compactGeneratorFunctors` extends
+  the small generator model along the actual Yoneda corestriction. The
+  composite of the extension with Yoneda equals the categorical model
+  map followed by the original functor-category inclusion.
+  `exists_sharpRank_indEquivalence_functor_of_densityFiltered` then gives
+  the Ind-equivalence to the actual `(ihom K).obj C` at that `τ`.
+  It checks full faithfulness of the actual restriction, its vertexwise
+  compactness, and generation from the reindexed original cone.
+
+The input shape is an arbitrary simplicial set degreewise small in the
+value universe. The theorem proves the original functor-category statement
+with the dependency `OriginalCommaIndicesFiltered` at the two ranks
+where it is used. [Official HTT PDF](https://www.math.ias.edu/~lurie/papers/HTT.pdf#page=452)
 
 ## Original maps verified
 
@@ -68,16 +105,23 @@ Shared and toolchain pins are unchanged.
   universe. The literal evaluation result uses the current 5.4.4.2
   bound with cardinals in the ambient simplicial universe.
 
-## Remaining source clauses
+## First open proof
 
-The sharp-rank stage presentation and a bound on stage representatives
-do not yet give a small categorical model of the full compact subcategory
-for arbitrary accessible input. That step needs the mapping-space bound
-and the rank-change assembly from an actual accessibility presentation.
-The final direction of HTT 5.4.2.2 used here also needs an equivalence
-from the printed Ind construction to the functor category, using the
-small fully faithful compact generators and the verified original cones.
-The ledger entry stays blocked.
+The frozen #2982 continuation proves the zigzag over the original
+lifted opposite base for the coherent-model apex. It identifies both
+endpoints of the cylinder connecting that model to the supplied presheaf
+`X`. The first remaining proof is that its vertical edge at each
+original source vertex is the invertible coherent-nerve edge of the
+weak equivalence of Kan complexes on that component. Pointwise
+reflection of equivalences then gives the presheaf equivalence and
+transports the zigzag to `X`.
+
+`exists_sharpRank_indEquivalence_functor_of_classifierComparison`
+consumes precisely that last comparison, between the opposite of
+`printedYonedaDensityProjection A X` and the pullback of
+`pointedSpacesProjection` along `printedPresheafMap A X`. The ledger
+entry stays blocked until the comparison is available for every
+original presheaf.
 
 ## Exact replay and provenance
 
@@ -91,7 +135,15 @@ The worktree's read-only index was replaced for staging and replay by
 temporary indexes in this directory. The local checkpoint branch
 records both the pinned-base proof and the staged continuation.
 
-Run `bash .lake/2964-handoff/replay.sh` from this worktree to check the
+The continuation imports the frozen #2985 tree
+`f1454d3b2ec0e92c2da0535fd31a51f8f9b32a8d` and verified #2990 tree
+`fe8f4e70e391b7156f81f66c12c40ba0c2eb3b90`. It uses #2990's checked
+compatibility build of the #2988 criterion and the exact #2982
+recognition from `0f165786d024372af60062eeb4f26c1dfcdfda3a`. The newer
+#2982 partial comparison supplies the blocker record. Each proof packet
+retains its own files.
+
+Run `bash Staged/2964/replay.sh` from this worktree to check the
 Book, the public import, the original-map witnesses, both axiom audits
 and the official PDF ledger. The staged proof imports its selected
 prerequisites through the replay, alongside the warning-fatal default
@@ -103,4 +155,7 @@ Book gate on the confirmed base.
 [Book #937](https://github.com/higher-category-formalization/higher-topos-theory/pull/937) ·
 [Hub #2974](https://github.com/higher-category-formalization/synthetic-and-analytic-higher-categories/issues/2974) ·
 [Hub #2981](https://github.com/higher-category-formalization/synthetic-and-analytic-higher-categories/issues/2981) ·
-[Hub #2982](https://github.com/higher-category-formalization/synthetic-and-analytic-higher-categories/issues/2982)
+[Hub #2982](https://github.com/higher-category-formalization/synthetic-and-analytic-higher-categories/issues/2982) ·
+[Hub #2985](https://github.com/higher-category-formalization/synthetic-and-analytic-higher-categories/issues/2985) ·
+[Hub #2988](https://github.com/higher-category-formalization/synthetic-and-analytic-higher-categories/issues/2988) ·
+[Hub #2990](https://github.com/higher-category-formalization/synthetic-and-analytic-higher-categories/issues/2990)
