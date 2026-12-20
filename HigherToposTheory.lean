@@ -855,6 +855,7 @@ public import HigherToposTheory.Chapter5.PrintedYoneda
 public import HigherToposTheory.Chapter5.YonedaValueUniverse
 public import HigherToposTheory.Chapter5.FilteredSpaceColimits
 public import HigherToposTheory.Chapter5.FilteredSpaceLimitPreservation
+public import HigherToposTheory.Chapter5.FilteredSpaceLimitConverse
 public import HigherToposTheory.Chapter5.DerivedKanColimitComparison
 public import HigherToposTheory.Chapter5.LocalizationColimits
 public import HigherToposTheory.Chapter5.IdempotentCompletionInitial
