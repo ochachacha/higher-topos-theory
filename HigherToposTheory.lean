@@ -736,6 +736,7 @@ public import HigherToposTheory.Chapter5.UndercategoryFilteredColimits
 public import HigherToposTheory.Chapter5.KappaCofinalUndercategories
 public import HigherToposTheory.Chapter5.KappaCofinalUndercategoryMap
 public import HigherToposTheory.Chapter5.FilteredJoyalHomotopyPullbacks
+public import HigherToposTheory.Chapter5.AccessibleJoyalHomotopyPullbacks
 public import HigherToposTheory.Chapter5.FilteredRestriction
 public import HigherToposTheory.Chapter5.RightExactUniverse
 public import HigherToposTheory.Chapter5.SmallLimitsOpposite

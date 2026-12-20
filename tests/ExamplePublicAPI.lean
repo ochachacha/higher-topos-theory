@@ -31,6 +31,12 @@ example : List Lean.Name := [``idempotentComplete_slices]
 -- ColimitsHomotopyPullbacks
 example : List Lean.Name := [``IsJoyalHomotopyCartesian.colimitDiagrams]
 
+-- AccessibleJoyalHomotopyPullbacks
+example : List Lean.Name := [
+  ``IsAccessibleQuasicategoryInAmbient,
+  ``IsAccessibleFunctorInAmbient,
+  ``IsJoyalHomotopyCartesian.accessibility]
+
 -- InitialObjectsHomotopyPullbacks
 example : List Lean.Name := [
   ``IsJoyalHomotopyCartesian.initialObjects,
