@@ -673,4 +673,5 @@ public import HigherToposTheory.Chapter5.LocallyCocartesianCriterion
 public import HigherToposTheory.Chapter5.AdjointColimitLemmas
 public import HigherToposTheory.Chapter4.RelativeColimitInvariance
 public import HigherToposTheory.Chapter4.RelativeColimitEdgeTransport
+public import HigherToposTheory.Chapter4.RelativeColimitOverCone
 public import HigherToposTheory.Chapter4.PushoutPasting
