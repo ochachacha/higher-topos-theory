@@ -2,6 +2,7 @@ module
 
 public import HigherToposTheory.Chapter5.QuasicategoryAdjunction
 import HigherToposTheory.Chapter2.CartesianFiberwiseEquivalence
+import HigherToposTheory.Chapter3.CartesianCategoricalFibrations
 import HigherToposTheory.Chapter3.CartesianCocartesianKanBase
 import HigherToposTheory.Chapter3.MarkedFinalFiberExtension
 import HigherToposTheory.Chapter4.CategoricalEquivalenceConverse
