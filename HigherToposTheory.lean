@@ -802,3 +802,5 @@ public import HigherToposTheory.Chapter5.PrintedYonedaMapping
 public import HigherToposTheory.Chapter5.PrintedYonedaSections
 public import HigherToposTheory.Chapter5.PrintedYonedaFullFaithfulness
 public import HigherToposTheory.Chapter5.YonedaValueUniverse
+public import HigherToposTheory.Chapter5.PrintedPresheafSmallSlices
+public import HigherToposTheory.Chapter5.IndObjects
