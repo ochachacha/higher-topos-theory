@@ -15,6 +15,7 @@ public import HigherToposTheory.Chapter1.ProjectiveDiagramModel
 public import HigherToposTheory.Chapter1.AccessibleSmithRecognition
 public import HigherToposTheory.Chapter1.SmithAccessibleArrowClasses
 public import HigherToposTheory.Chapter1.CardinalAccessibleSurjectivity
+public import HigherToposTheory.Chapter1.CombinatorialityAccessibleEquivalences
 public import HigherToposTheory.Chapter1.FundamentalComponents
 public import HigherToposTheory.Chapter1.PerfectIsomorphisms
 public import HigherToposTheory.Chapter1.PerfectModelRecognition
