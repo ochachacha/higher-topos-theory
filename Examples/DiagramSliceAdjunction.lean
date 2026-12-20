@@ -1,6 +1,6 @@
 module
 
-import HigherToposTheory.Chapter5.DiagramSliceAdjunction
+import HigherToposTheory.Chapter5.DiagramSliceLimitComparisons
 import all HigherToposTheory.Chapter1.OppositeEdgeHomotopies
 import HigherToposTheory.Chapter5.AdjunctionMappingSpaceComposition
 import all LeanFormalizations.Quasicategories.KanPullbackHomotopyEquivalence
@@ -348,6 +348,17 @@ example : ∃ m : Mate identityUnit supplied,
   exact ⟨m, chosenLimits_apex_nonconstant m, fun j ↦
     ⟨(chosenLimits m).categoricalEquivalences_restrictFat_diagram j,
       (chosenLimits m).categoricalEquivalences_restrictFat_apex j⟩⟩
+
+/-- Both comparisons of total relative slices are equivalences on the same
+nonconstant transformation and its chosen limiting apex edge. -/
+example : ∃ m : Mate identityUnit supplied,
+    label 0 ≫ (chosenLimits m).apexEdge ≠ label 1 ≫ (chosenLimits m).apexEdge ∧
+    categoricalEquivalences (chosenLimits m).diagramSliceComparison ∧
+    categoricalEquivalences (chosenLimits m).apexSliceComparison := by
+  obtain ⟨m⟩ := exists_mate identityUnit supplied
+  exact ⟨m, chosenLimits_apex_nonconstant m,
+    (chosenLimits m).categoricalEquivalences_diagramSliceComparison,
+    (chosenLimits m).categoricalEquivalences_apexSliceComparison⟩
 
 end
 end DiagramSliceAdjunctionExamples
