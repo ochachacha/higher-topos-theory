@@ -936,3 +936,10 @@ example : List Lean.Name := [
   ``isHFinal_iff_contravariantHEquivalences_rightFibrationPointInclusion,
   ``rightFibrationClassifierRepresentingMap_eq_action,
   ``rightFibrationClassifierValuePoint_comp_fiberComparison]
+
+-- CompactObjectsHomotopyPullbacks
+example : List Lean.Name := [
+  ``IsJoyalHomotopyCartesian.smallKappaFilteredColimits_and_compactObjects,
+  ``corepresentingSpaces_classifies,
+  ``isColimitDiagram_iff_geometric_liftedCorepresentingCone,
+  ``isSmallKappaCompact_iff_isKappaCompact]
