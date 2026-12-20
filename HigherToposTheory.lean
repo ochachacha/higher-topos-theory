@@ -114,6 +114,7 @@ public import HigherToposTheory.Chapter1.RealizedStandardProducts
 public import HigherToposTheory.Chapter1.RealizedCWComplexes
 public import HigherToposTheory.Chapter1.RelativeCellAttachmentDiagram
 public import HigherToposTheory.Chapter1.FinitePartialCellAttachments
+public import HigherToposTheory.Chapter1.CellTreeOrderThinning
 public import HigherToposTheory.Chapter1.RealizationProductProbes
 public import HigherToposTheory.Chapter1.RealizedRelativePathLifting
 public import HigherToposTheory.Chapter1.RealizedHomotopyExtension
