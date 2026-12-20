@@ -711,6 +711,18 @@ theorem isCocartesianFibration_projection {K M S : SSet.{u}} {q : M ⟶ S}
           (opEdgeMap (a ≫ ParametrizedFatOvercategory.projection q p))
     rw [← hi, isCartesianEdge_sourceIso, hfEdge, Category.assoc, heval, opEdgeMap_comp]
 
+/-- Restricting the fixed diagram shape preserves and detects coCartesian edges. -/
+theorem isCocartesianEdge_restrictShape_iff {K L M S : SSet.{u}} {q : M ⟶ S}
+    (hq : IsCocartesianFibration q) (i : K ⟶ L) (p : L ⊗ S ⟶ M)
+    (hp : p ≫ q = snd L S) (e : Δ[1] ⟶ ParametrizedFatOvercategory.obj q p) :
+    IsCocartesianEdge (ParametrizedFatOvercategory.projection q ((i ▷ S) ≫ p) ≫ q)
+      (e ≫ ParametrizedFatOvercategory.restrictShape i q p) ↔
+    IsCocartesianEdge (ParametrizedFatOvercategory.projection q p ≫ q) e := by
+  have hi : ((i ▷ S) ≫ p) ≫ q = snd K S := by rw [Category.assoc, hp, whiskerRight_snd]
+  rw [(isCocartesianFibration_projection hq _ hi).2,
+    (isCocartesianFibration_projection hq p hp).2, Category.assoc,
+    ParametrizedFatOvercategory.restrictShape_projection]
+
 
 /-! Families of coCartesian sections of the given map to the interval. -/
 

@@ -36,6 +36,13 @@ example : List Lean.Name := [
   ``joyalPullbackGap_fst,
   ``joyalPullbackGap_snd]
 
+-- Diagram slice adjunction
+example : List Lean.Name := [
+  ``DiagramSliceAdjunction.exists_rightAdjoint_postcomposition,
+  ``DiagramSliceAdjunction.MixedDiagram.isLeftAdjoint_postcomposition,
+  ``DiagramSliceAdjunction.MixedDiagram.isAssociatedRight_pullback,
+  ``DiagramSliceAdjunction.PullbackAlong.isAssociatedRight_product]
+
 -- SourceWeakSaturation
 example : List Lean.Name := [
   ``IsSourceWeaklySaturated.of_isIso,

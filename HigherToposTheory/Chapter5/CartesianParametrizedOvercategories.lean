@@ -351,6 +351,46 @@ private theorem map_path {K X Y S : SSet.{u}} (q : X ⟶ Y)
     map q r p ≫ path r (p ≫ q) = path (q ≫ r) p ≫ (ihom I).map ((ihom K).map q) := by
   simp [map]
 
+private theorem constExp_pre {K L X : SSet.{u}} (i : K ⟶ L) :
+    constExp L X ≫ (pre i).app X = constExp K X := by
+  rw [constExp, curry_pre_app, whiskerRight_snd, constExp]
+
+private theorem endValues_pre {K L X S : SSet.{u}} (i : K ⟶ L)
+    (r : X ⟶ S) (p : L ⊗ S ⟶ X) :
+    endValues r p ≫ (ihom B).map ((pre i).app X) = endValues r ((i ▷ S) ≫ p) := by
+  apply boundaryExp_hom_ext
+  · simp only [Category.assoc, ihom_map_comp_evalAtVertex, endValues, eval_boundaryPair₀,
+      reassoc_of% eval_boundaryPair₀, constExp_pre]
+  · simp only [Category.assoc, ihom_map_comp_evalAtVertex, endValues, eval_boundaryPair₁,
+      reassoc_of% eval_boundaryPair₁, curry_pre_app]
+
+/-- Restrict the fixed diagram of a parametrized relative fat overcategory while
+preserving its free cone vertex. -/
+def restrictShape {K L X S : SSet.{u}} (i : K ⟶ L) (r : X ⟶ S) (p : L ⊗ S ⟶ X) :
+    obj r p ⟶ obj r ((i ▷ S) ≫ p) :=
+  assemble (projection r p) (path r p ≫ (ihom I).map ((pre i).app X))
+    (by
+      rw [Category.assoc, (pre j).naturality ((pre i).app X), ← Category.assoc,
+        path_res, Category.assoc, endValues_pre])
+    (by
+      rw [Category.assoc, ← Functor.map_comp, ← (pre i).naturality r, Functor.map_comp, ← Category.assoc,
+        path_base]
+      simp only [baseValues, Category.assoc, constExp_natural, reassoc_of% constExp_pre])
+
+/-- Shape restriction preserves the original free vertex. -/
+@[reassoc (attr := simp)]
+theorem restrictShape_projection {K L X S : SSet.{u}} (i : K ⟶ L)
+    (r : X ⟶ S) (p : L ⊗ S ⟶ X) :
+    restrictShape i r p ≫ projection r ((i ▷ S) ≫ p) = projection r p :=
+  assemble_projection ..
+
+@[reassoc]
+private theorem restrictShape_path {K L X S : SSet.{u}} (i : K ⟶ L)
+    (r : X ⟶ S) (p : L ⊗ S ⟶ X) :
+    restrictShape i r p ≫ path r ((i ▷ S) ≫ p) = path r p ≫ (ihom I).map ((pre i).app X) :=
+  assemble_path ..
+
+
 /-! ### Cartesian lifting -/
 
 private theorem interval_vertex_cases (v : I.{u} _⦋0⦌) :
