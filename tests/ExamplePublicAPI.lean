@@ -36,6 +36,9 @@ example : List Lean.Name := [
   ``joyalPullbackGap_fst,
   ``joyalPullbackGap_snd]
 
+-- ArbitraryBaseFirstFiber
+example : Lean.Name := ``simplicialGeometricWeakEquivalences_coherentFirstFiberComparison
+
 -- SourceWeakSaturation
 example : List Lean.Name := [
   ``IsSourceWeaklySaturated.of_isIso,
