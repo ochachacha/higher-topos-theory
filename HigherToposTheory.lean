@@ -421,6 +421,7 @@ public import HigherToposTheory.Chapter3.CartesianMaximalMarkingLocalization
 public import HigherToposTheory.Chapter3.ContravariantKanSliceComparison
 public import HigherToposTheory.Chapter3.MarkedAnodyne
 public import HigherToposTheory.Chapter3.MarkedHornSliceGenerators
+public import HigherToposTheory.Chapter3.MarkedStraighteningAnodyne
 public import HigherToposTheory.Chapter3.MarkedCartesianFibrations
 public import HigherToposTheory.Chapter3.RelativeNerve
 public import HigherToposTheory.Chapter3.RelativeNerveBaseChange

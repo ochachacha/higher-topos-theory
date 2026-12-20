@@ -1006,3 +1006,11 @@ example : List Lean.Name := [
 example : List Lean.Name := [
   ``CoherentBoundaryHomotopy.nerve_relativeLeftHomotopy_of_endpoint_raw,
   ``CoherentBoundaryHomotopy.nerve_relativeLeftHomotopy_iff_endpoint_raw]
+
+-- MarkedStraighteningAnodyne
+example : List Lean.Name :=
+  [``HigherToposTheory.MarkedSSet.markedAnodyne_relativeFinalVertexMarkedPrismInclusion,
+    ``HigherToposTheory.MarkedSimplicialPresheafDiagram.projectiveFibrations,
+    ``HigherToposTheory.MarkedSimplicialPresheafDiagram.projectiveTrivialCofibrations,
+    ``HigherToposTheory.coherentMarkedStraightening_map_projectiveTrivialCofibration,
+    ``HigherToposTheory.identityStraighteningProjectiveLift_kan_exact]
