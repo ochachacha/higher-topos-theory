@@ -850,4 +850,5 @@ public import HigherToposTheory.Chapter3.UniversalRightFibrationRepresentability
 public import HigherToposTheory.Chapter4.ArbitraryBaseFirstFiber
 public import HigherToposTheory.Chapter4.FirstFiberWeakEquivalence
 public import HigherToposTheory.Chapter5.WeaklyContractibleJoinGluing
+public import HigherToposTheory.Chapter5.IndUniversalProperty
 public import HigherToposTheory.Chapter5.IndEquivalenceCriterion
