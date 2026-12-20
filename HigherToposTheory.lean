@@ -391,6 +391,13 @@ public import HigherToposTheory.Chapter3.CoherentRealizationCobaseChange
 public import HigherToposTheory.Chapter1.CompactUnderAttachments
 public import HigherToposTheory.Chapter1.CompactCellSubtrees
 public import HigherToposTheory.Chapter1.CellTreePairDescent
+public import HigherToposTheory.Chapter1.LowerSubtreeUnion
+public import HigherToposTheory.Chapter1.SplitIdempotentColimits
+public import HigherToposTheory.Chapter1.RelativeCellAttachmentDiagram
+public import HigherToposTheory.Chapter1.RelativeCellTree
+public import HigherToposTheory.Chapter1.RebasedArrowColimits
+public import HigherToposTheory.Chapter1.CellTreeIdempotents
+public import HigherToposTheory.Chapter1.CellTreeTransfiniteRetracts
 public import HigherToposTheory.Chapter1.CellTreeSingleVertexExtension
 public import HigherToposTheory.Chapter1.CellTreeOrderThinning
 public import HigherToposTheory.Chapter1.LowerStageDiagramAssembly
