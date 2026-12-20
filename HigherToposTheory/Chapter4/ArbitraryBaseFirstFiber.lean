@@ -1,10 +1,16 @@
 module
 
 public import HigherToposTheory.Chapter2.CoherentRelativeFirstFiberNaturality
+public import HigherToposTheory.Chapter2.ContravariantModelStructure
 public import HigherToposTheory.Chapter4.RightFibrationConeComparison
 public import HigherToposTheory.Chapter3.CartesianInnerAnodynePullbacks
 public import HigherToposTheory.Chapter1.GeometricKanComparison
+public import HigherToposTheory.Chapter4.ContravariantRightFibrationRecognition
 import HigherToposTheory.Chapter4.CategoricalIntervals
+import HigherToposTheory.Chapter1.InfinityCategoryOfSpaces
+import HigherToposTheory.Chapter2.ContravariantRightFibrationEquivalence
+import HigherToposTheory.Chapter2.RightMappingQuillenEquivalence
+import LeanFormalizations.CompleteSegalSpaces.DiscreteFibrations
 import LeanFormalizations.Quasicategories.CoherentInnerHornRealization
 import LeanFormalizations.Quasicategories.StraighteningInnerAnodyne
 import LeanFormalizations.Quasicategories.TerminalSimplexEvaluation
@@ -25,6 +31,10 @@ Transport extends the split monomorphism to arbitrary bases. Invertibility
 holds for monomorphic right fibrations over any simplicial base. The
 degreewise image of an extension gives a monomorphic extension to a
 quasicategory, where the attached and rectangular cones are isomorphic.
+The same cone comparison is an isomorphism when lifts are determined by
+their last vertices. This gives the result for product projections with
+a discrete factor over any base. On a fixed base, contravariant
+equivalences of right fibrations identify the original first-fiber arrows.
 The general case reduces to the marked coherent Hom comparison over a
 quasicategory.
 -/
@@ -32,6 +42,8 @@ quasicategory.
 public section
 
 open CategoryTheory Limits MorphismProperty Opposite SSet
+open CategoryTheory.CartesianMonoidalCategory (fst snd lift)
+open CategoryTheory.MonoidalCategory
 open LeanFormalizations.Quasicategories
 open LeanFormalizations.Quasicategories.RightMappingComparison (homMap realizedHomMap)
 open scoped Simplicial CategoryTheory.Prod
@@ -163,6 +175,37 @@ private theorem geometricWeakEquivalence_markedHomMap
   subst c
   exact simplicialGeometricWeakEquivalences_realizedHomMap_of_innerAnodyneExtensions hf x y
 
+private theorem geometricWeakEquivalence_markedHomMap_of_categoricalEquivalence
+    {U V : SSet.{u}} {f : U ⟶ V} (hf : SimplicialMap.IsCategoricalEquivalence f)
+    {x y : U _⦋0⦌} {a c : V _⦋0⦌}
+    (hx : f.app (op ⦋0⦌) x = a) (hy : f.app (op ⦋0⦌) y = c) :
+    simplicialGeometricWeakEquivalences (realizedHomMap R v f hx hy) := by
+  subst a
+  subst c
+  have h := (SimplicialMap.isGeometricEquivalence_iff f).1 hf |>.1
+  exact (simplicialGeometricWeakEquivalences_iff_isIso_toKanHomotopyCategory_map _).2
+    ((SimplicialMap.isFullyFaithful_iff (L) f).1 h x y)
+
+private def firstFiberArrowIsoOfBaseChange (w : i ≫ q = p ≫ b) (s : S _⦋0⦌)
+    (hF : simplicialGeometricWeakEquivalences (relativeFirstFiberBaseChange p q i b w s))
+    (hH : simplicialGeometricWeakEquivalences (realizedHomMap R v (relativeFirstFiberConeMap p q i b w)
+      (relativeFirstFiberBaseChange_label p q i b w s) (relativeFirstFiberBaseChange_apex p q i b w))) :
+    coherentFirstFiberKanArrow p s ≅ coherentFirstFiberKanArrow q (b.app (op ⦋0⦌) s) := by
+  let F := relativeFirstFiberBaseChange p q i b w s
+  let H := realizedHomMap R v (relativeFirstFiberConeMap p q i b w)
+    (relativeFirstFiberBaseChange_label p q i b w s) (relativeFirstFiberBaseChange_apex p q i b w)
+  let : IsIso ((L).map (rightMappingRealization.map F)) :=
+    isIso_toKanHomotopyCategory_map_of_simplicialGeometricWeakEquivalences _
+      ((geometricWeakEquivalence_rightMappingRealization_map_iff _).2 hF)
+  let : IsIso ((L).map H) := isIso_toKanHomotopyCategory_map_of_simplicialGeometricWeakEquivalences _ hH
+  have hnat := congrArg (L).map (coherentRelativeFirstFiber_naturality p q i b w s)
+  simp only [Functor.map_comp] at hnat
+  let e := Arrow.isoMk' ((L).map (Straightening.fiberToStraightening R v p s))
+    ((L).map (Straightening.fiberToStraightening R v q (b.app (op ⦋0⦌) s)))
+    (asIso ((L).map ((LeanFormalizations.Quasicategories.rightMappingRealization R v).map F)))
+    (asIso ((L).map H)) hnat
+  exact firstFiberIdentityArrowIso p s ≪≫ e ≪≫ (firstFiberIdentityArrowIso q _).symm
+
 /-- In the Kan homotopy category, exact right-fibration extension across an inner
 anodyne base map compares the two original first-fiber arrows by an isomorphism.
 Its legs come from the actual fiber and attached-cone maps. -/
@@ -170,24 +213,53 @@ def coherentFirstFiberComparisonArrowIsoOfIsPullback
     (h : IsPullback i p q b) (hb : innerAnodyneExtensions b) (hq : rightFibrations q)
     (s : S _⦋0⦌) :
     coherentFirstFiberKanArrow p s ≅ coherentFirstFiberKanArrow q (b.app (op ⦋0⦌) s) := by
-  let F := relativeFirstFiberBaseChange p q i b h.w s
   let C := relativeFirstFiberConeMap p q i b h.w
-  let H := realizedHomMap R v C (relativeFirstFiberBaseChange_label p q i b h.w s)
-    (relativeFirstFiberBaseChange_apex p q i b h.w)
-  let : IsIso F := isIso_relativeFirstFiberBaseChange h s
+  let : IsIso (relativeFirstFiberBaseChange p q i b h.w s) := isIso_relativeFirstFiberBaseChange h s
   have hC : innerAnodyneExtensions C := innerAnodyneExtensions_relativeFirstFiberConeMap h.w
     (rightAnodyneExtensions_of_isPullback_of_innerAnodyne h hb hq) hb
-  have hH : simplicialGeometricWeakEquivalences H :=
-    geometricWeakEquivalence_markedHomMap hC (relativeFirstFiberBaseChange_label p q i b h.w s)
-      (relativeFirstFiberBaseChange_apex p q i b h.w)
-  let : IsIso ((L).map H) := isIso_toKanHomotopyCategory_map_of_simplicialGeometricWeakEquivalences _ hH
-  have hnat := congrArg (L).map (coherentRelativeFirstFiber_naturality p q i b h.w s)
-  simp only [Functor.map_comp] at hnat
-  let e := Arrow.isoMk' ((L).map (Straightening.fiberToStraightening R v p s))
-    ((L).map (Straightening.fiberToStraightening R v q (b.app (op ⦋0⦌) s)))
-    (asIso ((L).map ((LeanFormalizations.Quasicategories.rightMappingRealization R v).map F)))
-    (asIso ((L).map H)) hnat
-  exact firstFiberIdentityArrowIso p s ≪≫ e ≪≫ (firstFiberIdentityArrowIso q _).symm
+  exact firstFiberArrowIsoOfBaseChange h.w s (simplicialGeometricWeakEquivalences.of_isIso _)
+    (geometricWeakEquivalence_markedHomMap hC _ _)
+
+/-- A contravariant equivalence of right fibrations over a fixed simplicial base identifies
+their original first-fiber comparisons in the Kan homotopy category. -/
+def coherentFirstFiberComparisonArrowIsoOfContravariantHEquivalence
+    {P Q : Over S} (f : P ⟶ Q) (hp : rightFibrations P.hom) (hq : rightFibrations Q.hom)
+    (hf : contravariantHEquivalences S f) (s : S _⦋0⦌) :
+    coherentFirstFiberKanArrow P.hom s ≅ coherentFirstFiberKanArrow Q.hom s := by
+  let w : f.left ≫ Q.hom = P.hom ≫ 𝟙 S := f.w.trans (Category.comp_id _).symm
+  refine firstFiberArrowIsoOfBaseChange w s ?_ ?_
+  · have he : relativeFirstFiberBaseChange P.hom Q.hom f.left (𝟙 S) w s =
+        vertexFiberMap P.hom Q.hom f.left f.w (SSet.const s) := by
+      apply pullback.hom_ext
+      · exact (relativeFirstFiberBaseChange_fst P.hom Q.hom f.left (𝟙 S) w s).trans
+          (pullback.lift_fst _ _ _).symm
+      · exact (relativeFirstFiberBaseChange_snd P.hom Q.hom f.left (𝟙 S) w s).trans
+          (pullback.lift_snd _ _ _).symm
+    rw [he]
+    exact simplicialGeometricWeakEquivalences_of_homotopyInverse
+      (rightFibrationPointwiseEquivalence_of_contravariantHEquivalences f hp hq hf (SSet.const s))
+  · let C := relativeFirstFiberConeMap P.hom Q.hom f.left (𝟙 S) w
+    have he : C = Straightening.relativeRightConeMap f.left f.w := by
+      apply pushout.hom_ext
+      · exact (simplicialRelativeRightConeMap_join P.hom Q.hom f.left (𝟙 S) w).trans
+          (Straightening.cone_map f.left f.w).symm
+      · rw [show Straightening.base P.hom ≫ C = 𝟙 S ≫ Straightening.base Q.hom from
+          simplicialRelativeRightConeMap_base P.hom Q.hom f.left (𝟙 S) w,
+          Category.id_comp, Straightening.base_map]
+    have hc : SimplicialMap.IsCategoricalEquivalence C := he ▸
+      isCategoricalEquivalence_relativeRightConeMap_of_contravariantHEquivalence f hf
+    exact geometricWeakEquivalence_markedHomMap_of_categoricalEquivalence hc _ _
+
+/-- A contravariant equivalence of right fibrations preserves and reflects whether
+the original first-fiber map is a geometric weak equivalence. -/
+theorem simplicialGeometricWeakEquivalences_coherentFirstFiberComparison_iff_of_contravariantHEquivalence
+    {P Q : Over S} (f : P ⟶ Q) (hp : rightFibrations P.hom) (hq : rightFibrations Q.hom)
+    (hf : contravariantHEquivalences S f) (s : S _⦋0⦌) :
+    simplicialGeometricWeakEquivalences (coherentFirstFiberComparison P.hom (𝟙 (coherentRealization.obj S)) s) ↔
+      simplicialGeometricWeakEquivalences (coherentFirstFiberComparison Q.hom (𝟙 (coherentRealization.obj S)) s) := by
+  simp only [simplicialGeometricWeakEquivalences_iff_isIso_toKanHomotopyCategory_map]
+  exact (MorphismProperty.isomorphisms _).arrow_mk_iso_iff
+    (coherentFirstFiberComparisonArrowIsoOfContravariantHEquivalence f hp hq hf s)
 
 /-- The geometric weak-equivalence test of the original first-fiber map is invariant
 under exact right-fibration extension across an inner anodyne map of bases. -/
@@ -240,16 +312,76 @@ theorem simplicialGeometricWeakEquivalences_coherentFirstFiberComparison_iff_rec
   · intro hg
     exact IsIso.of_isIso_comp_right ((L).map f) ((L).map j ≫ (L).map g)
 
+/-- Over a quasicategory, the original first-fiber map is a geometric weak equivalence
+for a right fibration with unique lifts of simplices from their last vertices. -/
+theorem simplicialGeometricWeakEquivalences_coherentFirstFiberComparison_of_lastVertexLiftsAreUnique
+    [S.Quasicategory] (p : X ⟶ S) (hp : rightFibrations p)
+    (hu : LastVertexLiftsAreUnique p) (s : S _⦋0⦌) :
+    simplicialGeometricWeakEquivalences
+      (coherentFirstFiberComparison p (𝟙 (coherentRealization.obj S)) s) := by
+  apply (simplicialGeometricWeakEquivalences_coherentFirstFiberComparison_iff_rectangular p hp s).2
+  let : IsIso (relativeRightConeToRectangular p) :=
+    isIso_relativeRightConeToRectangular_of_lastVertexLiftsAreUnique p hu
+  let : IsIso (relativeRightConeToRectangularHomMap p s) := isIso_relativeRightConeToRectangularHomMap p s
+  exact simplicialGeometricWeakEquivalences.of_isIso _
+
 /-- Over a quasicategory, the original first-fiber map of a monomorphic right fibration
 is a geometric weak equivalence. -/
 theorem simplicialGeometricWeakEquivalences_coherentFirstFiberComparison_of_quasicategory_of_mono
     [S.Quasicategory] (p : X ⟶ S) [Mono p] (hp : rightFibrations p) (s : S _⦋0⦌) :
     simplicialGeometricWeakEquivalences
-      (coherentFirstFiberComparison p (𝟙 (coherentRealization.obj S)) s) := by
-  apply (simplicialGeometricWeakEquivalences_coherentFirstFiberComparison_iff_rectangular p hp s).2
-  let : IsIso (relativeRightConeToRectangularHomMap p s) :=
-    isIso_relativeRightConeToRectangularHomMap_of_mono p s
-  exact simplicialGeometricWeakEquivalences.of_isIso _
+      (coherentFirstFiberComparison p (𝟙 (coherentRealization.obj S)) s) :=
+  simplicialGeometricWeakEquivalences_coherentFirstFiberComparison_of_lastVertexLiftsAreUnique p hp
+    (fun _ _ _ h _ ↦ (cancel_mono p).1 h) s
+
+private theorem lastVertexLiftsAreUnique_discreteProjection (B : SSet.{u}) (A : Type u) :
+    LastVertexLiftsAreUnique (fst B ((SimplicialObject.const (Type u)).obj A)) := by
+  intro n a b hbase hv
+  apply CartesianMonoidalCategory.hom_ext
+  · exact hbase
+  · let D := (SimplicialObject.const (Type u)).obj A
+    let endpoint : (Δ[0] : SSet.{u}) ⟶ Δ[n] := SSet.const (stdSimplex.obj₀Equiv.symm (Fin.last n))
+    have hs : endpoint ≫ a ≫ snd B D = endpoint ≫ b ≫ snd B D := by
+      simpa only [Category.assoc] using congrArg (· ≫ snd B D) hv
+    rw [SSet.stdSimplex.hom_to_const_eq (a ≫ snd B D),
+      SSet.stdSimplex.hom_to_const_eq (b ≫ snd B D)]
+    apply congrArg SSet.const
+    have h := congrArg SSet.yonedaEquiv hs
+    rwa [SSet.stdSimplex.hom_to_const_eq (a ≫ snd B D),
+      SSet.stdSimplex.hom_to_const_eq (b ≫ snd B D), SSet.comp_const, SSet.comp_const,
+      SSet.yonedaEquiv_const, SSet.yonedaEquiv_const] at h
+
+/-- The original first-fiber map for the projection of a product with a discrete simplicial
+set is a geometric weak equivalence over any simplicial base. -/
+theorem simplicialGeometricWeakEquivalences_coherentFirstFiberComparison_discreteProjection
+    (B : SSet.{u}) (A : Type u) (s : B _⦋0⦌) :
+    simplicialGeometricWeakEquivalences
+      (coherentFirstFiberComparison (fst B ((SimplicialObject.const (Type u)).obj A))
+        (𝟙 (coherentRealization.obj B)) s) := by
+  let D := (SimplicialObject.const (Type u)).obj A
+  let F := factorizationData innerAnodyneExtensions innerFibrations (terminal.from B)
+  let : F.Z.Quasicategory := (quasicategory_iff_of_isTerminal F.p terminalIsTerminal).2 ⟨F.hp⟩
+  have hp : rightFibrations (fst F.Z D) :=
+    rightFibrations.of_isPullback (IsPullback.of_isLimit_binaryFan_of_isTerminal
+      (CartesianMonoidalCategory.tensorProductIsBinaryProduct F.Z D) terminalIsTerminal).flip
+      ((rightFibrations_terminal_iff_kanComplex D).2 (kanComplex_const A))
+  have h : IsPullback (F.i ▷ D) (fst B D) (fst F.Z D) F.i := by
+    apply IsPullback.mk' (CartesianMonoidalCategory.whiskerRight_fst F.i D)
+    · intro U f g h₁ h₂
+      apply CartesianMonoidalCategory.hom_ext
+      · exact h₂
+      · simpa only [Category.assoc, CartesianMonoidalCategory.whiskerRight_snd] using
+          congrArg (· ≫ snd F.Z D) h₁
+    · intro U f g hw
+      refine ⟨lift g (f ≫ snd F.Z D), ?_, CartesianMonoidalCategory.lift_fst _ _⟩
+      apply CartesianMonoidalCategory.hom_ext
+      · rw [Category.assoc, CartesianMonoidalCategory.whiskerRight_fst,
+          CartesianMonoidalCategory.lift_fst_assoc, hw]
+      · rw [Category.assoc, CartesianMonoidalCategory.whiskerRight_snd,
+          CartesianMonoidalCategory.lift_snd]
+  exact (simplicialGeometricWeakEquivalences_coherentFirstFiberComparison_iff_of_isPullback h F.hi hp s).2
+    (simplicialGeometricWeakEquivalences_coherentFirstFiberComparison_of_lastVertexLiftsAreUnique
+      (fst F.Z D) hp (lastVertexLiftsAreUnique_discreteProjection F.Z A) _)
 
 /-- The inclusion of the degreewise image of a right fibration is a right fibration.
 A right horn contains the last vertex, which lifts to the total space. Right anodyneness
@@ -313,6 +445,21 @@ theorem simplicialGeometricWeakEquivalences_coherentFirstFiberComparison_of_mono
     (isPullback_toRange_of_isPullback h) hb hq' s).2
     (simplicialGeometricWeakEquivalences_coherentFirstFiberComparison_of_quasicategory_of_mono
       (Subcomplex.range q).ι hq' _)
+
+/-- The original first-fiber map of a trivial Kan fibration over any simplicial base
+is a geometric weak equivalence. -/
+theorem simplicialGeometricWeakEquivalences_coherentFirstFiberComparison_of_trivialKanFibration
+    (p : X ⟶ S) (hp : (monomorphisms SSet.{u}).rlp p) (s : S _⦋0⦌) :
+    simplicialGeometricWeakEquivalences
+      (coherentFirstFiberComparison p (𝟙 (coherentRealization.obj S)) s) := by
+  let f : Over.mk p ⟶ Over.mk (𝟙 S) := Over.homMk p (Category.comp_id p)
+  have hpr : rightFibrations p := by
+    rintro _ _ _ ⟨_, _⟩
+    exact hp _ inferInstance
+  exact (simplicialGeometricWeakEquivalences_coherentFirstFiberComparison_iff_of_contravariantHEquivalence
+    f hpr (rightFibrations.id_mem S) (contravariantHEquivalences_of_rlp_monomorphisms f hp) s).2
+    (simplicialGeometricWeakEquivalences_coherentFirstFiberComparison_of_mono
+      (𝟙 S) (rightFibrations.id_mem S) s)
 
 /-- For HTT Proposition 2.2.3.15, it suffices to prove the geometric weak-equivalence
 claim for every right fibration whose base is a quasicategory. -/

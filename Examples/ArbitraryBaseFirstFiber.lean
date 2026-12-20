@@ -62,18 +62,19 @@ example : ¬ B.Quasicategory ∧ Mono imageProjection ∧ rightFibrations imageP
   exact ⟨not_quasicategory_horn_two_one, inferInstance, h,
     simplicialGeometricWeakEquivalences_coherentFirstFiberComparison_of_mono imageProjection h s⟩
 
--- The split monomorphism is also available for a non-monic original right fibration.
+-- This projection has a non-discrete contractible fiber over the same inner horn.
 private abbrev projection : B ⊗ coherentIso.{0} ⟶ B := fst B coherentIso
 
 example : ¬ B.Quasicategory ∧ ¬ Mono projection ∧ rightFibrations projection ∧
-    IsSplitMono (toKanHomotopyCategory.map
-      (coherentFirstFiberComparison projection (𝟙 (coherentRealization.obj B)) s)) := by
+    simplicialGeometricWeakEquivalences
+      (coherentFirstFiberComparison projection (𝟙 (coherentRealization.obj B)) s) := by
   have hProj : (monomorphisms SSet.{0}).rlp projection := coherentIso.rlp_cylinder_fst B
   have hp : rightFibrations projection := by
     rintro _ _ _ ⟨_, _⟩
     exact hProj _ inferInstance
   refine ⟨not_quasicategory_horn_two_one, ?_, hp,
-    isSplitMono_coherentFirstFiberComparison_of_rightFibrations projection hp s⟩
+    simplicialGeometricWeakEquivalences_coherentFirstFiberComparison_of_trivialKanFibration
+      projection hProj s⟩
   intro h
   let : Mono projection := h
   let endpoint (x : coherentIso.{0} _⦋0⦌) : (Δ[0] : SSet.{0}) ⟶ B ⊗ coherentIso :=
@@ -83,6 +84,28 @@ example : ¬ B.Quasicategory ∧ ¬ Mono projection ∧ rightFibrations projecti
     simp [endpoint, projection]
   have hs := congrArg (· ≫ snd B coherentIso) he
   exact coherentIso_x₀_ne_x₁ (by
+    simpa only [endpoint, CartesianMonoidalCategory.lift_snd, SSet.yonedaEquiv_const] using
+      congrArg SSet.yonedaEquiv hs)
+
+-- Both Boolean values lift the marked vertex of the horn. They give distinct sections of
+-- the projection, and the first-fiber comparison is a weak equivalence at that vertex.
+private abbrev twoPoints := (SimplicialObject.const (Type 0)).obj Bool
+private abbrev twoPointProjection := fst B twoPoints
+
+example : ¬ B.Quasicategory ∧ ¬ Mono twoPointProjection ∧
+    simplicialGeometricWeakEquivalences
+      (coherentFirstFiberComparison twoPointProjection (𝟙 (coherentRealization.obj B)) s) := by
+  refine ⟨not_quasicategory_horn_two_one, ?_,
+    simplicialGeometricWeakEquivalences_coherentFirstFiberComparison_discreteProjection B Bool s⟩
+  intro h
+  let : Mono twoPointProjection := h
+  let endpoint (a : Bool) : (Δ[0] : SSet.{0}) ⟶ B ⊗ twoPoints :=
+    lift (SSet.const s) (SSet.const a)
+  have he : endpoint false = endpoint true := by
+    apply (cancel_mono twoPointProjection).1
+    simp [endpoint, twoPointProjection]
+  have hs := congrArg (· ≫ snd B twoPoints) he
+  exact Bool.false_ne_true (by
     simpa only [endpoint, CartesianMonoidalCategory.lift_snd, SSet.yonedaEquiv_const] using
       congrArg SSet.yonedaEquiv hs)
 

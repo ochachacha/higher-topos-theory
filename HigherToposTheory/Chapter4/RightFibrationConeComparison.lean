@@ -1234,10 +1234,89 @@ theorem mono_relativeRightConeToRectangular (p : X ⟶ C) :
     Mono (relativeRightConeToRectangular p) :=
   mono_relativeRightConeToBox p
 
-/-- For a monomorphic simplicial map, the original attached cone and the
-rectangular cone agree. A rectangular family is forced to be constant in
-the cone-point direction by its projection to the base. -/
-theorem isIso_relativeRightConeToRectangular_of_mono (p : X ⟶ C) [Mono p] :
+/-- A lift of a simplex is determined by its value at the last vertex. This is
+the uniqueness condition in the last-vertex lifting property of a discrete right fibration. -/
+@[expose] def LastVertexLiftsAreUnique (p : X ⟶ C) : Prop :=
+  ∀ (n : ℕ) (a b : (Δ[n] : SSet.{u}) ⟶ X), a ≫ p = b ≫ p →
+    (SSet.const (stdSimplex.obj₀Equiv.symm (Fin.last n)) : (Δ[0] : SSet.{u}) ⟶ Δ[n]) ≫ a =
+      SSet.const (stdSimplex.obj₀Equiv.symm (Fin.last n)) ≫ b → a = b
+
+private theorem rectangleFamily_eq_constant_of_lastVertexLiftsAreUnique (p : X ⟶ C)
+    (hp : LastVertexLiftsAreUnique p) {k l : ℕ} (z : ConeBox p k l) :
+    fst _ _ ≫ lift (𝟙 (Δ[k] : SSet.{u})) (SSet.const (stdSimplex.obj₀Equiv.symm 0)) ≫ z.family =
+      z.family := by
+  let j : (Δ[k] : SSet.{u}) ⟶ Δ[k] ⊗ Δ[l] :=
+    lift (𝟙 _) (SSet.const (stdSimplex.obj₀Equiv.symm 0))
+  change fst _ _ ≫ j ≫ z.family = z.family
+  have hj : j ≫ fst _ _ = 𝟙 _ := CartesianMonoidalCategory.lift_fst _ _
+  apply SSet.hom_ext
+  rintro ⟨⟨n⟩⟩
+  apply ConcreteCategory.hom_ext
+  intro w
+  let g : (Δ[n] : SSet.{u}) ⟶ Δ[k] ⊗ Δ[l] := SSet.yonedaEquiv.symm w
+  let v : (Δ[0] : SSet.{u}) ⟶ Δ[n] := SSet.const (stdSimplex.obj₀Equiv.symm (Fin.last n))
+  let x := v ≫ g ≫ fst _ _
+  let y := SSet.yonedaEquiv (v ≫ g ≫ snd _ _)
+  let e : (Δ[1] : SSet.{u}) ⟶ Δ[l] := SSet.yonedaEquiv.symm
+    (stdSimplex.edge l 0 (stdSimplex.obj₀Equiv y) (Fin.zero_le _))
+  let h : (Δ[1] : SSet.{u}) ⟶ Δ[k] ⊗ Δ[l] := lift (SSet.const (SSet.yonedaEquiv x)) e
+  have point_eq_const {W : SSet.{u}} (d : (Δ[0] : SSet.{u}) ⟶ W) :
+      (SSet.const (SSet.yonedaEquiv d) : (Δ[0] : SSet.{u}) ⟶ W) = d := by
+    apply SSet.yonedaEquiv.injective
+    rw [SSet.yonedaEquiv_const]
+  have he₀ : stdSimplex.δ (1 : Fin 2) ≫ e = SSet.const (stdSimplex.obj₀Equiv.symm 0) := by
+    apply SSet.yonedaEquiv.injective
+    rw [stdSimplex.yonedaEquiv_δ_comp, Equiv.apply_symm_apply, SSet.yonedaEquiv_const]
+    apply stdSimplex.obj₀Equiv.injective
+    rfl
+  have he₁ : stdSimplex.δ (0 : Fin 2) ≫ e = v ≫ g ≫ snd _ _ := by
+    apply SSet.yonedaEquiv.injective
+    rw [stdSimplex.yonedaEquiv_δ_comp, Equiv.apply_symm_apply]
+    apply stdSimplex.obj₀Equiv.injective
+    rfl
+  have hh₀ : stdSimplex.δ (1 : Fin 2) ≫ h = v ≫ g ≫ fst _ _ ≫ j := by
+    apply CartesianMonoidalCategory.hom_ext
+    · simpa only [h, Category.assoc, CartesianMonoidalCategory.lift_fst, hj, Category.comp_id,
+        SSet.comp_const] using point_eq_const x
+    · simp only [h, j, Category.assoc, CartesianMonoidalCategory.lift_snd, he₀, SSet.comp_const]
+  have hh₁ : stdSimplex.δ (0 : Fin 2) ≫ h = v ≫ g := by
+    apply CartesianMonoidalCategory.hom_ext
+    · simpa only [h, Category.assoc, CartesianMonoidalCategory.lift_fst, SSet.comp_const] using point_eq_const x
+    · simp only [h, Category.assoc, CartesianMonoidalCategory.lift_snd, he₁]
+  let a : (Δ[1] : SSet.{u}) ⟶ X := h ≫ z.family
+  let b : (Δ[1] : SSet.{u}) ⟶ X := SSet.const (SSet.yonedaEquiv (v ≫ g ≫ z.family))
+  have hb : stdSimplex.δ (0 : Fin 2) ≫ b = v ≫ g ≫ z.family := by
+    dsimp only [b]
+    rw [SSet.comp_const]
+    exact point_eq_const _
+  have hab : a = b := by
+    apply hp 1 a b
+    · dsimp only [a, b]
+      rw [Category.assoc, z.over_base, ← Category.assoc h, CartesianMonoidalCategory.lift_fst,
+        SSet.const_comp, SSet.const_comp, ← SSet.yonedaEquiv_comp, ← SSet.yonedaEquiv_comp]
+      simp only [Category.assoc, z.over_base, x]
+    · dsimp only [a]
+      rw [show Fin.last 1 = (1 : Fin 2) from rfl]
+      rw [← stdSimplex.δ_zero_eq_const, hb, ← Category.assoc, hh₁, Category.assoc]
+  have hw : v ≫ g ≫ fst _ _ ≫ j ≫ z.family = v ≫ g ≫ z.family := by
+    calc
+      _ = stdSimplex.δ (1 : Fin 2) ≫ a := by
+        dsimp only [a]
+        rw [← Category.assoc (stdSimplex.δ (1 : Fin 2)) h, hh₀]
+        simp only [Category.assoc]
+      _ = stdSimplex.δ (0 : Fin 2) ≫ b := by rw [hab]; simp only [b, SSet.comp_const]
+      _ = _ := hb
+  have hgw : g ≫ fst _ _ ≫ j ≫ z.family = g ≫ z.family := by
+    apply hp n
+    · simp only [Category.assoc, z.over_base, ← Category.assoc j, hj, Category.id_comp]
+    · simpa only [Category.assoc] using hw
+  simpa only [SSet.yonedaEquiv_comp, Equiv.apply_symm_apply, Category.assoc, g] using
+    congrArg SSet.yonedaEquiv hgw
+
+/-- The attached and rectangular cones agree if lifts of a simplex are determined by
+their last vertex. Every rectangular family is then constant in its cone-point direction. -/
+theorem isIso_relativeRightConeToRectangular_of_lastVertexLiftsAreUnique (p : X ⟶ C)
+    (hp : LastVertexLiftsAreUnique p) :
     IsIso (relativeRightConeToRectangular p) := by
   let : Mono (relativeRightConeToRectangular p) := mono_relativeRightConeToRectangular p
   apply (NatTrans.isIso_iff_isIso_app _).2
@@ -1272,8 +1351,7 @@ theorem isIso_relativeRightConeToRectangular_of_mono (p : X ⟶ C) [Mono p] :
       change (j ≫ z.family) ≫ p = _
       rw [Category.assoc, z.over_base, ← Category.assoc, hj, Category.id_comp]
     have hf : fst _ _ ≫ a = z.family := by
-      apply (cancel_mono p).1
-      rw [Category.assoc, ha, z.over_base]
+      exact rectangleFamily_eq_constant_of_lastVertexLiftsAreUnique p hp z
     obtain ⟨w, hw⟩ := he ⟨.mixed k l, hv, SSet.yonedaEquiv a, SSet.stdSimplex.const 0 0 (op ⦋l⦌)⟩
     refine ⟨(pushout.inl L p).app d w, ?_⟩
     rw [← ConcreteCategory.comp_apply, ← NatTrans.comp_app, join_eq, coneBoxJoin_degree, hw]
@@ -1284,20 +1362,33 @@ theorem isIso_relativeRightConeToRectangular_of_mono (p : X ⟶ C) [Mono p] :
     · change fst _ _ ≫ SSet.yonedaEquiv.symm (SSet.yonedaEquiv a) = z.family
       rw [Equiv.symm_apply_apply, hf]
 
+/-- The monomorphic case of the attached-to-rectangular cone isomorphism. -/
+theorem isIso_relativeRightConeToRectangular_of_mono (p : X ⟶ C) [Mono p] :
+    IsIso (relativeRightConeToRectangular p) :=
+  isIso_relativeRightConeToRectangular_of_lastVertexLiftsAreUnique p
+    (fun _ _ _ h _ ↦ (cancel_mono p).1 h)
+
 /-- The map on the coherent Hom from the original label to the original apex,
 induced by the constant-family map to the rectangular cone. -/
 def relativeRightConeToRectangularHomMap (p : X ⟶ C) (s : C _⦋0⦌) :=
   realizedHomMap coherentRealization coherentRealizationObjectsIso (relativeRightConeToRectangular p)
     (x := simplicialRelativeRightConeLabel p s) (y := simplicialRelativeRightConeApex p) rfl rfl
 
-/-- A monomorphic input gives an isomorphism on the original marked coherent Hom. -/
-theorem isIso_relativeRightConeToRectangularHomMap_of_mono (p : X ⟶ C) [Mono p]
+/-- An isomorphism of the original attached and rectangular cones induces an
+isomorphism on the original marked coherent Hom. -/
+theorem isIso_relativeRightConeToRectangularHomMap (p : X ⟶ C)
+    [IsIso (relativeRightConeToRectangular p)]
     (s : C _⦋0⦌) : IsIso (relativeRightConeToRectangularHomMap p s) := by
-  let : IsIso (relativeRightConeToRectangular p) := isIso_relativeRightConeToRectangular_of_mono p
   exact CoherentWeight.isIso_homMap_iso (coherentRealization.mapIso
     (asIso (relativeRightConeToRectangular p)))
     (RightMappingComparison.vertex_map _ _ _ (simplicialRelativeRightConeLabel p s))
     (RightMappingComparison.vertex_map _ _ _ (simplicialRelativeRightConeApex p))
+
+/-- A monomorphic input gives an isomorphism on the original marked coherent Hom. -/
+theorem isIso_relativeRightConeToRectangularHomMap_of_mono (p : X ⟶ C) [Mono p]
+    (s : C _⦋0⦌) : IsIso (relativeRightConeToRectangularHomMap p s) := by
+  let : IsIso (relativeRightConeToRectangular p) := isIso_relativeRightConeToRectangular_of_mono p
+  exact isIso_relativeRightConeToRectangularHomMap p s
 
 /-- Over a quasicategory, the original first-fiber map followed by the identity-cone
 isomorphism and the actual rectangular-cone Hom map is a geometric weak equivalence. -/
