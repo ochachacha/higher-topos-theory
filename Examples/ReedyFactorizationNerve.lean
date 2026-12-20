@@ -1,6 +1,7 @@
 module
 
 import HigherToposTheory.Chapter1.ReedyFactorizationNerve
+import HigherToposTheory.Chapter1.ReedyStagePushout
 import HigherToposTheory.Chapter4.Idempotents
 import Mathlib.Algebra.Order.SuccPred
 import Mathlib.CategoryTheory.SingleObj
@@ -244,6 +245,112 @@ example : e.{0} ≠ 𝟙 X ∧
     IsWeaklyContractible (nerve (retractFiltration.EarlierFactorization secondStage e.{0})) := by
   let T := EarlierFactorization.mk r i r_comp_i y_earlier
   exact ⟨e_ne_id, isWeaklyContractible_earlierFactorization_iff.mpr ⟨T⟩⟩
+
+open scoped CategoryTheory.Join
+
+private theorem retract_distinguished_id (A : WalkingRetract) (g : A ⟶ A) :
+    retractReedy.left g ∨ retractReedy.right g → g = 𝟙 _ := by
+  intro hg
+  cases A
+  · rcases hom_X_X g with h | h
+    · exact h
+    · subst g
+      rcases hg with ⟨s, hs⟩ | ⟨s, hs⟩
+      · rcases hom_X_X s with h | h
+        · exact (e_ne_id (by simpa only [h, Category.id_comp] using hs)).elim
+        · exact (e_ne_id (by simpa only [h, e_comp_e] using hs)).elim
+      · rcases hom_X_X s with h | h
+        · exact (e_ne_id (by simpa only [h, Category.comp_id] using hs)).elim
+        · exact (e_ne_id (by simpa only [h, e_comp_e] using hs)).elim
+  · exact hom_Y_Y g
+
+private theorem adjoined_X : retractFiltration.{0}.adjoined secondStage.{0} = X :=
+  retractFiltration.{0}.stage.symm_apply_apply X
+
+private noncomputable def stageE : retractFiltration.{0}.Endo secondStage.{0} :=
+  eqToHom adjoined_X ≫ e ≫ eqToHom adjoined_X.symm
+
+private theorem conjugate_nonidentity {A B : WalkingRetract} (h : A = B)
+    {x : B ⟶ B} (hx : x ≠ 𝟙 B) : eqToHom h ≫ x ≫ eqToHom h.symm ≠ 𝟙 A := by
+  subst B
+  simpa using hx
+
+private theorem stageE_ne : stageE ≠ 𝟙 _ := conjugate_nonidentity adjoined_X e_ne_id
+
+/-- The actual special-face inclusion for the single nonidentity endomorphism of the retract. -/
+example : SSet.categoricalEquivalences (retractFiltration.{0}.wordBoundaryMap secondStage.{0} [stageE]) :=
+  retractFiltration.{0}.categoricalEquivalence_wordBoundaryMap secondStage.{0} stageE [] stageE_ne
+    (retract_distinguished_id _)
+
+/-- The canonical map of the one-letter cell sends the edge between its two distinguished
+vertices to the original nonidentity endomorphism. -/
+example :
+    let F := retractFiltration.{0}
+    let β := secondStage.{0}
+    let fs : List (F.Endo β) := [stageE]
+    let s₀ : Join Star.{0} (F.EarlierFactorization β stageE) := .left ⟨0⟩
+    let s₁ : Join Star.{0} (F.Outgoing β) := .left ⟨0⟩
+    let arrow : (Join.right (Join.left s₀) : Join (F.Incoming β) (F.wordTail β fs)) ⟶
+      Join.right (Join.right s₁) := (Join.inclRight _ _).map (Join.edge s₀ s₁)
+    (F.wordFunctor β fs).map arrow = F.stageEndo β stageE := by
+  dsimp
+  apply ObjectProperty.hom_ext
+  change stageE ≫ 𝟙 _ = stageE
+  exact Category.comp_id _
+
+example :
+    letI := joyalModelCategory.{0}
+    IsHomotopyPushout (retractFiltration.{0}.stageSquare secondStage.{0}) :=
+  retractFiltration.{0}.stage_homotopyPushout secondStage.{0} (retract_distinguished_id _)
+
+private noncomputable def twoLetterWord : retractFiltration.{0}.SuccessorWords secondStage.{0} 1 :=
+  ⟨[stageE, stageE], rfl, by simpa using stageE_ne⟩
+
+open Opposite
+open scoped Simplicial
+
+/-- The ordinary nerve simplex `X ⟶ X ⟶ X` with both arrows equal to the nonidentity
+idempotent first appears at length two. The successor equivalence sends the original
+indexed spine to that simplex and its inverse recovers the same word and spine. -/
+example :
+    let F := retractFiltration.{0}
+    let β := secondStage.{0}
+    let fs := twoLetterWord
+    let hId := retract_distinguished_id (F.adjoined β)
+    let d := op ⦋2⦌
+    let spine := F.wordStarChain β fs.1
+    let z := (F.wordCellIso β fs.1).inv.app d spine
+    let σ := spine ⋙ F.wordFunctor β fs.1
+    σ ∈ (nerve (F.Stage β)).nonDegenerate 2 ∧
+      ∃ hz : z ∉ Set.range ((F.wordBoundaryMap β fs.1).app d),
+        let e := F.successorComplementEquiv β 1 2 hId
+        let y := e ⟨⟨fs, z⟩, hz⟩
+        y.1.1 = σ ∧ e.symm y = ⟨⟨fs, z⟩, hz⟩ := by
+  dsimp only
+  let F := retractFiltration.{0}
+  let β := secondStage.{0}
+  let fs := twoLetterWord
+  let hId := retract_distinguished_id (F.adjoined β)
+  let d := op ⦋2⦌
+  let spine := F.wordStarChain β fs.1
+  let z := (F.wordCellIso β fs.1).inv.app d spine
+  have hz' : (F.wordCellIso β fs.1).hom.app d z = spine :=
+    congrArg (fun m => m.app d spine) (F.wordCellIso β fs.1).inv_hom_id
+  have hprevious : (F.wordCellMap β fs.1).app d z ∉ (F.stringStage β 1).obj d := by
+    rw [F.wordCellMap_mem_previous_iff β fs.2.2 fs.2.1 hId z, hz']
+    rintro ⟨j, hj⟩
+    exact hj j rfl
+  have hz : z ∉ Set.range ((F.wordBoundaryMap β fs.1).app d) := by
+    intro h
+    apply hprevious
+    change z ∈ ((F.stringStage β 1).preimage (F.wordCellMap β fs.1)).obj d
+    rw [F.wordBoundary_preimage β fs.2.2 fs.2.1 hId]
+    exact h
+  refine ⟨F.wordStarChain_nondegenerate β fs.1 fs.2.2, hz, ?_, ?_⟩
+  · change (F.wordCellIso β fs.1).hom.app d z ⋙ F.wordFunctor β fs.1 =
+      spine ⋙ F.wordFunctor β fs.1
+    exact congrArg (fun s ↦ s ⋙ F.wordFunctor β fs.1) hz'
+  · exact (F.successorComplementEquiv β 1 2 hId).symm_apply_apply _
 
 end WalkingRetract
 
