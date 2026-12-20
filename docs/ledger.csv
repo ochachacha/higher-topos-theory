@@ -742,7 +742,7 @@ ref,kind,subsection,pdf_page,printed_page,status,lean_declarations,notes
 5.3.4.10,Lemma,5.3.4,416,398,planned,HigherToposTheory.simplicialUndercategoryPiIso | HigherToposTheory.isColimitDiagram_pi_iff | HigherToposTheory.quasicategory_pi_of_factors | HigherToposTheory.exists_isInfinityColimit_pi_of_isKappaFiltered,Part (1) is proved by comparing the actual undercategory in a simplicial product with the product of the projected undercategories. A specified cocone is colimiting exactly when its projections are and κ-filtered colimit existence follows. The proof applies to any family in the simplicial universe. Part (2) on compact objects remains open.
 5.3.4.11,Lemma,5.3.4,416,398,planned,,
 5.3.4.12,Lemma,5.3.4,416,398,planned,,
-5.3.4.13,Proposition,5.3.4,417,399,planned,,
+5.3.4.13,Proposition,5.3.4,417,399,proved,HigherToposTheory.isSmallKappaCompact_diagramPoint_of_vertexwise,"The original point of a κ-small diagram in the functor quasicategory is compact when each original vertex value is compact. The filtered indexing bound and cardinal universe are independent of the ambient simplicial universe."
 5.3.4.14,Corollary,5.3.4,419,401,planned,,
 5.3.4.15,Corollary,5.3.4,419,401,planned,,
 5.3.4.16,Remark,5.3.4,419,401,planned,,
