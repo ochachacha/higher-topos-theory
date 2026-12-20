@@ -270,7 +270,9 @@ example : ∃ (m : Mate identityUnit supplied) (B : PullbackAlong m.transformati
     (y : (SliceAdjunction.ArrowSlice (label 1 ≫ B.limits.apexEdge)) _⦋0⦌),
     m.hom = transformationCylinder ∧
       label 0 ≫ B.limits.apexEdge ≠ label 1 ≫ B.limits.apexEdge ∧
-      IsLimitDiagram (arrowCoherentSquare (intervalEdge y ≫ B.squares.squares)) := by
+      IsLimitDiagram (arrowCoherentSquare (intervalEdge y ≫ B.squares.squares)) ∧
+      IsCartesianEdge (pullback.snd (arrowEndpoint W 1) B.limits.apexEdge)
+        (intervalEdge y ≫ B.apexArrowCylinder) := by
   obtain ⟨m⟩ := exists_mate identityUnit supplied
   obtain ⟨B, hB⟩ := (chosenLimits m).exists_pullbackAlong pullbacks_walkIso
   let e := B.limits.apexEdge
@@ -280,7 +282,8 @@ example : ∃ (m : Mate identityUnit supplied) (B : PullbackAlong m.transformati
     rfl
   let z : P ⟶ SliceAdjunction.ArrowSlice (label 1 ≫ e) := pullback.lift a (𝟙 P) (by
     rw [Category.id_comp, ha])
-  refine ⟨m, B, SSet.yonedaEquiv z, mate_eq m, ?_, B.squares.isLimit _⟩
+  refine ⟨m, B, SSet.yonedaEquiv z, mate_eq m, ?_, B.squares.isLimit _,
+    B.apexArrowCylinder_cartesian pullbacks_walkIso _⟩
   rw [hB]
   exact chosenLimits_apex_nonconstant m
 
