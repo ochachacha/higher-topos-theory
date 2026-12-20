@@ -47,7 +47,8 @@ example : List Lean.Name := [
   ``diagramPoint_pre,
   ``diagramSkeletonLimit,
   ``categoricalFibrations_diagramSkeletonMap,
-  ``diagramShape_induction_of_skeleton]
+  ``diagramShape_induction_of_skeleton,
+  ``isKappaCompact_diagramPoint_of_vertexwise]
 
 -- SourceWeakSaturation
 example : List Lean.Name := [

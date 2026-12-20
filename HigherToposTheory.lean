@@ -679,7 +679,7 @@ public import HigherToposTheory.Chapter5.SmallLimitsOpposite
 public import HigherToposTheory.Chapter3.MarkedCartesianMaps
 public import HigherToposTheory.Chapter5.KappaClosed
 public import HigherToposTheory.Chapter5.CompactSets
-public import HigherToposTheory.Chapter5.CompactDiagramShapes
+public import HigherToposTheory.Chapter5.CompactDiagramObjects
 public import HigherToposTheory.Chapter5.FilteredFibrationalPullbacks
 public import HigherToposTheory.Chapter5.CardinalFilteredColimitLimits
 public import HigherToposTheory.Chapter5.KanEnrichedProducts
