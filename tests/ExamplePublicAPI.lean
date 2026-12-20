@@ -24,6 +24,13 @@ example : List Lean.Name := [
   ``IsFactorizationSystem.rightClassLocalization_of_orthogonalPrecomp,
   ``arrowOvercategoryIso_hom_projection]
 
+-- Full factorization systems
+example : List Lean.Name := [
+  ``factorizationLongEdge,
+  ``factorizationTriangleToSquare_comp_leftEdge,
+  ``IsFactorizationSystem.categoricalEquivalences_factorizationSquareLeftEdge,
+  ``isFactorizationSystem_iff_trivialKanFibrations_factorizationLongEdge]
+
 -- IdempotentCompleteSlices
 example : List Lean.Name := [``idempotentComplete_slices]
 
