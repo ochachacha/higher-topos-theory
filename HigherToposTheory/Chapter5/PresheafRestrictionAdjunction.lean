@@ -6,9 +6,11 @@ import Mathlib.CategoryTheory.Limits.Types.Pushouts
 public import HigherToposTheory.Chapter4.GeneralLeftKanExtensionAdjunction
 public import HigherToposTheory.Chapter5.AdjunctionUnitCriterion
 public import HigherToposTheory.Chapter5.AdjointColimitPreservation
+public import LeanFormalizations.Quasicategories.MappingSpaceCylinderOpposite
 import HigherToposTheory.Chapter5.SmallQuasicategoryReplacement
 import all HigherToposTheory.Chapter4.GeneralLeftKanExtensionAdjunction
 import all HigherToposTheory.Chapter5.LocallyCocartesianCriterion
+import all LeanFormalizations.Quasicategories.KanPullbackHomotopyEquivalence
 
 /-!
 # The pointwise left adjoint to presheaf restriction
@@ -349,14 +351,25 @@ def pushforwardOppositeUnit (f : A ⟶ B) :
   exact ((isQuasicategoryLeftAdjoint_iff_exists_unitTransformation _ _).1
     (pushforward_isLeftAdjoint f).op).choose
 
-theorem exists_pushforwardCounit (f : A ⟶ B) :
-    Nonempty (SSet.Homotopy (restrict f ≫ pushforward f) (𝟙 (presheaves B))) := by
+/-- The selected opposite transformation satisfies the unit criterion for the opposite adjunction. -/
+theorem pushforwardOppositeUnit_isUnit (f : A ⟶ B) :
+    let : (presheaves B).op.Quasicategory := LeanFormalizations.Quasicategories.quasicategory_op
+    (pushforwardOppositeUnit f).IsUnit := by
+  let : (presheaves A).op.Quasicategory := LeanFormalizations.Quasicategories.quasicategory_op
+  let : (presheaves B).op.Quasicategory := LeanFormalizations.Quasicategories.quasicategory_op
+  exact ((isQuasicategoryLeftAdjoint_iff_exists_unitTransformation _ _).1
+    (pushforward_isLeftAdjoint f).op).choose_spec
+
+/-- The counit obtained by reversing the cylinder of the selected opposite unit
+and transporting it along the double-opposite isomorphism. -/
+@[no_expose]
+def pushforwardCounit (f : A ⟶ B) :
+    SSet.Homotopy (restrict f ≫ pushforward f) (𝟙 (presheaves B)) := by
   let X := presheaves B
   let e := SSet.opFunctorCompOpFunctorIso.{u + 1}
-  let η := pushforwardOppositeUnit f
-  let H := homotopyUnderOpposite η
+  let H := homotopyUnderOpposite (pushforwardOppositeUnit f)
   let T := (e.inv.app X ▷ (Δ[1] : SSet.{u + 1})) ≫ H.h ≫ e.hom.app X
-  refine ⟨LeanFormalizations.Quasicategories.simplicialHomotopyOfCylinder T ?_ ?_⟩
+  refine LeanFormalizations.Quasicategories.simplicialHomotopyOfCylinder T ?_ ?_
   · change SSet.ι₀ ≫ T = _
     dsimp only [T]
     rw [SSet.ι₀_comp_assoc, SSet.Homotopy.h₀_assoc H]
@@ -372,10 +385,21 @@ theorem exists_pushforwardCounit (f : A ⟶ B) :
       CategoryTheory.Functor.map_id SSet.opFunctor X.op, Category.id_comp, Iso.inv_hom_id_app]
     rfl
 
-/-- The natural counit on the original presheaf quasicategory. -/
-def pushforwardCounit (f : A ⟶ B) :
-    SSet.Homotopy (restrict f ≫ pushforward f) (𝟙 (presheaves B)) :=
-  Classical.choice (exists_pushforwardCounit f)
+/-- The counit cylinder uses the actual opposite unit cylinder, with the interval reversed. -/
+theorem pushforwardCounit_h (f : A ⟶ B) :
+    let X := presheaves B
+    let I : SSet.{u + 1} := Δ[1]
+    let e := SSet.opFunctorCompOpFunctorIso.{u + 1}
+    (pushforwardCounit f).h =
+      (e.inv.app X ▷ I) ≫
+        ((β_ X.op.op I).hom ≫ (LeanFormalizations.Quasicategories.cylinderReverse X.op).hom ≫
+          SSet.opFunctor.map ((β_ X.op I).inv ≫ (pushforwardOppositeUnit f).h)) ≫
+        e.hom.app X :=
+  (rfl)
+
+theorem exists_pushforwardCounit (f : A ⟶ B) :
+    Nonempty (SSet.Homotopy (restrict f ≫ pushforward f) (𝟙 (presheaves B))) :=
+  ⟨pushforwardCounit f⟩
 
 end
 
