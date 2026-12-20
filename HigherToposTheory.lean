@@ -804,3 +804,4 @@ public import HigherToposTheory.Chapter5.PrintedYonedaFullFaithfulness
 public import HigherToposTheory.Chapter5.YonedaValueUniverse
 public import HigherToposTheory.Chapter5.PrintedPresheafSmallSlices
 public import HigherToposTheory.Chapter5.IndObjects
+public import HigherToposTheory.Chapter5.CompactYonedaInInd
