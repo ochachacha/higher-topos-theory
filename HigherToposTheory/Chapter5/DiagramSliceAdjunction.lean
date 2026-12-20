@@ -2,7 +2,9 @@ module
 
 public import HigherToposTheory.Chapter5.SliceAdjunction
 import all HigherToposTheory.Chapter5.SliceAdjunction
+import all HigherToposTheory.Chapter5.CartesianIntervalCorrespondence
 public import HigherToposTheory.Chapter5.AdjunctionIntervalMappingProjection
+import all HigherToposTheory.Chapter5.AdjunctionIntervalMappingProjection
 public import HigherToposTheory.Chapter5.CocartesianParametrizedOvercategories
 import all HigherToposTheory.Chapter5.CocartesianParametrizedOvercategories
 import all HigherToposTheory.Chapter5.AssociatedRelativeOvercategory
@@ -1458,6 +1460,310 @@ theorem MixedDiagram.isAssociatedLeft_postcomposition [C.Quasicategory] [D.Quasi
     exact hc x
 
 end MixedFaces
+
+section UpperTransport
+
+open CartesianIntervalCorrespondence (associatedRightCylinder colored coloredMap coloredMap_ι_assoc constantProbe
+  constantProbeMap correspondence cylinderOver cylinderOver_base cylinderOver_label final prism
+  probeEquiv probeEquiv_base_eq_comp_sourceCoordinate probeEquiv_ext probeEquiv_precomp_base
+  probeEquiv_precomp_label probeEquiv_targetOver sourceCoordinate targetOver)
+open SliceAdjunction (labeledCylinder labeledCylinder_base labeledCylinder_label
+  labeledCylinder_restrict probe_label upperFace)
+
+private theorem yoneda_id_final (i : Fin 2) :
+    SSet.yonedaEquiv (𝟙 (Δ[1] : SSet.{u})) i = 1 → i = Fin.last 1 := by
+  intro hi
+  rw [show (𝟙 (Δ[1] : SSet.{u})) = SSet.stdSimplex.map (𝟙 ⦋1⦌) from
+    (CategoryTheory.Functor.map_id SSet.stdSimplex.{u} ⦋1⦌).symm, SSet.yonedaEquiv_map] at hi
+  exact hi
+
+private def finalFaceOver (K : SSet.{u}) : constantProbe K 1 ⟶ Over.mk (snd K Δ[1] ≫ 𝟙 _) :=
+  Over.homMk (intervalFace K 1) (by
+    change intervalFace K 1 ≫ snd K Δ[1] ≫ 𝟙 _ = SSet.const _
+    rw [Category.comp_id, lift_snd])
+
+private theorem epi_coloredMap_finalFaceOver (K : SSet.{u}) : Epi (coloredMap (finalFaceOver K)) := by
+  refine ⟨fun a b h ↦ ?_⟩
+  apply SSet.hom_ext
+  rintro ⟨⟨n⟩⟩
+  let N : SimplexCategoryᵒᵖ := Opposite.op ⦋n⦌
+  apply ConcreteCategory.hom_ext
+  intro x
+  have hx := x.property
+  change x.val.2 ∈ (final : (Δ[1] : SSet.{u}).Subcomplex).obj N at hx
+  let y : (colored (constantProbe K 1) : SSet.{u}).obj N :=
+    ⟨x.val.1, by rw [CartesianIntervalCorrespondence.colored_one]; trivial⟩
+  have he : (coloredMap (finalFaceOver K)).app N y = x := by
+    apply Subtype.ext
+    change (x.val.1, (SSet.const (stdSimplex.obj₀Equiv.symm (1 : Fin 2)) : K ⟶ Δ[1]).app N x.val.1) = x.val
+    refine Prod.ext (x := (x.val.1, _)) (y := x.val) rfl ?_
+    apply stdSimplex.ext
+    intro k
+    exact (Finset.mem_singleton.1 ((stdSimplex.mem_face_iff _ _).1 hx k)).symm
+  have hh := congrArg (fun t ↦ t.app N y) h
+  change a.app N ((coloredMap (finalFaceOver K)).app N y) =
+    b.app N ((coloredMap (finalFaceOver K)).app N y) at hh
+  exact he ▸ hh
+
+private theorem eq_labeledCylinder {K C D : SSet.{u}} (g : D ⟶ C)
+    (U : K ⊗ Δ[1] ⟶ (correspondence g).total) (hU : U ≫ (correspondence g).projection = snd K Δ[1])
+    (p : K ⟶ D) (hp : intervalFace K 1 ≫ U = p ≫ (correspondence g).targetInclusion) :
+    U = (labeledCylinder g (𝟙 Δ[1]) yoneda_id_final.{u} (U ≫ sourceCoordinate g) p
+      (by
+        change intervalFace K 1 ≫ (U ≫ sourceCoordinate g) = p ≫ g
+        rw [← Category.assoc, hp, Category.assoc,
+          CartesianIntervalCorrespondence.targetInclusion_sourceCoordinate])).left := by
+  let W : Over.mk (snd K Δ[1] ≫ 𝟙 _) ⟶ CartesianIntervalCorrespondence.totalOver g :=
+    Over.homMk U (hU.trans (Category.comp_id _).symm)
+  let Y := labeledCylinder g (𝟙 Δ[1]) yoneda_id_final.{u} (U ≫ sourceCoordinate g) p
+    (by
+      change intervalFace K 1 ≫ (U ≫ sourceCoordinate g) = p ≫ g
+      rw [← Category.assoc, hp, Category.assoc,
+        CartesianIntervalCorrespondence.targetInclusion_sourceCoordinate])
+  have he : finalFaceOver K ≫ W = constantProbeMap p 1 ≫ targetOver g :=
+    Over.OverMorphism.ext hp
+  have e : W = Y := by
+    apply probeEquiv_ext g
+    · rw [probeEquiv_base_eq_comp_sourceCoordinate, probeEquiv_base_eq_comp_sourceCoordinate]
+      exact (labeledCylinder_base ..).symm
+    · have : Epi (coloredMap (finalFaceOver K)) := epi_coloredMap_finalFaceOver K
+      apply (cancel_epi (coloredMap (finalFaceOver K))).1
+      rw [← probeEquiv_precomp_label, he, probeEquiv_precomp_label, probeEquiv_targetOver]
+      rw [probe_label, (labeledCylinder_label ..), coloredMap_ι_assoc]
+      change coloredMap (constantProbeMap p 1) ≫ (colored (constantProbe D 1)).ι ≫ 𝟙 D =
+        _ ≫ intervalFace K 1 ≫ fst K Δ[1] ≫ p
+      rw [coloredMap_ι_assoc (constantProbeMap p 1)]
+      change (colored (constantProbe K 1)).ι ≫ p ≫ 𝟙 D =
+        (colored (constantProbe K 1)).ι ≫ intervalFace K 1 ≫ fst K Δ[1] ≫ p
+      rw [lift_fst_assoc, Category.comp_id]
+      exact congrArg ((colored (constantProbe K 1)).ι ≫ ·) (Category.id_comp p).symm
+  exact congrArg Over.Hom.left e
+
+variable {K C D : SSet.{u}} {f : C ⟶ D} {g : D ⟶ C}
+  {η : AdjunctionUnitTransformation f g} {p₀ : K ⟶ C} {p₁ : K ⟶ D}
+  {h : SSet.Homotopy (p₀ ≫ f) p₁}
+
+/-- The upper triangle has the original mixed homotopy as its long edge, and
+the chosen mate and the strict Cartesian right cylinder as its short edges. -/
+structure MixedDiagram.UpperTriangle (d : MixedDiagram η h) where
+  triangle : K ⊗ (Δ[2] : SSet.{u}) ⟶ (correspondence g).total
+  over : triangle ≫ (correspondence g).projection = snd K Δ[2] ≫ stdSimplex.σ (0 : Fin 2)
+  first : (K ◁ stdSimplex.δ (2 : Fin 3)) ≫ triangle = d.mate.hom ≫ (correspondence g).sourceInclusion
+  last : (K ◁ stdSimplex.δ (0 : Fin 3)) ≫ triangle = (p₁ ▷ Δ[1]) ≫ (associatedRightCylinder g).hom
+  long : (K ◁ stdSimplex.δ (1 : Fin 3)) ≫ triangle = d.hom
+
+private theorem upperFace_two_whisker_σ (K : SSet.{u}) :
+    upperFace K 2 ≫ (K ◁ stdSimplex.σ (1 : Fin 2)) = upperFace K 1 := by
+  apply CartesianMonoidalCategory.hom_ext
+  · simp [upperFace]
+  · simp only [upperFace, Category.assoc, whiskerLeft_snd, lift_snd_assoc, lift_snd, SSet.const_comp]
+    rfl
+
+private theorem yoneda_σ_zero_final (i : Fin 3) :
+    SSet.yonedaEquiv (stdSimplex.σ (0 : Fin 2) : (Δ[2] : SSet.{u}) ⟶ Δ[1]) i = 1 →
+      i = Fin.last 2 := by
+  intro hi
+  change SSet.yonedaEquiv (SSet.stdSimplex.{u}.map (SimplexCategory.σ (0 : Fin 2))) i = _ at hi
+  rw [SSet.yonedaEquiv_map] at hi
+  fin_cases i
+  · exact False.elim ((by decide : (0 : Fin 2) ≠ 1) hi)
+  · exact False.elim ((by decide : (0 : Fin 2) ≠ 1) hi)
+  · rfl
+
+/-- The actual mate and mixed homotopy form the upper triangle of the same diagram. -/
+def MixedDiagram.upperTriangle (d : MixedDiagram η h) : d.UpperTriangle := by
+  let σ : (Δ[2] : SSet.{u}) ⟶ Δ[1] := stdSimplex.σ 0
+  let τ : (Δ[2] : SSet.{u}) ⟶ Δ[1] := stdSimplex.σ 1
+  let B := (K ◁ τ) ≫ d.mate.hom
+  have hB : upperFace K 2 ≫ B = p₁ ≫ g := by
+    rw [← Category.assoc, upperFace_two_whisker_σ]
+    exact d.mate.target
+  let U : Over.mk (snd K Δ[2] ≫ σ) ⟶ CartesianIntervalCorrespondence.totalOver g :=
+    labeledCylinder g σ yoneda_σ_zero_final.{u} B p₁ hB
+  have hU : U.left ≫ CartesianIntervalCorrespondence.sourceCoordinate g = B :=
+    labeledCylinder_base g σ yoneda_σ_zero_final.{u} B p₁ hB
+  refine ⟨U.left, Over.w U, ?_, ?_, ?_⟩
+  · let a : constantProbe (K ⊗ Δ[1]) 0 ⟶ Over.mk (snd K Δ[2] ≫ σ) :=
+      Over.homMk (K ◁ stdSimplex.δ (2 : Fin 3)) (by
+        change (K ◁ stdSimplex.δ (2 : Fin 3)) ≫ snd K Δ[2] ≫ σ = SSet.const _
+        rw [whiskerLeft_snd_assoc, show stdSimplex.δ (2 : Fin 3) ≫ σ = _
+            from stdSimplex_δ_two_comp_σ_zero, stdSimplex.δ_one_eq_const, SSet.comp_const]
+        rfl)
+    have he := SliceAdjunction.eq_of_zeroColor g (x := a ≫ U)
+      (y := constantProbeMap d.mate.hom 0 ≫ CartesianIntervalCorrespondence.sourceOver g) (by
+        change ((_ ≫ U.left) ≫ CartesianIntervalCorrespondence.sourceCoordinate g) =
+          (_ ≫ (correspondence g).sourceInclusion) ≫ CartesianIntervalCorrespondence.sourceCoordinate g
+        rw [Category.assoc, Category.assoc, CartesianIntervalCorrespondence.sourceInclusion_sourceCoordinate,
+          Category.comp_id, hU]
+        change (K ◁ stdSimplex.δ (2 : Fin 3)) ≫ (K ◁ τ) ≫ d.mate.hom = d.mate.hom
+        rw [← whiskerLeft_comp_assoc, show stdSimplex.δ (2 : Fin 3) ≫ τ = 𝟙 Δ[1]
+          from CosimplicialObject.δ_comp_σ_succ' SSet.stdSimplex rfl, whiskerLeft_id, Category.id_comp])
+    exact congrArg Over.Hom.left he
+  · let a : Over.mk (snd K Δ[1] ≫ 𝟙 _) ⟶ Over.mk (snd K Δ[2] ≫ σ) :=
+      Over.homMk (K ◁ stdSimplex.δ (0 : Fin 3)) (by
+        change (K ◁ stdSimplex.δ (0 : Fin 3)) ≫ snd K Δ[2] ≫ σ = snd K Δ[1] ≫ 𝟙 _
+        rw [whiskerLeft_snd_assoc, show stdSimplex.δ (0 : Fin 3) ≫ σ = _
+          from stdSimplex_δ_zero_comp_σ_zero])
+    let b : Over.mk (snd K Δ[1] ≫ 𝟙 _) ⟶ prism D := Over.homMk (p₁ ▷ Δ[1]) (by simp)
+    have he : a ≫ U = b ≫ cylinderOver g := by
+      apply probeEquiv_ext g
+      · rw [probeEquiv_precomp_base, probeEquiv_precomp_base, probeEquiv_base_eq_comp_sourceCoordinate,
+          hU, cylinderOver_base]
+        change (K ◁ stdSimplex.δ (0 : Fin 3)) ≫ (K ◁ τ) ≫ d.mate.hom = (p₁ ▷ Δ[1]) ≫ fst D Δ[1] ≫ g
+        rw [← whiskerLeft_comp_assoc, show stdSimplex.δ (0 : Fin 3) ≫ τ = SSet.const
+            (stdSimplex.obj₀Equiv.symm (1 : Fin 2)) from by
+          rw [show stdSimplex.δ (0 : Fin 3) ≫ τ = stdSimplex.σ (0 : Fin 1) ≫
+              stdSimplex.δ (0 : Fin 2) from CosimplicialObject.δ_comp_σ_of_le SSet.stdSimplex
+                (i := 0) (j := 1) (by decide), stdSimplex.δ_zero_eq_const, SSet.comp_const],
+          whiskerRight_fst_assoc]
+        have hf : K ◁ SSet.const (stdSimplex.obj₀Equiv.symm (1 : Fin 2)) =
+            fst K Δ[1] ≫ intervalFace K 1 := by
+          apply CartesianMonoidalCategory.hom_ext <;> simp [intervalFace]
+        rw [hf, Category.assoc, d.mate.target]
+      · rw [probeEquiv_precomp_label, probeEquiv_precomp_label, probe_label,
+          show coloredMap U ≫ _ = _ from labeledCylinder_label .., cylinderOver_label,
+          coloredMap_ι_assoc, coloredMap_ι_assoc]
+        change _ ≫ (K ◁ stdSimplex.δ (0 : Fin 3)) ≫ fst K Δ[2] ≫ p₁ = _ ≫ (p₁ ▷ Δ[1]) ≫ fst D Δ[1]
+        simp only [whiskerLeft_fst_assoc, whiskerRight_fst]
+    exact congrArg Over.Hom.left he
+  · change (K ◁ stdSimplex.δ (1 : Fin 3)) ≫ U.left = d.hom
+    have hl : (K ◁ stdSimplex.δ (1 : Fin 3)) ≫ B = d.mate.hom := by
+      change (K ◁ stdSimplex.δ (1 : Fin 3)) ≫ (K ◁ τ) ≫ d.mate.hom = d.mate.hom
+      rw [← whiskerLeft_comp_assoc, show stdSimplex.δ (1 : Fin 3) ≫ τ = 𝟙 Δ[1]
+        from CosimplicialObject.δ_comp_σ_self' SSet.stdSimplex rfl, whiskerLeft_id, Category.id_comp]
+    have hEnd : upperFace K 1 ≫ ((K ◁ stdSimplex.δ (1 : Fin 3)) ≫ B) = p₁ ≫ g :=
+      (congrArg (upperFace K 1 ≫ ·) hl).trans d.mate.target
+    have he : (K ◁ stdSimplex.δ (1 : Fin 3)) ≫ U.left =
+        (labeledCylinder g (𝟙 (Δ[1] : SSet.{u})) yoneda_id_final.{u}
+          ((K ◁ stdSimplex.δ (1 : Fin 3)) ≫ B) p₁ hEnd).left :=
+      labeledCylinder_restrict g (stdSimplex.δ (1 : Fin 3)) σ (𝟙 (Δ[1] : SSet.{u}))
+        stdSimplex_δ_one_comp_σ_zero yoneda_σ_zero_final.{u} yoneda_id_final.{u} B p₁ hB hEnd
+    rw [he, eq_labeledCylinder g d.hom d.over p₁ d.target]
+    apply congrArg Over.Hom.left
+    apply (probeEquiv g _).injective
+    simp only [labeledCylinder, Equiv.apply_symm_apply]
+    apply CartesianIntervalCorrespondence.Probe.ext
+    · exact hl.trans d.sourceCoordinate.symm
+    · rfl
+
+
+section RightTransport
+
+open AssociatedRelativeOvercategory (endpointDiagram endpointDiagram_fst endpointIso
+  relativeCone relativeCone_over relativeConeAt relativeConeAt_eq relativeConeAt_fst
+  relativeCone_projection)
+open IntervalCorrespondence (intervalEdge)
+
+variable (g : D ⟶ C) (p₁ : K ⟶ D)
+
+/-- The Cartesian parameter with target the given original diagram. -/
+abbrev rightParameter : K ⊗ (Δ[1] : SSet.{u}) ⟶ (correspondence g).total :=
+  (p₁ ▷ Δ[1]) ≫ (associatedRightCylinder g).hom
+
+private theorem rightParameter_over : rightParameter g p₁ ≫ (correspondence g).projection = snd K Δ[1] := by
+  rw [rightParameter, Category.assoc, (associatedRightCylinder g).over, whiskerRight_snd]
+
+private theorem rightParameter_source :
+    (p₁ ≫ g) ≫ (correspondence g).source = endpointDiagram (rightParameter g p₁) (rightParameter_over g p₁) 0 := by
+  apply pullback.hom_ext
+  · rw [Category.assoc, endpointDiagram_fst, rightParameter,
+      face_whiskerRight_assoc, (associatedRightCylinder g).atSource, Category.assoc]
+  · exact stdSimplex.isTerminalObj₀.hom_ext _ _
+
+private theorem rightParameter_target :
+    p₁ ≫ (correspondence g).target = endpointDiagram (rightParameter g p₁) (rightParameter_over g p₁) 1 := by
+  apply pullback.hom_ext
+  · rw [Category.assoc, endpointDiagram_fst, rightParameter,
+      face_whiskerRight_assoc, (associatedRightCylinder g).atTarget]
+  · exact stdSimplex.isTerminalObj₀.hom_ext _ _
+
+private theorem rightParameter_cartesian [C.Quasicategory] (k : K _⦋0⦌) :
+    IsCartesianEdge (correspondence g).projection (intervalEdge k ≫ rightParameter g p₁) := by
+  rw [rightParameter, ← Category.assoc, intervalEdge, lift_whiskerRight, SSet.const_comp]
+  exact CartesianIntervalCorrespondence.associatedRightCylinder_edge_isCartesian g _
+
+/-- The source thin slice included into the right parameter's relative slice. -/
+def rightParameterSource : simplicialOvercategory (p₁ ≫ g) ⟶
+    ParametrizedFatOvercategory.obj ((correspondence g).projection) (rightParameter g p₁) :=
+  thinSliceToFat _ (rightParameter_source g p₁) ≫
+    (endpointIso (rightParameter g p₁) (rightParameter_over g p₁) 0).inv ≫ pullback.fst _ _
+
+/-- The target thin slice included into the right parameter's relative slice. -/
+def rightParameterTarget : simplicialOvercategory p₁ ⟶
+    ParametrizedFatOvercategory.obj ((correspondence g).projection) (rightParameter g p₁) :=
+  thinSliceToFat _ (rightParameter_target g p₁) ≫
+    (endpointIso (rightParameter g p₁) (rightParameter_over g p₁) 1).inv ≫ pullback.fst _ _
+
+private abbrev rightCone := (fatOvercategoryHomEquiv p₁ (simplicialOvercategory p₁)
+  (fatOvercategoryComparison p₁)).val
+
+private theorem rightCone_extension : rightCone p₁ =
+    fatJoinComparison (simplicialOvercategory p₁) K ≫
+      (simplicialOvercategoryHomEquiv p₁ _ (𝟙 _)).val := by
+  simpa only [Category.id_comp] using fatOvercategoryHomEquiv_comparison p₁ (𝟙 _)
+
+private theorem rightCone_over : (rightCone p₁ ▷ Δ[1] ≫ (associatedRightCylinder g).hom) ≫
+    (correspondence g).projection = snd _ Δ[1] := by
+  rw [Category.assoc, (associatedRightCylinder g).over, whiskerRight_snd]
+
+private theorem rightCone_fixed : fatJoinInr (simplicialOvercategory p₁) K ▷ Δ[1] ≫
+    (rightCone p₁ ▷ Δ[1] ≫ (associatedRightCylinder g).hom) = rightParameter g p₁ := by
+  rw [← comp_whiskerRight_assoc]
+  exact congrArg (fun v ↦ (v ▷ (Δ[1] : SSet.{u})) ≫ (associatedRightCylinder g).hom)
+    (fatOvercategoryHomEquiv p₁ _ (fatOvercategoryComparison p₁)).property
+
+/-- Carry a cone along the strict Cartesian right cylinder. -/
+def rightParameterCylinder : simplicialOvercategory p₁ ⊗ Δ[1] ⟶
+    ParametrizedFatOvercategory.obj ((correspondence g).projection) (rightParameter g p₁) :=
+  relativeCone (rightParameter g p₁) (rightParameter_over g p₁) _
+    (rightCone_over g p₁) (rightCone_fixed g p₁)
+
+/-- The right cylinder follows the original interval coordinate. -/
+theorem rightParameterCylinder_over :
+    rightParameterCylinder g p₁ ≫ AssociatedRelativeOvercategory.projection (correspondence g).projection
+      (rightParameter g p₁) = snd _ Δ[1] := relativeCone_over ..
+
+/-- The initial face exhibits the original map `G_*`. -/
+theorem rightParameterCylinder_source : intervalFace _ 0 ≫ rightParameterCylinder g p₁ =
+    simplicialOvercategoryPostcomp p₁ g ≫ rightParameterSource g p₁ := by
+  unfold rightParameterCylinder rightParameterSource
+  rw [← relativeConeAt_fst, ← Category.assoc (simplicialOvercategoryPostcomp p₁ g)]
+  have h := relativeConeAt_eq (rightParameter g p₁) (rightParameter_over g p₁) _
+    (rightCone_over g p₁) (rightCone_fixed g p₁) 0
+    (simplicialOvercategoryPostcomp p₁ g ≫ thinSliceToFat _ (rightParameter_source g p₁)) (by
+      rw [face_whiskerRight_assoc, (associatedRightCylinder g).atSource, thinSliceToFat_extension,
+        ← Category.id_comp (simplicialOvercategoryPostcomp p₁ g), simplicialOvercategoryHomEquiv_postcomp,
+        rightCone_extension]
+      simp only [Category.assoc])
+  rw [← h, Category.assoc, Iso.hom_inv_id_assoc]
+
+/-- The final face comes from the original target inclusion. -/
+theorem rightParameterCylinder_target : intervalFace _ 1 ≫ rightParameterCylinder g p₁ = rightParameterTarget g p₁ := by
+  unfold rightParameterCylinder rightParameterTarget
+  rw [← relativeConeAt_fst]
+  have h := relativeConeAt_eq (rightParameter g p₁) (rightParameter_over g p₁) _
+    (rightCone_over g p₁) (rightCone_fixed g p₁) 1 (thinSliceToFat _ (rightParameter_target g p₁)) (by
+      rw [face_whiskerRight_assoc, (associatedRightCylinder g).atTarget,
+        ← Category.id_comp (thinSliceToFat _ (rightParameter_target g p₁)), thinSliceToFat_extension,
+        rightCone_extension]
+      simp only [Category.assoc])
+  rw [← h, Category.assoc, Iso.hom_inv_id_assoc]
+
+/-- Each component of the cylinder on the original right parameter is Cartesian. -/
+theorem rightParameterCylinder_cartesian [C.Quasicategory] [D.Quasicategory]
+    (y : (simplicialOvercategory p₁) _⦋0⦌) :
+    IsCartesianEdge (AssociatedRelativeOvercategory.projection (correspondence g).projection
+      (rightParameter g p₁)) (intervalEdge y ≫ rightParameterCylinder g p₁) := by
+  apply ((AssociatedRelativeOvercategory.isCartesianFibration_projection
+    (CartesianIntervalCorrespondence.isCartesianFibration_correspondence g) (rightParameter g p₁)
+    (rightParameter_over g p₁) (rightParameter_cartesian g p₁)).2 _).2
+  rw [Category.assoc, rightParameterCylinder, relativeCone_projection, ← comp_whiskerRight_assoc,
+    ← Category.assoc, intervalEdge, lift_whiskerRight, SSet.const_comp]
+  exact CartesianIntervalCorrespondence.associatedRightCylinder_edge_isCartesian g _
+
+end RightTransport
+
+end UpperTransport
 
 end
 end HigherToposTheory.DiagramSliceAdjunction

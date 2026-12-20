@@ -323,5 +323,16 @@ example :
   exact ⟨d, t, second_edge_nonconstant, d.isPullback_faceSliceMap 0, d.faceParameter_last,
     d.isAssociatedLeft_postcomposition t⟩
 
+/-- The upper triangle on the same nonconstant transformation keeps the
+actual mixed long edge and the prescribed mate on its source edge. -/
+example : ∃ d : MixedDiagram identityUnit supplied,
+    d.mate.hom = transformationCylinder ∧
+    (I ◁ stdSimplex.δ (2 : Fin 3)) ≫ d.upperTriangle.triangle =
+      transformationCylinder ≫ (CartesianIntervalCorrespondence.correspondence (𝟙 W)).sourceInclusion ∧
+    (I ◁ stdSimplex.δ (1 : Fin 3)) ≫ d.upperTriangle.triangle = d.hom := by
+  obtain ⟨d⟩ := exists_mixedDiagram identityUnit identityUnit_isUnit supplied
+  refine ⟨d, mate_eq d.mate, ?_, d.upperTriangle.long⟩
+  rw [d.upperTriangle.first, mate_eq]
+
 end
 end DiagramSliceAdjunctionExamples
