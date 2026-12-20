@@ -131,4 +131,19 @@ example :
   obtain ⟨c, hc, _⟩ := exists_natSpine_repeated_triangle_cone e walkingTriangle he walkingTriangle_edge
   exact ⟨c, fun n ↦ by rw [hc, natSpineSucc_diagram], loop_ne_id⟩
 
+set_option backward.isDefEq.respectTransparency false in
+/-- The two composition triangles of the walking retract give an `Idem`
+extension on its nonidentity endomorphism. -/
+example : ∃ F : (Idem : SSet.{0}) ⟶ IdemPlus,
+    SSet.yonedaEquiv.symm (idemChainE 1) ≫ F = SSet.yonedaEquiv.symm loop.edge ∧
+    loop ≠ Edge.id walkingVertex := by
+  obtain ⟨A⟩ := (nerve.nonempty_compStruct_iff i.{0} r.{0} (𝟙 Y)).2 i_comp_r
+  obtain ⟨B⟩ := (nerve.nonempty_compStruct_iff r.{0} i.{0} e.{0}).2 r_comp_i
+  have A' : Edge.CompStruct (nerve.edgeMk i.{0}) (nerve.edgeMk r.{0})
+      (Edge.id (X := IdemPlus.{0}) (nerveEquiv.symm Y)) := by
+    rw [← nerve.edgeMk_id]
+    exact A
+  obtain ⟨F, hF⟩ := exists_idem_extension_of_retraction_triangles A' B
+  exact ⟨F, hF, loop_ne_id⟩
+
 end HigherToposTheory.Examples

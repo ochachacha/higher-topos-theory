@@ -168,6 +168,16 @@ def natSpineDiagram {C : SSet.{u}} (e : ℕ → ((Δ[1] : SSet.{u}) ⟶ C))
 def natSpineSucc (n : ℕ) : (Δ[1] : SSet.{u}) ⟶ (natSpine.{u} : SSet.{u}) :=
   SSet.yonedaEquiv.symm ⟨natSuccEdge n, (mem_natSpine_iff _).2 (le_refl (n + 1))⟩
 
+/-- The target of the `n`th spine edge is the source of the next edge. -/
+theorem natSpineSucc_target_source (n : ℕ) :
+    stdSimplex.δ (0 : Fin 2) ≫ natSpineSucc.{u} n =
+      stdSimplex.δ (1 : Fin 2) ≫ natSpineSucc (n + 1) := by
+  apply SSet.yonedaEquiv.injective
+  rw [stdSimplex.yonedaEquiv_δ_comp, stdSimplex.yonedaEquiv_δ_comp]
+  unfold natSpineSucc
+  rw [Equiv.apply_symm_apply, Equiv.apply_symm_apply]
+  exact Subtype.ext (ComposableArrows.ext₀ rfl)
+
 set_option backward.isDefEq.respectTransparency false in
 /-- The successive edges determine a map out of the literal countable spine. -/
 theorem natSpine_hom_ext {C : SSet.{u}} {f g : (natSpine.{u} : SSet.{u}) ⟶ C}

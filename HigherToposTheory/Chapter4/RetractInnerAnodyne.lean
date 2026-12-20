@@ -6,6 +6,7 @@ public import Mathlib.AlgebraicTopology.SimplicialSet.AnodyneExtensions.Inner.Ba
 
 import HigherToposTheory.Chapter1.EdgeHomotopyCategoryComparison
 import LeanFormalizations.Quasicategories.InnerAnodyneRestriction
+import LeanFormalizations.Quasicategories.CategoricalAnodyneRestriction
 import LeanFormalizations.Quasicategories.TwistedArrowCenteredBoundary
 
 /-!
@@ -1641,5 +1642,255 @@ theorem exists_strongRetractionDiagram_extending {C : SSet.{u}} [C.Quasicategory
   have hsq : CommSq f Ret.{u}.ι (terminal.from C) (terminal.from IdemPlus.{u}) :=
     ⟨terminal.hom_ext _ _⟩
   exact ⟨hsq.lift, hsq.fac_left⟩
+
+/-! ### Retraction with a prescribed composite edge -/
+
+-- Attach the opposite triangle along its two short edges. In the
+-- resulting subcomplex both composition triangles are retained.
+private def compositeSimplex : (Δ[2] : SSet.{u}) ⟶ IdemPlus.{u} :=
+  SSet.yonedaEquiv.symm (ComposableArrows.mk₂ r i)
+
+private abbrev RetWithComposite : IdemPlus.{u}.Subcomplex :=
+  Ret.{u} ⊔ Subcomplex.range compositeSimplex
+
+set_option backward.isDefEq.respectTransparency false in
+private theorem compositeSimplex_short_face (j : Fin 3) (hj : j ≠ 1) :
+    stdSimplex.δ.{u} j ≫ compositeSimplex =
+      stdSimplex.δ j.rev ≫ retractSimplex := by
+  unfold compositeSimplex retractSimplex
+  rw [stdSimplex.δ_comp_yonedaEquiv_symm, stdSimplex.δ_comp_yonedaEquiv_symm]
+  fin_cases j
+  · apply congrArg (fun s : IdemPlus.{u} _⦋1⦌ ↦ SSet.yonedaEquiv.symm s)
+    exact (nerve.δ₀_mk₂_eq r i).trans (nerve.δ₂_mk₂_eq i r).symm
+  · exact False.elim (hj rfl)
+  · apply congrArg (fun s : IdemPlus.{u} _⦋1⦌ ↦ SSet.yonedaEquiv.symm s)
+    exact (nerve.δ₂_mk₂_eq r i).trans (nerve.δ₀_mk₂_eq i r).symm
+
+set_option backward.isDefEq.respectTransparency false in
+private theorem compositeHorn_range :
+    Subcomplex.range ((horn 2 1).ι ≫ compositeSimplex.{u}) ≤ Ret.{u} := by
+  intro q a ha
+  obtain ⟨s, rfl⟩ := ha
+  have hex : ∃ (j : Fin 3) (_ : j ≠ 1) (f : q.unop ⟶ ⦋1⦌),
+      s.val = (stdSimplex.δ j).app q (stdSimplex.objEquiv.symm f) := by
+    let v := s.val
+    have hs : v ∈ (horn 2 1).obj q := s.property
+    rw [horn_eq_iSup, Subfunctor.iSup_obj, Set.mem_iUnion] at hs
+    obtain ⟨⟨j,hj⟩, hs⟩ := hs
+    rw [stdSimplex.face_singleton_compl, Subcomplex.mem_ofSimplex_obj_iff] at hs
+    obtain ⟨f, hf⟩ := hs
+    exact ⟨j,hj,f,hf.symm⟩
+  obtain ⟨j, hj, f, h⟩ := hex
+  change compositeSimplex.app q s.val ∈ _
+  rw [h]
+  exact ⟨(stdSimplex.δ j.rev).app q (stdSimplex.objEquiv.symm f),
+    (congrArg (fun a : (Δ[1] : SSet.{u}) ⟶ IdemPlus.{u} ↦
+      a.app q (stdSimplex.objEquiv.symm f)) (compositeSimplex_short_face j hj)).symm⟩
+
+private theorem mk₁_injective {a b : WalkingRetract} {f g : a ⟶ b}
+    (h : ComposableArrows.mk₁ f = ComposableArrows.mk₁ g) : f = g := by
+  have hh := CategoryTheory.Functor.congr_hom h (homOfLE (show (0 : Fin 2) ≤ 1 by decide))
+  change f = eqToHom (rfl : a = a) ≫ g ≫ eqToHom (rfl : b = b) at hh
+  simpa only [eqToHom_refl, Category.id_comp, Category.comp_id] using hh
+
+set_option backward.isDefEq.respectTransparency false in
+private theorem idemEdge_notMem_ret : ComposableArrows.mk₁ e.{u} ∉ Ret.{u}.obj (op ⦋1⦌) := by
+  rintro ⟨s, hs⟩
+  have h (k : Fin 2) : s k = 1 := by
+    have ht := congrArg (fun f : IdemPlus.{u} _⦋1⦌ ↦ f.obj k) hs
+    rw [retractSimplex_app_obj] at ht
+    by_contra hk
+    have ht' : retractObj (s k) = X := ht.trans (by fin_cases k <;> rfl)
+    exact X_ne_Y (ht'.symm.trans ((retractObj_eq_Y_iff _).2 hk))
+  have hx : s = (Δ[2] : SSet.{u}).σ 0 (stdSimplex.obj₀Equiv.symm 1) :=
+    stdSimplex.ext _ _ h
+  rw [hx] at hs
+  change retractSimplex.{u}.app (op ⦋1⦌)
+    ((Δ[2] : SSet.{u}).map (SimplexCategory.σ (0 : Fin 1)).op (stdSimplex.obj₀Equiv.symm 1)) =
+      ComposableArrows.mk₁ e at hs
+  rw [NatTrans.naturality_apply] at hs
+  have hX : retractSimplex.{u}.app (op ⦋0⦌) (stdSimplex.obj₀Equiv.symm 1) =
+      ComposableArrows.mk₀ X := ComposableArrows.ext₀ rfl
+  rw [hX] at hs
+  have hdeg : (nerve WalkingRetract).σ 0 (ComposableArrows.mk₀ X) = ComposableArrows.mk₁ (𝟙 X) :=
+    nerve.σ₀_mk₀_eq X
+  exact e_ne_id (mk₁_injective (hdeg.symm.trans hs).symm)
+
+private def edgeFromZero {n : ℕ} (k : Fin (n + 1)) : ⦋1⦌ ⟶ ⦋n⦌ :=
+  SimplexCategory.Hom.mk ⟨![0, k], fun i j hij ↦ by
+    fin_cases i <;> fin_cases j
+    · exact le_rfl
+    · exact Fin.zero_le k
+    · exact False.elim ((by decide : ¬ (1 : Fin 2) ≤ 0) hij)
+    · exact le_rfl⟩
+
+private theorem horn_compl_zero {n : ℕ} (s : (Δ[2] : SSet.{u}) _⦋n⦌)
+    (hs : s ∉ (horn 2 1).obj (op ⦋n⦌)) : s 0 = 0 := by
+  obtain ⟨j, hj⟩ : (0 : Fin 3) ∈ Set.range s := by
+    by_contra hc
+    exact hs ((mem_horn_iff_notMem_range s 1).2 ⟨0, by decide, hc⟩)
+  exact le_antisymm ((stdSimplex.monotone_apply s (Fin.zero_le j)).trans hj.le) (Fin.zero_le _)
+
+private abbrev compositeEdgeFromZero (k : Fin 3) : IdemPlus.{u} _⦋1⦌ :=
+  compositeSimplex.app (op ⦋1⦌) (stdSimplex.objEquiv.symm (edgeFromZero k))
+
+private theorem compositeEdgeFromZero_zero :
+    compositeEdgeFromZero.{u} 0 = ComposableArrows.mk₁ (𝟙 (X : WalkingRetract)) :=
+  ComposableArrows.ext₁ rfl rfl rfl
+
+private theorem compositeEdgeFromZero_two :
+    compositeEdgeFromZero.{u} 2 = ComposableArrows.mk₁ e.{u} :=
+  ComposableArrows.ext₁ rfl rfl rfl
+
+private theorem compositeEdgeFromZero_injective : Function.Injective compositeEdgeFromZero.{u} := by
+  intro a b h
+  have ht := congrArg (fun z : IdemPlus.{u} _⦋1⦌ ↦ z.obj 1) h
+  fin_cases a <;> fin_cases b
+  all_goals try rfl
+  · exact (X_ne_Y ht).elim
+  · have hh := compositeEdgeFromZero_zero.symm.trans (h.trans compositeEdgeFromZero_two)
+    exact (e_ne_id ((mk₁_injective hh).symm)).elim
+  · exact (X_ne_Y ht.symm).elim
+  · exact (X_ne_Y ht.symm).elim
+  · have hh := compositeEdgeFromZero_two.symm.trans (h.trans compositeEdgeFromZero_zero)
+    exact (e_ne_id (mk₁_injective hh)).elim
+  · exact (X_ne_Y ht).elim
+
+set_option backward.isDefEq.respectTransparency false in
+private theorem compositeSimplex_restrict {n : ℕ} (s : (Δ[2] : SSet.{u}) _⦋n⦌) (hs : s 0 = 0)
+    (k : Fin (n + 1)) :
+    IdemPlus.{u}.map (edgeFromZero k).op (compositeSimplex.app (op ⦋n⦌) s) =
+      compositeEdgeFromZero (s k) := by
+  rw [← NatTrans.naturality_apply]
+  apply congrArg (compositeSimplex.app (op ⦋1⦌))
+  apply stdSimplex.ext
+  intro j
+  fin_cases j
+  · exact hs
+  · rfl
+
+private theorem compositeSimplex_injective_off_horn {n : ℕ} (s t : (Δ[2] : SSet.{u}) _⦋n⦌)
+    (hs : s ∉ (horn 2 1).obj (op ⦋n⦌)) (ht : t ∉ (horn 2 1).obj (op ⦋n⦌))
+    (h : compositeSimplex.app (op ⦋n⦌) s = compositeSimplex.app (op ⦋n⦌) t) : s = t := by
+  apply stdSimplex.ext
+  intro k
+  apply compositeEdgeFromZero_injective
+  rw [← compositeSimplex_restrict s (horn_compl_zero s hs) k,
+    ← compositeSimplex_restrict t (horn_compl_zero t ht) k, h]
+
+private theorem compositeSimplex_preimage_Ret {n : ℕ} (s : (Δ[2] : SSet.{u}) _⦋n⦌) :
+    compositeSimplex.app (op ⦋n⦌) s ∈ Ret.{u}.obj (op ⦋n⦌) ↔ s ∈ (horn 2 1).obj (op ⦋n⦌) := by
+  constructor
+  · intro h
+    by_contra hs
+    obtain ⟨k, hk⟩ : (2 : Fin 3) ∈ Set.range s := by
+      by_contra hc
+      exact hs ((mem_horn_iff_notMem_range s 1).2 ⟨2, by decide, hc⟩)
+    have hh := Ret.{u}.map (edgeFromZero k).op h
+    change IdemPlus.{u}.map (edgeFromZero k).op (compositeSimplex.app (op ⦋n⦌) s) ∈ Ret.{u}.obj (op ⦋1⦌) at hh
+    rw [compositeSimplex_restrict s (horn_compl_zero s hs) k, hk, compositeEdgeFromZero_two] at hh
+    exact idemEdge_notMem_ret hh
+  · intro hs
+    exact compositeHorn_range _ ⟨⟨s, hs⟩, rfl⟩
+
+private def hornToRet : (Λ[2, 1] : SSet.{u}) ⟶ Ret.{u} :=
+  Subcomplex.lift _ compositeHorn_range
+
+private def compositeToUnion : (Δ[2] : SSet.{u}) ⟶ RetWithComposite.{u} :=
+  Subcomplex.lift compositeSimplex le_sup_right
+
+private abbrev retToUnion : (Ret.{u} : SSet.{u}) ⟶ RetWithComposite.{u} :=
+  Subcomplex.homOfLE le_sup_left
+
+set_option backward.isDefEq.respectTransparency false in
+private theorem ret_composite_pushout :
+    IsPushout hornToRet.{u} (horn 2 1).ι retToUnion compositeToUnion where
+  w := by
+    apply (cancel_mono RetWithComposite.{u}.ι).1
+    rw [Category.assoc, Subcomplex.homOfLE_ι]
+    unfold hornToRet compositeToUnion
+    rw [Subcomplex.lift_ι, Category.assoc, Subcomplex.lift_ι]
+  isColimit' := ⟨evaluationJointlyReflectsColimits _ (fun ⟨⟨n⟩⟩ ↦ by
+    refine (isColimitMapCoconePushoutCoconeEquiv _ _).2 (IsPushout.isColimit ?_)
+    have hp : IsPullback (hornToRet.{u}.app (op ⦋n⦌)) ((horn 2 1).ι.app (op ⦋n⦌))
+        (retToUnion.app (op ⦋n⦌)) (compositeToUnion.app (op ⦋n⦌)) := by
+      rw [Types.isPullback_iff]
+      refine ⟨rfl, ?_, ?_⟩
+      · intro a b hab
+        exact Subtype.ext (congrArg id hab.2)
+      · intro a s h
+        have hv : a.val = compositeSimplex.app (op ⦋n⦌) s := congrArg Subtype.val h
+        have hm : s ∈ (horn 2 1).obj (op ⦋n⦌) :=
+          (compositeSimplex_preimage_Ret s).1 (hv ▸ a.property)
+        exact ⟨⟨s, hm⟩, Subtype.ext hv.symm, rfl⟩
+    have hR : Set.range (retToUnion.{u}.app (op ⦋n⦌)) ⊔
+        Set.range (compositeToUnion.app (op ⦋n⦌)) = Set.univ := by
+      ext a
+      simp only [Set.mem_union, Set.mem_univ, iff_true]
+      rcases a.property with h | ⟨s, hs⟩
+      · exact Or.inl ⟨⟨a.val, h⟩, Subtype.ext rfl⟩
+      · exact Or.inr ⟨s, Subtype.ext hs⟩
+    have h (s : (Δ[2] : SSet.{u}) _⦋n⦌) :
+        s ∉ Set.range (((horn 2 1).ι : (Λ[2,1] : SSet.{u}) ⟶ Δ[2]).app (op ⦋n⦌)) →
+          s ∉ (horn 2 1).obj (op ⦋n⦌) := fun hm hs ↦ hm ⟨⟨s, hs⟩, rfl⟩
+    exact Types.isPushout_of_isPullback_of_mono' hp hR
+      (fun s t hs ht he ↦ compositeSimplex_injective_off_horn s t (h s hs) (h t ht)
+        (congrArg Subtype.val he)))⟩
+
+private theorem retComposite_categoricalEquivalence :
+    categoricalEquivalences RetWithComposite.{u}.ι := by
+  have h := innerAnodyneExtensions.of_isPushout ret_composite_pushout
+    (innerAnodyneExtensions.horn_ι (i := (1 : Fin 3)) (by decide) (by decide))
+  have hRet := innerAnodyneExtensions_ret.{u}.categoricalEquivalence
+  apply categoricalEquivalences.of_precomp retToUnion _ h.categoricalEquivalence
+  rwa [Subcomplex.homOfLE_ι]
+
+set_option backward.isDefEq.respectTransparency false in
+/-- Two literal composition triangles of a retraction give an extension to
+`Idem` whose edge is exactly the long edge of the second triangle. -/
+theorem exists_idem_extension_of_retraction_triangles {C : SSet.{u}} [C.Quasicategory]
+    {x y : C _⦋0⦌} {e : Edge x x} {r : Edge x y} {i : Edge y x}
+    (A : Edge.CompStruct i r (Edge.id y)) (B : Edge.CompStruct r i e) :
+    ∃ F : (Idem : SSet.{u}) ⟶ C,
+      SSet.yonedaEquiv.symm (idemChainE 1) ≫ F = SSet.yonedaEquiv.symm e.edge := by
+  let w : WeakRetractionSimplex C := ⟨A.simplex, y, A.d₁⟩
+  let a := (weakRetractionDiagramEquiv C).symm w
+  let b := SSet.yonedaEquiv.symm B.simplex
+  have ha : retractSimplexToRet ≫ a = SSet.yonedaEquiv.symm A.simplex := by
+    apply SSet.yonedaEquiv.injective
+    rw [Equiv.apply_symm_apply, ← weakRetractionDiagramEquiv_simplex, Equiv.apply_symm_apply]
+  have hagree : hornToRet ≫ a = (horn 2 1).ι ≫ b := by
+    apply horn.hom_ext
+    intro j hj
+    have hk : horn.ι 1 j hj ≫ hornToRet.{u} = stdSimplex.δ j.rev ≫ retractSimplexToRet := by
+      apply (cancel_mono Ret.{u}.ι).1
+      rw [Category.assoc, hornToRet, Subcomplex.lift_ι, ← Category.assoc, horn.ι_ι,
+        compositeSimplex_short_face j hj, Category.assoc]
+      rfl
+    have hface : horn.ι 1 j hj ≫ hornToRet ≫ a = horn.ι 1 j hj ≫ (horn 2 1).ι ≫ b := by
+      rw [← Category.assoc, ← Category.assoc, hk, horn.ι_ι, Category.assoc, ha,
+        stdSimplex.δ_comp_yonedaEquiv_symm, stdSimplex.δ_comp_yonedaEquiv_symm]
+      fin_cases j
+      · exact congrArg SSet.yonedaEquiv.symm (A.d₂.trans B.d₀.symm)
+      · exact False.elim (hj rfl)
+      · exact congrArg SSet.yonedaEquiv.symm (A.d₀.trans B.d₂.symm)
+    exact congrArg (fun m : (Δ[1] : SSet.{u}) ⟶ C ↦
+      m.app (op ⦋1⦌) (SSet.yonedaEquiv (𝟙 (Δ[1] : SSet.{u})))) hface
+  let ab := ret_composite_pushout.desc a b hagree
+  obtain ⟨F, hF⟩ := LeanFormalizations.Quasicategories.extends_of_mono_categoricalEquivalence RetWithComposite.{u}.ι
+    retComposite_categoricalEquivalence ab
+  refine ⟨idemToIdemPlus ≫ F, ?_⟩
+  have he : SSet.yonedaEquiv.symm (idemChainE 1) ≫ idemToIdemPlus.{u} =
+      stdSimplex.δ (1 : Fin 3) ≫ compositeSimplex := by
+    apply SSet.yonedaEquiv.injective
+    rw [SSet.yonedaEquiv_comp, Equiv.apply_symm_apply, compositeSimplex,
+      stdSimplex.yonedaEquiv_δ_comp, Equiv.apply_symm_apply]
+    change _ = (nerve WalkingRetract).δ 1 (ComposableArrows.mk₂ WalkingRetract.r WalkingRetract.i)
+    rw [nerve.δ₁_mk₂_eq]
+    exact ComposableArrows.ext₁ rfl rfl rfl
+  rw [← Category.assoc, he, ← Subcomplex.lift_ι (f := compositeSimplex) le_sup_right,
+    Category.assoc, Category.assoc, hF]
+  change stdSimplex.δ (1 : Fin 3) ≫ compositeToUnion ≫ ab = _
+  rw [ret_composite_pushout.inr_desc, stdSimplex.δ_comp_yonedaEquiv_symm, B.d₁]
 
 end HigherToposTheory
