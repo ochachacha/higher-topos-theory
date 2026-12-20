@@ -758,6 +758,16 @@ example : List Lean.Name := [
   ``HigherToposTheory.presheaves.quasicategory,
   ``HigherToposTheory.presheaves_eq_presheavesWith]
 
+-- FilteredHomotopyPullbackColimits
+example : List Lean.Name := [
+  ``withTerminalComparison,
+  ``withTerminalComparison_naturality,
+  ``withTerminalComparison_weakEquivalence_iff_derived,
+  ``withTerminalComparison_weakEquivalence_iff_projectiveResolution,
+  ``KanDiagramCospanReplacement.exists_anodyne,
+  ``isProjectiveKanHomotopyPullback_iff_diagramWeakEquivalence,
+  ``withTerminalComparison_weakEquivalence_of_homotopyPullback]
+
 -- RightExactHInitial
 example : List Lean.Name := [
   ``HigherToposTheory.IsKappaRightExact.isHInitial_image]
