@@ -932,3 +932,12 @@ example : List Lean.Name := [
   ``RelativeNerve.strictFiberToLeftAdjointValueNatTrans,
   ``RelativeNerve.simplicialGeometricWeakEquivalences_strictFiberToLeftAdjointValue,
   ``RelativeNerve.simplicialGeometricWeakEquivalences_counit_app]
+
+-- IdempotentCompletion
+example : List Lean.Name :=
+  [ ``HigherToposTheory.IsIdempotentCompletion,
+    ``HigherToposTheory.idempotentCompletion,
+    ``HigherToposTheory.printedYonedaToIdempotentCompletion,
+    ``HigherToposTheory.printedYonedaToIdempotentCompletion_ι,
+    ``HigherToposTheory.printedYonedaToIdempotentCompletion_isIdempotentCompletion,
+    ``HigherToposTheory.exists_idempotentCompletion]
