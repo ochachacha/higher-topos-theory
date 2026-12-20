@@ -880,7 +880,7 @@ ref,kind,subsection,pdf_page,printed_page,status,lean_declarations,notes
 5.5.3.7,Remark,5.5.3,486,468,planned,,
 5.5.3.8,Proposition,5.5.3,486,468,planned,,
 5.5.3.9,Remark,5.5.3,487,469,planned,,
-5.5.3.10,Proposition,5.5.3,487,469,planned,,
+5.5.3.10,Proposition,5.5.3,487,469,proved,HigherToposTheory.isPresentableQuasicategory_overcategory,The original ordinary overcategory of any small diagram in a presentable quasicategory is presentable at the same fixed bound in a larger ambient. Accessibility uses the corrected fat overcategory pullback and the canonical comparison. The original small colimit cones project to colimit cones in the ambient quasicategory.
 5.5.3.11,Proposition,5.5.3,487,469,planned,,
 5.5.3.12,Proposition,5.5.3,487,469,planned,,
 5.5.3.13,Proposition,5.5.3,488,470,planned,,

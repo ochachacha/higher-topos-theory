@@ -997,3 +997,4 @@ public import HigherToposTheory.Chapter5.AccessibleFunctorFiberTransport
 public import HigherToposTheory.Chapter5.AccessibleFunctorPresentations
 public import HigherToposTheory.Chapter5.AccessibleFunctorIndExtension
 public import HigherToposTheory.Chapter5.PresentableFunctorQuasicategories
+public import HigherToposTheory.Chapter5.PresentableDiagramOvercategories
