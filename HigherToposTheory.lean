@@ -470,6 +470,7 @@ public import HigherToposTheory.Chapter4.OppositeRelativeKanExtensions
 public import HigherToposTheory.Chapter4.PointwiseKanExtensionColimits
 public import HigherToposTheory.Chapter4.StrongRetractionColimit
 public import HigherToposTheory.Chapter4.StrongRetractionRightKan
+public import HigherToposTheory.Chapter4.EffectiveIdempotents
 public import HigherToposTheory.Chapter4.EffectiveIdempotentRestriction
 public import HigherToposTheory.Chapter4.PointwiseKanExtensionBoundary
 public import HigherToposTheory.Chapter4.PointwiseKanExtensionBoundaryFat
