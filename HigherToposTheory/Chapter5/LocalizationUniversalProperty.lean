@@ -56,7 +56,7 @@ private abbrev Fn (A K : SSet.{u}) := (ihom A).obj K
     IsIso (HomotopyCategory.homMk (e.map L)) → IsIso (HomotopyCategory.homMk (e.map F))
 
 /-- The full subcategory on the actual functors that invert the edges inverted by `L`. -/
-def localizationInvertingFunctors {C D : SSet.{u}} (L : C ⟶ D) (K : SSet.{u}) :
+abbrev localizationInvertingFunctors {C D : SSet.{u}} (L : C ⟶ D) (K : SSet.{u}) :
     ((ihom C).obj K).Subcomplex :=
   fullSubcategory ((ihom C).obj K) fun F ↦
     InvertsLocalizationEdges L ((functionSpaceVertexEquiv C K).symm (HomotopyCategory.objEquiv F))
