@@ -56,6 +56,16 @@ example : List Lean.Name := [
   ``factorizationTriangleToSquare_comp_leftEdge,
   ``IsFactorizationSystem.categoricalEquivalences_factorizationSquareLeftEdge,
   ``isFactorizationSystem_iff_trivialKanFibrations_factorizationLongEdge]
+-- Skeletal diagram categories
+example : List Lean.Name := [
+  ``diagramPoint_pre,
+  ``diagramSkeletonLimit,
+  ``categoricalFibrations_diagramSkeletonMap,
+  ``diagramShape_induction_of_skeleton,
+  ``isKappaCompact_diagramPoint_of_vertexwise,
+  ``isSmallKappaCompact_diagramPoint_of_vertexwise,
+  ``HasSmallKappaFilteredColimits.diagramCategory,
+  ``HasSmallKappaFilteredColimits.preserves_diagramRestriction]
 
 -- SourceWeakSaturation
 example : List Lean.Name := [
