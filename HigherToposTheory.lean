@@ -919,3 +919,4 @@ public import HigherToposTheory.Chapter7.HeytingDimension
 public import HigherToposTheory.Chapter7.CoveringDimension
 public import HigherToposTheory.Chapter5.PrintedPresheafSmallSlices
 public import HigherToposTheory.Chapter5.IndObjects
+public import HigherToposTheory.Chapter5.CompactYonedaInInd
