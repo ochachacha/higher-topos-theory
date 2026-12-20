@@ -11,6 +11,7 @@ public import HigherToposTheory.Chapter1.ClosedSelfEnrichment
 public import HigherToposTheory.Chapter1.CartesianMonoidalChoices
 public import HigherToposTheory.Chapter1.FunctorCategory
 public import HigherToposTheory.Chapter1.DiagramModelMorphismClasses
+public import HigherToposTheory.Chapter1.ProjectiveDiagramModel
 public import HigherToposTheory.Chapter1.FundamentalComponents
 public import HigherToposTheory.Chapter1.PerfectIsomorphisms
 public import HigherToposTheory.Chapter1.PerfectModelRecognition
@@ -790,6 +791,7 @@ public import HigherToposTheory.Chapter4.CofinalUndercategoryEquivalence
 public import HigherToposTheory.Chapter5.SmallFunctorCoreColimits
 public import HigherToposTheory.Chapter5.FilteredHFinal
 public import HigherToposTheory.Chapter5.CompatibleKanFibrationReplacement
+public import HigherToposTheory.Chapter5.FilteredHomotopyPullbackColimits
 public import HigherToposTheory.Chapter5.EnrichedFilteredness
 public import HigherToposTheory.Chapter5.FilteredStageUnion
 public import HigherToposTheory.Chapter5.FilteredSimplicialSetCharacterization
