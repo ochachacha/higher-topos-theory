@@ -114,7 +114,7 @@ theorem printedInd_equivalenceCriterion_in_ambient {C : SSet.{u}} [C.Quasicatego
     {κ : Cardinal.{v}} (hκ : κ.IsRegular) {D : SSet.{max (u + 1) w}} [D.Quasicategory]
     (F : ambientInd.{u, v, w} C κ ⟶ D)
     (_hD : AdmitsSmallKappaFilteredColimits.{u, v, max (u + 1) w} D κ)
-    (hF : PreservesSmallKappaFilteredColimits.{u, v, max (u + 1) w} F κ) :
+    (hF : PreservesSmallKappaFilteredColimits.{max (u + 1) w, v, u} F κ) :
     let f := ambientYoneda hκ ≫ F
     let compact := ∀ a : (ambientSource.{u, w} C) _⦋0⦌,
       IsKappaCompactVertex.{u, v, max (u + 1) w} κ (f.app (op ⦋0⦌) a)

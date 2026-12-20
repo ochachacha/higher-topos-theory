@@ -1,6 +1,7 @@
 module
 
 public import HigherToposTheory.Chapter5.CompactYonedaInInd
+public import HigherToposTheory.Chapter5.CompactObjectsHomotopyPullbacks
 public import HigherToposTheory.Chapter5.PrintedPresheafSmallSlices
 import all HigherToposTheory.Chapter5.CompactYonedaInInd
 import HigherToposTheory.Chapter4.FullSubcategoryFactorization
@@ -467,13 +468,6 @@ private theorem comparison_from_colimit_apex {B D I : SSet.{w}} [B.Quasicategory
   rw [hx] at hf
   exact (geometric_overComparison_iff F _ y).1 hf
 
-/-- Preservation of the original colimit cones on degreewise `u`-small
-`κ`-filtered shapes in the ambient simplicial universe. -/
-@[expose] def PreservesSmallKappaFilteredColimits {B D : SSet.{w}} (F : B ⟶ D)
-    (κ : Cardinal.{v}) : Prop :=
-  ∀ {I : SSet.{w}} [FunctorToTypes.Small.{u} I], IsKappaFiltered I κ →
-    ∀ c : simplicialRightCone I ⟶ B, IsColimitDiagram c → IsColimitDiagram (c ≫ F)
-
 /-- Existence of colimits on the same small filtered shapes. -/
 @[expose] def AdmitsSmallKappaFilteredColimits (D : SSet.{w}) (κ : Cardinal.{v}) : Prop :=
   ∀ {I : SSet.{w}} [FunctorToTypes.Small.{u} I], IsKappaFiltered I κ → ∀ d : I ⟶ D,
@@ -736,7 +730,7 @@ theorem isFullyFaithful_of_smallKappaFilteredPresentations
     (j : A ⟶ B) (F : B ⟶ D) (κ : Cardinal.{v})
     (hj : SimplicialMap.IsFullyFaithful j)
     (hsource : ∀ a : A _⦋0⦌, IsKappaCompactVertex.{u, v, w} κ (j.app (op ⦋0⦌) a))
-    (hF : PreservesSmallKappaFilteredColimits.{u, v, w} F κ)
+    (hF : PreservesSmallKappaFilteredColimits.{w, v, u} F κ)
     (hPres : ∀ x : B _⦋0⦌, HasSmallKappaFilteredPresentation.{u, v, w} j κ x)
     (hff : SimplicialMap.IsFullyFaithful (j ≫ F))
     (hcompact : ∀ a : A _⦋0⦌, IsKappaCompactVertex.{u, v, w} κ ((j ≫ F).app (op ⦋0⦌) a)) :
@@ -767,7 +761,7 @@ theorem isFullyFaithful_of_smallKappaFilteredPresentations
 theorem printedInd_isFullyFaithful_of_yoneda {C : SSet.{u}} [C.Quasicategory]
     {κ : Cardinal.{v}} (hκ : κ.IsRegular) {D : SSet.{u + 1}} [D.Quasicategory]
     (F : (indObjects C κ : SSet.{u + 1}) ⟶ D)
-    (hF : PreservesSmallKappaFilteredColimits.{u, v, u + 1} F κ)
+    (hF : PreservesSmallKappaFilteredColimits.{u + 1, v, u} F κ)
     (hPres : ∀ x : (indObjects C κ : SSet.{u + 1}) _⦋0⦌, HasIndYonedaPresentation hκ x)
     (hff : SimplicialMap.IsFullyFaithful (printedIndYoneda C hκ ≫ F))
     (hcompact : ∀ x : C _⦋0⦌, IsKappaCompactVertex.{u, v, u + 1}
@@ -891,7 +885,7 @@ private theorem generates_of_equivalence_of_presentations
     {A B D : SSet.{w}} [B.Quasicategory] [D.Quasicategory]
     (j : A ⟶ B) (F : B ⟶ D) (κ : Cardinal.{v})
     (hPres : ∀ x : B _⦋0⦌, HasSmallKappaFilteredPresentation.{u, v, w} j κ x)
-    (hF : PreservesSmallKappaFilteredColimits.{u, v, w} F κ)
+    (hF : PreservesSmallKappaFilteredColimits.{w, v, u} F κ)
     (he : SimplicialMap.IsCategoricalEquivalence F) :
     GeneratesUnderSmallKappaFilteredColimits.{u, v, w} (j ≫ F) κ := by
   intro P hreplete hclosed hbase y
@@ -972,7 +966,7 @@ private theorem colimitApex_iso_of_baseHomotopy {D I : SSet.{w}} [D.Quasicategor
 set_option backward.isDefEq.respectTransparency false in
 private theorem essImage_closed_of_fullyFaithful {B D : SSet.{w}} [B.Quasicategory] [D.Quasicategory]
     {κ : Cardinal.{v}} (F : B ⟶ D) (hff : SimplicialMap.IsFullyFaithful F)
-    (hB : AdmitsSmallKappaFilteredColimits.{u, v, w} B κ) (hF : PreservesSmallKappaFilteredColimits.{u, v, w} F κ)
+    (hB : AdmitsSmallKappaFilteredColimits.{u, v, w} B κ) (hF : PreservesSmallKappaFilteredColimits.{w, v, u} F κ)
     {I : SSet.{w}} [FunctorToTypes.Small.{u} I] (hI : IsKappaFiltered I κ)
     (c : simplicialRightCone I ⟶ D) (hc : IsColimitDiagram c)
     (hd : ∀ i : I _⦋0⦌, (mapHomotopyCategory F).essImage
@@ -1033,7 +1027,7 @@ theorem equivalenceCriterion_of_smallKappaFilteredPresentations
     (hj : SimplicialMap.IsFullyFaithful j)
     (hsource : ∀ a : A _⦋0⦌, IsKappaCompactVertex.{u, v, w} κ (j.app (op ⦋0⦌) a))
     (hB : AdmitsSmallKappaFilteredColimits.{u, v, w} B κ)
-    (hF : PreservesSmallKappaFilteredColimits.{u, v, w} F κ)
+    (hF : PreservesSmallKappaFilteredColimits.{w, v, u} F κ)
     (hPres : ∀ x : B _⦋0⦌, HasSmallKappaFilteredPresentation.{u, v, w} j κ x) :
     let f := j ≫ F
     let compact := ∀ a : A _⦋0⦌, IsKappaCompactVertex.{u, v, w} κ (f.app (op ⦋0⦌) a)
@@ -1072,7 +1066,7 @@ theorem printedInd_equivalenceCriterion_of_presentations {C : SSet.{u}} [C.Quasi
     {κ : Cardinal.{v}} (hκ : κ.IsRegular) {D : SSet.{u + 1}} [D.Quasicategory]
     (F : (indObjects C κ : SSet.{u + 1}) ⟶ D)
     (_hD : AdmitsSmallKappaFilteredColimits.{u, v, u + 1} D κ)
-    (hF : PreservesSmallKappaFilteredColimits.{u, v, u + 1} F κ)
+    (hF : PreservesSmallKappaFilteredColimits.{u + 1, v, u} F κ)
     (hPres : ∀ x : (indObjects C κ : SSet.{u + 1}) _⦋0⦌, HasIndYonedaPresentation hκ x) :
     let f := printedIndYoneda C hκ ≫ F
     let compact := ∀ x : C _⦋0⦌, IsKappaCompactVertex.{u, v, u + 1}
@@ -1164,7 +1158,7 @@ theorem printedInd_equivalenceCriterion {C : SSet.{u}} [C.Quasicategory]
     {κ : Cardinal.{v}} (hκ : κ.IsRegular) {D : SSet.{u + 1}} [D.Quasicategory]
     (F : (indObjects C κ : SSet.{u + 1}) ⟶ D)
     (hD : AdmitsSmallKappaFilteredColimits.{u, v, u + 1} D κ)
-    (hF : PreservesSmallKappaFilteredColimits.{u, v, u + 1} F κ) :
+    (hF : PreservesSmallKappaFilteredColimits.{u + 1, v, u} F κ) :
     let f := printedIndYoneda C hκ ≫ F
     let compact := ∀ x : C _⦋0⦌, IsKappaCompactVertex.{u, v, u + 1}
       κ (F.app (op ⦋0⦌) (printedIndYonedaVertex hκ x))
