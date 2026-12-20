@@ -927,3 +927,5 @@ public import HigherToposTheory.Chapter5.FilteredSpaceLimitConverse
 public import HigherToposTheory.Chapter5.IndObjectsCharacterization
 public import HigherToposTheory.Chapter5.IndDensityClassifierComparison
 public import HigherToposTheory.Chapter5.IndUniversalProperty
+public import HigherToposTheory.Chapter5.IndEquivalenceCriterion
+public import HigherToposTheory.Chapter5.IndAmbientEquivalenceCriterion
