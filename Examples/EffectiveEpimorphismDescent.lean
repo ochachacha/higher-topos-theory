@@ -62,7 +62,10 @@ private theorem allCocones {K X : SSet.{0}} (h : trivialKanFibrations (terminal.
 private theorem allCones {K : SSet.{0}} (q : simplicialLeftCone K ⟶ G) : IsLimitDiagram q :=
   (isLimitDiagram_iff_isColimitDiagram_opposite q).2 (allCocones (trivialToTerminal @extends_op) _)
 
-private theorem colims (K : SSet.{0}) (d : K ⟶ G) : ∃ c, IsInfinityColimit d c := by
+private abbrev cechIndex := (simplexCategoryNerve.{0}).op
+
+private theorem cechColimits (d : cechIndex ⟶ G) : ∃ c, IsInfinityColimit d c := by
+  let K := cechIndex
   let : Mono (simplicialJoinInl K (Δ[0] : SSet.{0})) := mono_rightConeInclusion K
   obtain ⟨q, hq⟩ := extendAlongMono (simplicialJoinInl K Δ[0]) d
   let c := (simplicialUndercategoryVertexEquiv d).symm ⟨q, hq⟩
@@ -71,7 +74,7 @@ private theorem colims (K : SSet.{0}) (d : K ⟶ G) : ∃ c, IsInfinityColimit d
   rw [Equiv.apply_symm_apply]
   exact allCocones trivialG q
 
-private theorem universality : HasUniversalColimits G := by
+private theorem universality : HasUniversalColimitsOfShape cechIndex G := by
   have hp : IsCartesianFibration (arrowEndpoint G 1) :=
     isCartesianFibration_arrowTarget_iff_cospanLimits.2 (fun d ↦ by
       let : Mono (simplicialJoinInr (Δ[0] : SSet.{0}) (Λ[2, 2] : SSet.{0})) :=
@@ -82,8 +85,8 @@ private theorem universality : HasUniversalColimits G := by
       dsimp only [c]
       rw [Equiv.apply_symm_apply]
       exact allCones q)
-  exact (hasUniversalColimits_iff_cartesianTransformation hp colims).2
-    (fun _ α _ _ ↦ allCocones trivialG (α ≫ arrowEndpoint G 0))
+  exact (hasUniversalColimitsOfShape_iff_cartesianTransformation hp cechColimits).2
+    (fun α _ _ ↦ allCocones trivialG (α ≫ arrowEndpoint G 0))
 
 private def squareDiagram : I ⊗ I ⟶ G :=
   (SSet.codiscreteNerveHomEquivVertices (I ⊗ I) Bool).symm
@@ -135,7 +138,7 @@ example :
     have he := congrArg (fun a : G _⦋0⦌ ↦ Codiscrete.equivFun a 0) h
     rw [squareCorner 0 1, squareCorner 1 1] at he
     contradiction
-  · exact isIso_of_effectiveEpimorphism_pullback universality colims square
+  · exact isIso_of_effectiveEpimorphism_pullback universality cechColimits square
       (allCones (arrowCoherentSquare square)) coverEffective (verticalIsIso 0)
 
 end

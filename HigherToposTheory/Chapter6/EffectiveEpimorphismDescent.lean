@@ -468,12 +468,11 @@ set_option backward.isDefEq.respectTransparency false in
 along an effective epimorphism. The source and target conclusions are the
 vertical edges of the specified coherent square.
 
-Only universal colimits and existence of small colimits are needed from
-the semitopos assumptions. The effective epimorphism is presented by the
-original augmented Čech colimit diagram. -/
+The only colimits required are indexed by the opposite simplex nerve.
+The effective epimorphism is presented by the original augmented Čech colimit diagram. -/
 theorem isIso_of_effectiveEpimorphism_pullback {X : SSet.{u}} [X.Quasicategory]
-    (hUniv : HasUniversalColimits X)
-    (hColim : ∀ (K : SSet.{u}) (d : K ⟶ X), ∃ c, IsInfinityColimit d c)
+    (hUniv : HasUniversalColimitsOfShape (simplexCategoryNerve.{u}).op X)
+    (hColim : ∀ d : (simplexCategoryNerve.{u}).op ⟶ X, ∃ c, IsInfinityColimit d c)
     (s : (Δ[1] : SSet.{u}) ⟶ (ihom (Δ[1] : SSet.{u})).obj X)
     (hs : IsLimitDiagram (arrowCoherentSquare s))
     (hCover : HasEffectiveCechNerve (s ≫ arrowEndpoint X 1))
@@ -484,12 +483,12 @@ theorem isIso_of_effectiveEpimorphism_pullback {X : SSet.{u}} [X.Quasicategory]
   obtain ⟨V, _, hV, hAug⟩ := hCover
   let q : simplicialRightCone index.{u} ⟶ X := augmentedSimplicialObjectConeEquiv X V
   let p := arrowEndpoint X 1
-  have hp : IsCartesianFibration p := (hUniv index).1
+  have hp : IsCartesianFibration p := hUniv.1
   change joinedEdge degreeZeroPoint ≫ q = s ≫ arrowEndpoint X 1 at hAug
   obtain ⟨α, hα, hOriginal, hCart⟩ := extend_cartesian_cone hp q degreeZeroPoint s hAug hs
   have hq : IsColimitDiagram (α ≫ arrowEndpoint X 1) := hα.symm ▸ hV.2
   have hq' : IsColimitDiagram (α ≫ arrowEndpoint X 0) :=
-    (hasUniversalColimits_iff_cartesianTransformation hp hColim).1 hUniv _ α hCart hq
+    (hasUniversalColimitsOfShape_iff_cartesianTransformation hp hColim).1 hUniv α hCart hq
   have hc : ∀ t : Fin 2, IsColimitDiagram (α ≫ arrowEndpoint X t) := by
     intro t
     fin_cases t
