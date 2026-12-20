@@ -826,3 +826,14 @@ example : List Lean.Name :=
   , ``DiagramDecomposition.trivialKanFibrations_colimitComparison_of_simplexLiftConditions
   , ``DiagramDecomposition.exists_colimit_at_iff_of_simplexLiftConditions
   ]
+
+-- RelativeNerveLeftAdjoint
+example : List Lean.Name := [
+  ``RelativeNerve.LeftAdjointSimplex.equiv,
+  ``RelativeNerve.leftAdjointFunctor,
+  ``RelativeNerve.leftAdjointUnit,
+  ``RelativeNerve.leftAdjointCounit,
+  ``RelativeNerve.adjunction,
+  ``RelativeNerve.strictFiberToLeftAdjointValueNatTrans,
+  ``RelativeNerve.simplicialGeometricWeakEquivalences_strictFiberToLeftAdjointValue,
+  ``RelativeNerve.simplicialGeometricWeakEquivalences_counit_app]
