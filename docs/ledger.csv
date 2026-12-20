@@ -1710,8 +1710,8 @@ A.3.6.6,Remark,A.3.6,917,899,planned,,
 A.3.6.7,Remark,A.3.6,917,899,planned,,
 A.3.6.8,Example,A.3.6,917,899,planned,,
 A.3.6.9,Lemma,A.3.6,917,899,proved,HigherToposTheory.simplicialSet_mem_of_projectivePosetColimits,"All three hypotheses for an arbitrary class of simplicial sets. The proof uses a projectively cofibrant span replacement to recover the original pushout comparison, the actual boundary attachments, and the colimit of the projectively cofibrant skeletal sequence. Consumer: A.3.6.10."
-A.3.6.10,Proposition,A.3.6,918,900,planned,,
-A.3.6.11,Remark,A.3.6,918,900,planned,,
+A.3.6.10,Proposition,A.3.6,918,900,proved,HigherToposTheory.StandardWeakExponentialSpan.isWeakExponential_iff_mappingPullback,"Both directions for the supplied standard span and arbitrary cofibrant test objects with their given homotopy-product map. The tensor parameter and the small posets and generating families use the same universe. The pointwise product assumption is applied to projectively cofibrant diagrams."
+A.3.6.11,Remark,A.3.6,918,900,proved,HigherToposTheory.StandardWeakExponentialSpan.mappingPullback_trivialFibrations,"The induced mapping map and its strict base change are trivial Kan fibrations. The pullback is Kan and its first projection is a simplicial homotopy equivalence."
 A.3.6.12,Lemma,A.3.6,919,901,planned,,
 A.3.6.13,Lemma,A.3.6,919,901,planned,,
 A.3.6.14,Lemma,A.3.6,920,902,planned,,
