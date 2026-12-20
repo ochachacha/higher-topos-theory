@@ -52,7 +52,7 @@ theorem walkingArrow_yoneda_generates :
     GeneratesUnderSmallKappaFilteredColimits.{0, 1, 1}
       (printedIndYoneda ArrowShape (κ := κ) Cardinal.isRegular_aleph0) κ := by
   let D := (indObjects ArrowShape κ : SSet.{1})
-  have hF : PreservesSmallKappaFilteredColimits.{0, 1, 1} (𝟙 D) κ := by
+  have hF : PreservesSmallKappaFilteredColimits.{1, 1, 0} (𝟙 D) κ := by
     intro I hsmall hI c hc
     exact (congrArg (fun t : simplicialRightCone I ⟶ D ↦ IsColimitDiagram t)
       (Category.comp_id c)).mpr hc
@@ -67,7 +67,7 @@ category of large spaces, which lies outside the original Ind universe.
 An actual factorization of the literal restriction supplies compactness. -/
 theorem walkingArrow_largeSpaces_equivalence
     (F : IndAmbient.ambientInd.{0, 1, 2} ArrowShape κ ⟶ largeSpaces.{0})
-    (hF : PreservesSmallKappaFilteredColimits.{0, 1, 2} F κ)
+    (hF : PreservesSmallKappaFilteredColimits.{2, 1, 0} F κ)
     (hff : SimplicialMap.IsFullyFaithful (IndAmbient.ambientYoneda Cardinal.isRegular_aleph0 ≫ F))
     (G : IndAmbient.ambientSource.{0, 2} ArrowShape ⟶
       (fullSubcategory largeSpaces.{0} (fun x ↦
