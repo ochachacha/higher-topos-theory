@@ -916,3 +916,11 @@ example : List Lean.Name := [
   ``isHFinal_iff_contravariantHEquivalences_rightFibrationPointInclusion,
   ``rightFibrationClassifierRepresentingMap_eq_action,
   ``rightFibrationClassifierValuePoint_comp_fiberComparison]
+
+-- MarkedStraighteningAnodyne
+example : List Lean.Name :=
+  [``HigherToposTheory.MarkedSSet.markedAnodyne_relativeFinalVertexMarkedPrismInclusion,
+    ``HigherToposTheory.MarkedSimplicialPresheafDiagram.projectiveFibrations,
+    ``HigherToposTheory.MarkedSimplicialPresheafDiagram.projectiveTrivialCofibrations,
+    ``HigherToposTheory.coherentMarkedStraightening_map_projectiveTrivialCofibration,
+    ``HigherToposTheory.identityStraighteningProjectiveLift_kan_exact]
