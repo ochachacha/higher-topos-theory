@@ -132,6 +132,7 @@ public import HigherToposTheory.Chapter1.SimplicialExponentialHomotopy
 public import HigherToposTheory.Chapter1.RelativeKanHomotopy
 public import HigherToposTheory.Chapter1.CofibrantPushoutWeakEquivalence
 public import HigherToposTheory.Chapter1.HomotopyPushout
+public import HigherToposTheory.Chapter1.HomotopyPullback
 public import HigherToposTheory.Chapter1.CubicalBoundaryLifting
 public import HigherToposTheory.Chapter1.CubeBoundarySphere
 public import HigherToposTheory.Chapter1.CubeBoundaryExtension
@@ -380,6 +381,8 @@ public import HigherToposTheory.Chapter2.LocallyCartesianFiberwiseEquivalence
 public import HigherToposTheory.Chapter2.FiberInitialSubcomplex
 public import HigherToposTheory.Chapter2.FiberInitialSections
 public import HigherToposTheory.Chapter5.InitialSections
+public import HigherToposTheory.Chapter5.InitialObjectsHomotopyPullbacks
+public import HigherToposTheory.Chapter5.JoyalHomotopyPullbacks
 public import HigherToposTheory.Chapter3.MarkedSimplicialSets
 public import HigherToposTheory.Chapter3.MarkedSliceAdjunctions
 public import HigherToposTheory.Chapter3.ContravariantKanSliceComparison
@@ -681,6 +684,7 @@ public import HigherToposTheory.Chapter5.SmallLimitsOpposite
 public import HigherToposTheory.Chapter3.MarkedCartesianMaps
 public import HigherToposTheory.Chapter5.KappaClosed
 public import HigherToposTheory.Chapter5.CompactSets
+public import HigherToposTheory.Chapter5.CompactDiagramObjects
 public import HigherToposTheory.Chapter5.FilteredFibrationalPullbacks
 public import HigherToposTheory.Chapter5.CardinalFilteredColimitLimits
 public import HigherToposTheory.Chapter5.KanEnrichedProducts
@@ -793,6 +797,7 @@ public import HigherToposTheory.Chapter4.CofinalUndercategoryEquivalence
 public import HigherToposTheory.Chapter5.SmallFunctorCoreColimits
 public import HigherToposTheory.Chapter5.FilteredHFinal
 public import HigherToposTheory.Chapter5.CompatibleKanFibrationReplacement
+public import HigherToposTheory.Chapter5.FilteredHomotopyPullbackColimits
 public import HigherToposTheory.Chapter5.EnrichedFilteredness
 public import HigherToposTheory.Chapter5.FilteredStageUnion
 public import HigherToposTheory.Chapter5.FilteredSimplicialSetCharacterization
@@ -844,6 +849,9 @@ public import HigherToposTheory.Chapter4.RelativeInitialityComparison
 public import HigherToposTheory.Chapter5.Localizations
 public import HigherToposTheory.Chapter2.UndercategoryPostcompLifting
 public import HigherToposTheory.Chapter5.UndercategoryCategoricalFibration
+public import HigherToposTheory.Chapter5.UndercategoryHomotopyPullbacks
+public import HigherToposTheory.Chapter5.ColimitsHomotopyPullbacks
+public import HigherToposTheory.Chapter5.CompactObjectsHomotopyPullbacks
 public import HigherToposTheory.Chapter5.SiftedSimplicialSets
 public import HigherToposTheory.Chapter5.SiftedSimplexCategory
 public import HigherToposTheory.Chapter4.NerveProductComparison

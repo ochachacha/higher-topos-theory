@@ -6,6 +6,24 @@ import HigherToposTheory
 
 open CategoryTheory HigherToposTheory SSet
 
+-- ColimitsHomotopyPullbacks
+example : List Lean.Name := [``IsJoyalHomotopyCartesian.colimitDiagrams]
+
+-- CompactObjectsHomotopyPullbacks
+example : List Lean.Name := [
+  ``IsJoyalHomotopyCartesian.smallKappaFilteredColimits_and_compactObjects,
+  ``corepresentingSpaces_classifies,
+  ``isColimitDiagram_iff_geometric_liftedCorepresentingCone,
+  ``isSmallKappaCompact_iff_isKappaCompact]
+
+-- InitialObjectsHomotopyPullbacks
+example : List Lean.Name := [
+  ``IsJoyalHomotopyCartesian.initialObjects,
+  ``isJoyalHomotopyCartesian_iff_of_fibrantCospan,
+  ``HigherToposTheory.isPullback_rightMappingSpaceMap,
+  ``joyalPullbackGap_fst,
+  ``joyalPullbackGap_snd]
+
 -- EffectiveIdempotentRestriction
 example : List Lean.Name := [
   ``Idempotent.IsEffective,
@@ -26,6 +44,14 @@ example : List Lean.Name := [
 
 -- IdempotentCompleteSlices
 example : List Lean.Name := [``idempotentComplete_slices]
+
+-- Skeletal diagram categories
+example : List Lean.Name := [
+  ``diagramPoint_pre,
+  ``diagramSkeletonLimit,
+  ``categoricalFibrations_diagramSkeletonMap,
+  ``diagramShape_induction_of_skeleton,
+  ``isKappaCompact_diagramPoint_of_vertexwise]
 
 -- SourceWeakSaturation
 example : List Lean.Name := [
@@ -779,6 +805,23 @@ example : List Lean.Name := [
 example : List Lean.Name := [
   ``HigherToposTheory.presheaves.quasicategory,
   ``HigherToposTheory.presheaves_eq_presheavesWith]
+
+-- FilteredHomotopyPullbackColimits
+example : List Lean.Name := [
+  ``withTerminalComparison,
+  ``withTerminalComparison_naturality,
+  ``withTerminalComparison_weakEquivalence_iff_derived,
+  ``withTerminalComparison_weakEquivalence_iff_projectiveResolution,
+  ``KanDiagramCospanReplacement.exists_anodyne,
+  ``isProjectiveKanHomotopyPullback_iff_diagramWeakEquivalence,
+  ``isProjectiveKanHomotopyPullback_iff_projectiveWeakEquivalence,
+  ``KanDiagramCospanReplacement.projectiveModelFibrations,
+  ``withTerminalComparison_weakEquivalence_of_homotopyPullback,
+  ``IsProjectiveKanQuillenHomotopyPullback,
+  ``isProjectiveKanQuillenHomotopyPullback_iff,
+  ``IsProjectiveKanHomotopyColimit,
+  ``isProjectiveKanHomotopyColimit_iff,
+  ``isProjectiveKanHomotopyColimit_of_homotopyPullback]
 
 -- RightExactHInitial
 example : List Lean.Name := [
