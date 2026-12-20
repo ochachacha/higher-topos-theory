@@ -920,3 +920,6 @@ public import HigherToposTheory.Chapter7.CoveringDimension
 public import HigherToposTheory.Chapter5.PrintedPresheafSmallSlices
 public import HigherToposTheory.Chapter5.IndObjects
 public import HigherToposTheory.Chapter5.CompactYonedaInInd
+public import HigherToposTheory.Chapter5.FilteredSpaceColimits
+public import HigherToposTheory.Chapter5.FilteredSpaceLimitPreservation
+public import HigherToposTheory.Chapter5.FilteredSpaceLimitConverse
