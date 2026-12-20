@@ -85,6 +85,7 @@ public import HigherToposTheory.Chapter1.CoherentPosetHom
 public import HigherToposTheory.Chapter1.TopologicalNerve
 public import HigherToposTheory.Chapter1.NerveJoin
 public import HigherToposTheory.Chapter1.OrderedSimplex
+public import HigherToposTheory.Chapter1.IntervalEndomorphisms
 public import HigherToposTheory.Chapter1.StrictOvercategory
 public import HigherToposTheory.Chapter1.CoherentRealizationJoin
 public import HigherToposTheory.Chapter1.TopologicalNerveQuasicategory
@@ -699,6 +700,9 @@ public import HigherToposTheory.Chapter5.SiftedColimitPreservation
 public import HigherToposTheory.Chapter5.AssociatedRelativeOvercategory
 public import HigherToposTheory.Chapter5.CocartesianParametrizedOvercategories
 public import HigherToposTheory.Chapter5.SliceAdjunction
+public import HigherToposTheory.Chapter5.DiagramSliceAdjunction
+public import HigherToposTheory.Chapter5.DiagramSliceLimitComparisons
+public import HigherToposTheory.Chapter5.DiagramSliceAdjunctionResult
 public import HigherToposTheory.Chapter5.AssociatedIntervalFunctors
 public import HigherToposTheory.Chapter5.CartesianParametrizedOvercategories
 public import HigherToposTheory.Chapter5.KappaContinuity

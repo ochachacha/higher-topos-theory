@@ -54,6 +54,13 @@ example : List Lean.Name := [
   ``IsFactorizationSystem.categoricalEquivalences_factorizationSquareLeftEdge,
   ``isFactorizationSystem_iff_trivialKanFibrations_factorizationLongEdge]
 
+-- Diagram slice adjunction
+example : List Lean.Name := [
+  ``DiagramSliceAdjunction.exists_rightAdjoint_postcomposition,
+  ``DiagramSliceAdjunction.MixedDiagram.isLeftAdjoint_postcomposition,
+  ``DiagramSliceAdjunction.MixedDiagram.isAssociatedRight_pullback,
+  ``DiagramSliceAdjunction.PullbackAlong.isAssociatedRight_product]
+
 -- SourceWeakSaturation
 example : List Lean.Name := [
   ``IsSourceWeaklySaturated.of_isIso,

@@ -799,9 +799,8 @@ private theorem exists_lift_mapRight_lastHorn_of_quasiEquivalence
   unfold LastHornLift
   intro A i a b w r hr hr' hLast
   let p := second K (Over.mk β)
-  have hp : IsCocartesianFibration p := (isCocartesianFibration_iff_shared p).2
-    (cocartesianFibrations_of_isPullback (IsPullback.of_hasPullback K.hom β)
-      ((isCocartesianFibration_iff_shared K.hom).1 hK))
+  have hp : IsCocartesianFibration p :=
+    isCocartesianFibration_of_isPullback (IsPullback.of_hasPullback K.hom β) hK
   obtain ⟨D, f, hf⟩ := exists_quasiEquivalence hp
   let j := (horn (n + 1) (Fin.last (n + 1))).ι
   let P := covariantMappingSimplexProjection D
@@ -860,9 +859,8 @@ private theorem categoricalEquivalences_pairsMapRight_innerHorn
     let B := Over.mk β
     let i : A ⟶ B := Over.homMk j rfl
     let p := second K B
-    have hp : IsCocartesianFibration p := (isCocartesianFibration_iff_shared p).2
-      (cocartesianFibrations_of_isPullback (IsPullback.of_hasPullback K.hom β)
-        ((isCocartesianFibration_iff_shared K.hom).1 hK))
+    have hp : IsCocartesianFibration p :=
+      isCocartesianFibration_of_isPullback (IsPullback.of_hasPullback K.hom β) hK
     obtain ⟨D, f, hf⟩ := exists_quasiEquivalence hp
     let e := pullbackLeftPullbackSndIso K.hom β j
     have he : e.hom ≫ pairsMapRight K A i = pullback.fst p j := by
