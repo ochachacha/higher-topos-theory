@@ -1,6 +1,6 @@
 module
 
-import HigherToposTheory.Chapter4.ArbitraryBaseFirstFiber
+import HigherToposTheory.Chapter4.FirstFiberWeakEquivalence
 
 open HigherToposTheory
 
@@ -22,4 +22,5 @@ example : List Lean.Name :=
     ``simplicialGeometricWeakEquivalences_coherentFirstFiberComparison_iff_of_contravariantHEquivalence,
     ``simplicialGeometricWeakEquivalences_coherentFirstFiberComparison_discreteProjection,
     ``simplicialGeometricWeakEquivalences_coherentFirstFiberComparison_of_trivialKanFibration,
-    ``simplicialGeometricWeakEquivalences_coherentFirstFiberComparison_of_quasicategory_case]
+    ``simplicialGeometricWeakEquivalences_coherentFirstFiberComparison_of_quasicategory_case,
+    ``simplicialGeometricWeakEquivalences_coherentFirstFiberComparison]

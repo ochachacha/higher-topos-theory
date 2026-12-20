@@ -1,6 +1,6 @@
 module
 
-import HigherToposTheory.Chapter4.ArbitraryBaseFirstFiber
+import HigherToposTheory.Chapter4.FirstFiberWeakEquivalence
 import HigherToposTheory.Chapter4.RightMappingComparisonConsequences
 import HigherToposTheory.Chapter2.InitialFinalObjects
 import HigherToposTheory.Chapter2.MinimalInnerFibrations
@@ -73,8 +73,7 @@ example : ¬ B.Quasicategory ∧ ¬ Mono projection ∧ rightFibrations projecti
     rintro _ _ _ ⟨_, _⟩
     exact hProj _ inferInstance
   refine ⟨not_quasicategory_horn_two_one, ?_, hp,
-    simplicialGeometricWeakEquivalences_coherentFirstFiberComparison_of_trivialKanFibration
-      projection hProj s⟩
+    simplicialGeometricWeakEquivalences_coherentFirstFiberComparison projection hp s⟩
   intro h
   let : Mono projection := h
   let endpoint (x : coherentIso.{0} _⦋0⦌) : (Δ[0] : SSet.{0}) ⟶ B ⊗ coherentIso :=
