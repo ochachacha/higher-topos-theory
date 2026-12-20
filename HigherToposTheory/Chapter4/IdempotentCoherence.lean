@@ -6,6 +6,12 @@ public import HigherToposTheory.Chapter1.SimplicialNerve
 public import HigherToposTheory.Chapter4.Idempotents
 public import HigherToposTheory.Chapter4.CoherentNerveUnitEquivalence
 public import HigherToposTheory.Chapter5.CoherentNerveBoundaryFillers
+import all HigherToposTheory.Chapter5.CoherentNerveBoundaryFillers
+import all HigherToposTheory.Chapter1.CoherentBoundaryImage
+import all HigherToposTheory.Chapter1.CoherentBoundaryPaths
+import all HigherToposTheory.Chapter1.CubicalBoundaryLifting
+import all HigherToposTheory.Chapter5.RealizedCoherentBoundary
+import Mathlib.AlgebraicTopology.SimplicialSet.ProdStdSimplex
 import HigherToposTheory.Chapter4.CategoricalEquivalenceConverse
 public import Mathlib.AlgebraicTopology.SimplicialSet.FundamentalGroupoid.Basic
 public import Mathlib.AlgebraicTopology.SimplicialSet.HoFunctorMonoidal
@@ -23,13 +29,17 @@ square whose sides are the four triangular faces, with the two upper sides
 given by composition with the original edge. The endpoint-path calculation
 generalizes the one in `Chapter4.IntervalIdempotentObstruction`.
 
-For the converse the coherent isomorphism gives an actual square in the
-endomorphism mapping space. The endpoint filler equivalence also gives a
-way to return a cube filler to the original quasicategory with its boundary
-fixed. The remaining comparison for the source proof is with the
-endpoint boundary of the four prescribed triangles `σ'`, `σₙ`, `τₙ`, and
-`τₙ₊₁`, in faces 3, 2, 1, and 0 respectively. The two-cone argument
-continues on printed p. 313 (PDF p. 331).
+For the converse, the endpoint of the realized boundary of a tetrahedron is
+the boundary of a square. Its lower sides come from the two faces containing
+the long edge. Its upper sides are the whiskerings of the other two faces.
+Filling the prescribed tetrahedral boundary is equivalent to commutativity
+of this square in the fundamental groupoid of its endpoint mapping space.
+The square uses the two triangles from the pinned
+`LeanFormalizations.Quasicategories.SimplicialSquareGluing` construction.
+
+The source proof uses this criterion for the four faces `σ'`, `σₙ`, `τₙ`,
+and `τₙ₊₁` in faces 3, 2, 1, and 0. The two-cone argument continues on
+printed p. 313 (PDF p. 331).
 -/
 
 @[expose] public section
@@ -46,23 +56,45 @@ noncomputable section
 
 variable {D : Type v} [Category.{u} D] [SimplicialCategory D]
 
+/-- Composition of vertices of enriched mapping spaces, in diagram order. -/
+def enrichedCompositionVertex {E : Type v} [EnrichedCategory SSet.{u} E] {x y z : E}
+    (a : (x ⟶[SSet.{u}] y) _⦋0⦌) (b : (y ⟶[SSet.{u}] z) _⦋0⦌) :
+    (x ⟶[SSet.{u}] z) _⦋0⦌ :=
+  (eComp SSet.{u} x y z).app (op ⦋0⦌) (a, b)
+
+/-- Composition of two paths in the enriched mapping spaces. -/
+def enrichedCompositionEdge {E : Type v} [EnrichedCategory SSet.{u} E] {x y z : E}
+    {a a' : (x ⟶[SSet.{u}] y) _⦋0⦌} {b b' : (y ⟶[SSet.{u}] z) _⦋0⦌}
+    (f : Edge a a') (g : Edge b b') :
+    Edge (enrichedCompositionVertex a b) (enrichedCompositionVertex a' b') :=
+  (Edge.ofTruncated (f.toTruncated.tensor g.toTruncated)).map (eComp SSet.{u} x y z)
+
+/-- The associator identifies the vertices for the two iterated composites. -/
+theorem enrichedCompositionVertex_assoc {E : Type v} [EnrichedCategory SSet.{u} E]
+    {w x y z : E}
+    (a : (w ⟶[SSet.{u}] x) _⦋0⦌) (b : (x ⟶[SSet.{u}] y) _⦋0⦌)
+    (c : (y ⟶[SSet.{u}] z) _⦋0⦌) :
+    enrichedCompositionVertex (enrichedCompositionVertex a b) c =
+      enrichedCompositionVertex a (enrichedCompositionVertex b c) :=
+  congrArg (fun f ↦ f.app (op ⦋0⦌) ((a, b), c)) (e_assoc' SSet.{u} w x y z).symm
+
 /-- Composition of two vertices of an enriched endomorphism space, in diagram order. -/
 def enrichedEndomorphismComp {x : D} (a b : (x ⟶[SSet.{u}] x) _⦋0⦌) :
     (x ⟶[SSet.{u}] x) _⦋0⦌ :=
-  (eComp SSet.{u} x x x).app (op ⦋0⦌) (a, b)
+  enrichedCompositionVertex a b
 
 /-- The edge obtained by applying enriched composition to a pair of edges. -/
 def enrichedEndomorphismEdgeComp {x : D} {a b c d : (x ⟶[SSet.{u}] x) _⦋0⦌}
     (f : Edge a b) (g : Edge c d) :
     Edge (enrichedEndomorphismComp a c) (enrichedEndomorphismComp b d) :=
-  (Edge.ofTruncated (f.toTruncated.tensor g.toTruncated)).map (eComp SSet.{u} x x x)
+  enrichedCompositionEdge f g
 
 /-- On vertices, the enriched associator is induced by the associator of the
 cartesian product of simplicial sets. -/
 theorem enrichedEndomorphismComp_assoc {x : D} (a b c : (x ⟶[SSet.{u}] x) _⦋0⦌) :
     enrichedEndomorphismComp (enrichedEndomorphismComp a b) c =
       enrichedEndomorphismComp a (enrichedEndomorphismComp b c) :=
-  congrArg (fun f ↦ f.app (op ⦋0⦌) ((a, b), c)) (e_assoc' SSet.{u} x x x x).symm
+  enrichedCompositionVertex_assoc a b c
 
 /-- The product on the fundamental groupoid induced by enriched composition on
 the Kan endomorphism space. The product comparison comes from Mathlib's monoidal
@@ -706,6 +738,683 @@ theorem exists_simplex_filling_boundary_iff_coherentRealization_cube
     exact exists_simplex_filling_boundary_of_isCategoricalEquivalence (C := C)
       (topologicalCoherentRealizationUnit_isCategoricalEquivalence C) b (E.symm t).val (E.symm t).prop
 
+
+section Tetrahedron
+
+open CoherentBoundary RealizedCoherentBoundary CoherentNerveBoundaryFillers
+
+private abbrev tetraFace (i : Fin 4) :
+    cosimplicialThickening.{u}.obj ⦋2⦌ ⟶ coherentRealization.obj (∂Δ[3] : SSet.{u}) :=
+  coherentRealizationStdSimplexIso.inv.app ⦋2⦌ ≫ coherentRealization.map (boundary.ι i)
+
+private theorem tetraFace_obj (i : Fin 4) (j : Fin 3) :
+    (tetraFace.{u} i).obj (node j) = boundaryVertex 2 (i.succAbove j) := by
+  apply coherentBoundaryToThickening_objects_injective 2
+  rw [boundaryVertex_label]
+  exact congrArg (fun F : cosimplicialThickening.{u}.obj ⦋2⦌ ⟶
+    cosimplicialThickening.obj ⦋3⦌ ↦ F.obj (node j)) (face_to_boundary_to_thickening i)
+
+private def chartHom {m : ℕ} (i j : Fin (m + 2)) :
+    (boundaryVertex.{u} m i ⟶[SSet.{u}] boundaryVertex m j) ⟶
+      nerve (Path (node i) (node j)) :=
+  (coherentBoundaryToThickening m).map _ _ ≫
+    eqToHom (congrArg₂ (fun x y : cosimplicialThickening.{u}.obj ⦋m + 1⦌ ↦
+      x ⟶[SSet.{u}] y) (boundaryVertex_label m i) (boundaryVertex_label m j))
+
+private def faceHom (i : Fin 4) (j k : Fin 3) :
+    nerve (Path (node.{u} j) (node k)) ⟶
+      (boundaryVertex.{u} 2 (i.succAbove j) ⟶[SSet.{u}] boundaryVertex 2 (i.succAbove k)) :=
+  (tetraFace i).map (node j) (node k) ≫
+    eqToHom (congrArg₂ (fun x y : coherentRealization.obj (∂Δ[3] : SSet.{u}) ↦
+      x ⟶[SSet.{u}] y) (tetraFace_obj i j) (tetraFace_obj i k))
+
+private theorem map_obj_cast {A B : SmallSimplicialCategory.{u}} (F : A ⟶ B)
+    {x y x' y' : A} (hx : x = x') (hy : y = y') :
+    eqToHom (congrArg₂ (fun a b : A ↦ a ⟶[SSet.{u}] b) hx hy) ≫ F.map x' y' =
+      F.map x y ≫ eqToHom (congrArg₂ (fun a b : A ↦ F.obj a ⟶[SSet.{u}] F.obj b) hx hy) := by
+  subst x' y'
+  simp
+
+set_option backward.isDefEq.respectTransparency false in
+private theorem faceHom_chart (i : Fin 4) (j k : Fin 3) :
+    faceHom.{u} i j k ≫ chartHom  (i.succAbove j) (i.succAbove k) =
+      nerveMap (SimplicialThickening.functorMap (SimplexCategory.δ i).toOrderHom.uliftMap
+        (node.{u} j) (node k)) := by
+  unfold faceHom chartHom
+  rw [Category.assoc, ← Category.assoc (eqToHom _) ((coherentBoundaryToThickening 2).map _ _),
+    map_obj_cast _ (tetraFace_obj i j) (tetraFace_obj i k)]
+  simp only [Category.assoc, eqToHom_trans]
+  rw [← Category.assoc]
+  exact RealizedCoherentBoundary.map_eq_of_eq (face_to_boundary_to_thickening i) (node j) (node k)
+
+private theorem chartHom_comp {m : ℕ} {i j k : Fin (m + 2)} {A : SSet.{u}}
+    (f : A ⟶ (boundaryVertex.{u} m i ⟶[SSet.{u}] boundaryVertex m j))
+    (g : A ⟶ (boundaryVertex.{u} m j ⟶[SSet.{u}] boundaryVertex m k)) :
+    lift f g ≫ eComp SSet.{u} _ _ _ ≫ chartHom i k =
+      lift (f ≫ chartHom i j) (g ≫ chartHom j k) ≫
+        eComp SSet.{u} (node i) (node j) (node k) := by
+  have h {x y z x' y' z' : cosimplicialThickening.{u}.obj ⦋m + 1⦌}
+      (hx : x = x') (hy : y = y') (hz : z = z')
+      (f' : A ⟶ (x ⟶[SSet.{u}] y)) (g' : A ⟶ (y ⟶[SSet.{u}] z)) :
+      (lift f' g' ≫ eComp SSet.{u} x y z) ≫
+        eqToHom (congrArg₂ (fun x y : cosimplicialThickening.{u}.obj ⦋m + 1⦌ ↦ x ⟶[SSet.{u}] y) hx hz) =
+      lift (f' ≫ eqToHom (congrArg₂ (fun x y : cosimplicialThickening.{u}.obj ⦋m + 1⦌ ↦ x ⟶[SSet.{u}] y) hx hy))
+        (g' ≫ eqToHom (congrArg₂ (fun x y : cosimplicialThickening.{u}.obj ⦋m + 1⦌ ↦ x ⟶[SSet.{u}] y) hy hz)) ≫
+        eComp SSet.{u} x' y' z' := by
+    subst x' y' z'
+    simp
+  unfold chartHom
+  rw [← Category.assoc (eComp _ _ _ _) _ _, (coherentBoundaryToThickening m).map_comp,
+    ← Category.assoc, ← Category.assoc, lift_map]
+  rw [← Category.assoc]
+  simpa only [Category.assoc] using! h (boundaryVertex_label m i) (boundaryVertex_label m j) (boundaryVertex_label m k) _ _
+
+private theorem chartHom_endpoint (m : ℕ) :
+    chartHom.{u} (m := m) 0 (Fin.last (m + 1)) ≫ (endpointCubeIso m).hom =
+      (boundaryHomIso m).hom ≫ (simplicialCubeBoundary m).ι := by
+  rw [boundaryHomIso_ι]
+  simp only [chartHom, simplexHomIso, Iso.trans_hom, asIso_hom]
+  rfl
+
+private def squareCoordinates : ULift.{u} (Fin 2 × Fin 2) ≃o Set (ULift.{u} (Fin 2)) := by
+  classical
+  refine
+    { toFun := fun p ↦ {i | (if i.down = 0 then p.down.1 else p.down.2) = 1}
+      invFun := fun S ↦ ULift.up (if ULift.up 0 ∈ S then 1 else 0, if ULift.up 1 ∈ S then 1 else 0)
+      left_inv := ?_
+      right_inv := ?_
+      map_rel_iff' := ?_ }
+  · rintro ⟨a,b⟩
+    apply ULift.ext
+    simp only [Set.mem_ofPred_eq]
+    fin_cases a <;> fin_cases b <;> simp
+  · intro S
+    ext ⟨i⟩
+    fin_cases i
+    · change (if ULift.up 0 ∈ S then (1 : Fin 2) else 0) = 1 ↔ ULift.up 0 ∈ S
+      split <;> simp_all
+    · change (if ULift.up 1 ∈ S then (1 : Fin 2) else 0) = 1 ↔ ULift.up 1 ∈ S
+      split <;> simp_all
+  · rintro ⟨a,b⟩ ⟨c,d⟩
+    change (∀ i : ULift.{u} (Fin 2), (if i.down = 0 then a else b) = 1 →
+      (if i.down = 0 then c else d) = 1) ↔ (a ≤ c ∧ b ≤ d)
+    have h (x y : Fin 2) : (x = 1 → y = 1) ↔ x ≤ y := by
+      fin_cases x <;> fin_cases y <;> decide
+    rw [← h a c, ← h b d]
+    constructor
+    · exact fun hs ↦ ⟨hs (ULift.up 0), hs (ULift.up 1)⟩
+    · rintro ⟨ha, hb⟩ ⟨i⟩
+      fin_cases i
+      · exact ha
+      · exact hb
+
+private def squareCubeIso : (Δ[1] : SSet.{u}) ⊗ Δ[1] ≅ simplicialCube 2 :=
+  prodStdSimplex.isoNerve 1 1 ≪≫ nerveFunctor.mapIso
+    (Cat.isoOfEquiv (C := Cat.of (ULift.{u} (Fin 2 × Fin 2)))
+      (D := Cat.of (Set (ULift.{u} (Fin 2)))) squareCoordinates.equivalence
+      squareCoordinates.symm_apply_apply squareCoordinates.apply_symm_apply
+      (fun p ↦ by
+        change (_ : p ⟶ squareCoordinates.symm (squareCoordinates p)) = _
+        exact ULift.ext (Subsingleton.elim _ _))
+      (fun p ↦ by
+        change (_ : squareCoordinates (squareCoordinates.symm p) ⟶ p) = _
+        exact Subsingleton.elim _ _))
+
+private def squareSide (i j : Fin 2) : (Δ[1] : SSet.{u}) ⟶ (Δ[1] : SSet.{u}) ⊗ Δ[1] :=
+  if i = 0 then leftCylinderEndpoint j Δ[1] else
+    lift (𝟙 _) (SSet.const (stdSimplex.obj₀Equiv.symm j))
+
+private theorem squareSide_app (i j : Fin 2) {q : SimplexCategoryᵒᵖ}
+    (z : (Δ[1] : SSet.{u}).obj q) :
+    (squareSide i j).app q z =
+      if i = 0 then (SSet.const (X := Δ[1]) (stdSimplex.obj₀Equiv.symm j) |>.app q z, z)
+      else (z, SSet.const (X := Δ[1]) (stdSimplex.obj₀Equiv.symm j) |>.app q z) := by
+  fin_cases i <;> rfl
+
+private theorem squareCubeIso_mem {n : ℕ} (z : ((Δ[1] : SSet.{u}) ⊗ Δ[1]) _⦋n⦌)
+    (i : Fin 2) (k : Fin (n + 1)) :
+    ULift.up i ∈ (squareCubeIso.hom.app _ z).obj k ↔
+      (if i = 0 then z.1 k else z.2 k) = 1 := Iff.rfl
+
+private theorem range_squareSide_le (i j : Fin 2) :
+    Subcomplex.range (squareSide i j ≫ squareCubeIso.{u}.hom) ≤ simplicialCubeBoundary 2 := by
+  rintro ⟨⟨n⟩⟩ _ ⟨z, rfl⟩
+  have h (k : Fin (n + 1)) :
+      ULift.up i ∈ (squareCubeIso.hom.app _ ((squareSide i j).app _ z)).obj k ↔ j = 1 := by
+    rw [squareCubeIso_mem, squareSide_app]
+    fin_cases i <;> rfl
+  fin_cases j
+  · apply (le_sup_of_le_right (le_iSup simplicialCubeLowerFace i)) (i := op ⦋n⦌)
+    exact fun hm ↦ by simpa using (h (Fin.last n)).mp hm
+  · apply (le_sup_of_le_left (le_iSup simplicialCubeUpperFace i)) (i := op ⦋n⦌)
+    exact (h 0).mpr rfl
+
+/-- A side of the endpoint square, with coordinate `i` fixed at `j`. -/
+@[no_expose] def endpointSquareSide (i j : Fin 2) : (Δ[1] : SSet.{u}) ⟶ (simplicialCubeBoundary 2 : SSet.{u}) :=
+  Subcomplex.lift (squareSide i j ≫ squareCubeIso.hom) (range_squareSide_le i j)
+
+private theorem endpointSquareSide_ι (i j : Fin 2) :
+    endpointSquareSide.{u} i j ≫ (simplicialCubeBoundary 2).ι =
+      squareSide i j ≫ squareCubeIso.hom :=
+  Subcomplex.lift_ι _ _
+
+private theorem squareSide_cover {q : SimplexCategoryᵒᵖ}
+    (z : (simplicialCubeBoundary.{u} 2 : SSet).obj q) :
+    ∃ (i j : Fin 2) (x : (Δ[1] : SSet.{u}).obj q), (endpointSquareSide i j).app q x = z := by
+  obtain ⟨⟨n⟩⟩ := q
+  let w := squareCubeIso.inv.app (op ⦋n⦌) z.val
+  have hw : squareCubeIso.hom.app (op ⦋n⦌) w = z.val :=
+    ConcreteCategory.congr_hom (NatTrans.congr_app squareCubeIso.inv_hom_id _) _
+  have hz := z.prop
+  simp only [simplicialCubeBoundary, Subfunctor.max_obj, Subfunctor.iSup_obj, Set.mem_union,
+    Set.mem_iUnion] at hz
+  have H (i j : Fin 2) (h : ∀ k, (if i = 0 then w.1 k else w.2 k) = j) :
+      ∃ x : (Δ[1] : SSet.{u}) _⦋n⦌, (endpointSquareSide i j).app _ x = z := by
+    refine ⟨if i = 0 then w.2 else w.1, Subtype.ext ?_⟩
+    change squareCubeIso.hom.app _ ((squareSide i j).app _ _) = z.val
+    rw [← hw, squareSide_app]
+    congr 1
+    fin_cases i
+    · exact Prod.ext (stdSimplex.ext _ _ fun k ↦ (h k).symm) rfl
+    · exact Prod.ext rfl (stdSimplex.ext _ _ fun k ↦ (h k).symm)
+  rcases hz with ⟨i, hi⟩ | ⟨i, hi⟩
+  · refine ⟨i, 1, H i 1 fun k ↦ ?_⟩
+    apply (squareCubeIso_mem w i k).mp
+    rw [hw]
+    exact leOfHom (z.val.map (homOfLE (Fin.zero_le k))) hi
+  · refine ⟨i, 0, H i 0 fun k ↦ ?_⟩
+    have hne : (if i = 0 then w.1 k else w.2 k) ≠ 1 := by
+      intro he
+      have hm := (squareCubeIso_mem w i k).mpr he
+      rw [hw] at hm
+      exact hi (leOfHom (z.val.map (homOfLE (Fin.le_last k))) hm)
+    generalize he : (if i = 0 then w.1 k else w.2 k) = b at *
+    fin_cases b
+    · rfl
+    · exact (hne rfl).elim
+
+private theorem hom_ext_of_cover {I : Type} {A X M : SSet.{u}}
+    (side : I → (A ⟶ X))
+    (cover : ∀ (q : SimplexCategoryᵒᵖ) (z : X.obj q), ∃ i x, (side i).app q x = z)
+    {f g : X ⟶ M} (h : ∀ i, side i ≫ f = side i ≫ g) : f = g := by
+  refine NatTrans.ext (funext fun q ↦ ?_)
+  apply ConcreteCategory.hom_ext
+  intro z
+  obtain ⟨i, x, hx⟩ := cover q z
+  have h' : f.app q ((side i).app q x) = g.app q ((side i).app q x) :=
+    ConcreteCategory.congr_hom (NatTrans.congr_app (h i) q) x
+  exact (congrArg (f.app q) hx.symm).trans (h'.trans (congrArg (g.app q) hx))
+
+private theorem endpointSquareSide_hom_ext {M : SSet.{u}}
+    {f g : (simplicialCubeBoundary 2 : SSet.{u}) ⟶ M}
+    (h : ∀ i j, endpointSquareSide i j ≫ f = endpointSquareSide i j ≫ g) : f = g :=
+  hom_ext_of_cover (fun p : Fin 2 × Fin 2 ↦ endpointSquareSide p.1 p.2)
+    (fun _ z ↦ by
+      obtain ⟨i, j, x, hx⟩ := squareSide_cover z
+      exact ⟨(i, j), x, hx⟩)
+    (fun p ↦ h p.1 p.2)
+
+open LeanFormalizations.Quasicategories.SimplicialSquareGluing in
+private theorem square_commutes {M : SSet.{u}}
+    {a b c d : M _⦋0⦌} (f : Edge a b) (g : Edge b d) (h : Edge a c) (k : Edge c d)
+    (s : (Δ[1] : SSet.{u}) ⊗ Δ[1] ⟶ M)
+    (hf : SSet.ι₀ ≫ s = SSet.yonedaEquiv.symm f.edge)
+    (hg : leftCylinderEndpoint 1 Δ[1] ≫ s = SSet.yonedaEquiv.symm g.edge)
+    (hh : leftCylinderEndpoint 0 Δ[1] ≫ s = SSet.yonedaEquiv.symm h.edge)
+    (hk : SSet.ι₁ ≫ s = SSet.yonedaEquiv.symm k.edge) :
+    FundamentalGroupoid.homMk f ≫ FundamentalGroupoid.homMk g =
+      FundamentalGroupoid.homMk h ≫ FundamentalGroupoid.homMk k := by
+  let t := SSet.yonedaEquiv (triangle10 ≫ s)
+  let t' := SSet.yonedaEquiv (triangle01 ≫ s)
+  have δ10₂ : stdSimplex.δ 2 ≫ triangle10.{u} = SSet.ι₀ := by
+    apply CartesianMonoidalCategory.hom_ext <;>
+      simp only [triangle10, Category.assoc, lift_fst, lift_snd, ι₀_fst, ι₀_snd] <;> decide
+  have δ10₀ : stdSimplex.δ 0 ≫ triangle10.{u} = leftCylinderEndpoint 1 Δ[1] := by
+    apply CartesianMonoidalCategory.hom_ext <;>
+      simp only [triangle10, leftCylinderEndpoint, Category.assoc, lift_fst, lift_snd] <;> decide
+  have δ01₂ : stdSimplex.δ 2 ≫ triangle01.{u} = leftCylinderEndpoint 0 Δ[1] := by
+    apply CartesianMonoidalCategory.hom_ext <;>
+      simp only [triangle01, leftCylinderEndpoint, Category.assoc, lift_fst, lift_snd] <;> decide
+  have δ01₀ : stdSimplex.δ 0 ≫ triangle01.{u} = SSet.ι₁ := by
+    apply CartesianMonoidalCategory.hom_ext <;>
+      simp only [triangle01, Category.assoc, lift_fst, lift_snd, ι₁_fst, ι₁_snd] <;> decide
+  have face {i : Fin 3} {v : (Δ[2] : SSet.{u}) ⟶ M} {e : M _⦋1⦌}
+      (he : stdSimplex.δ i ≫ v = SSet.yonedaEquiv.symm e) :
+      M.δ i (SSet.yonedaEquiv v) = e := by
+    apply SSet.yonedaEquiv.symm.injective
+    rwa [← stdSimplex.δ_comp_yonedaEquiv_symm, Equiv.symm_apply_apply]
+  have h₂ : M.δ 2 t = f.edge := face (by rw [← Category.assoc, δ10₂, hf])
+  have h₀ : M.δ 0 t = g.edge := face (by rw [← Category.assoc, δ10₀, hg])
+  let e : Edge a d := Edge.mk (M.δ 1 t)
+    (by rw [show M.δ 1 (M.δ 1 t) = M.δ 1 (M.δ 2 t) from by
+              exact (SSet.δ_comp_δ_apply (by decide : (1 : Fin 2) ≤ (1 : Fin 2)) t).symm,
+            h₂, f.src_eq])
+    (by rw [show M.δ 0 (M.δ 1 t) = M.δ 0 (M.δ 0 t) from by
+              exact SSet.δ_comp_δ_apply (by decide : (0 : Fin 2) ≤ (0 : Fin 2)) t,
+            h₀, g.tgt_eq])
+  have h₁' : M.δ 1 t' = e.edge := by
+    apply SSet.yonedaEquiv.symm.injective
+    dsimp [t, t', e]
+    rw [← stdSimplex.δ_comp_yonedaEquiv_symm, ← stdSimplex.δ_comp_yonedaEquiv_symm,
+      Equiv.symm_apply_apply, Equiv.symm_apply_apply, ← Category.assoc, ← Category.assoc,
+      δ₁_triangle10, δ₁_triangle01]
+  exact (Edge.CompStruct.mk (e₀₁ := f) (e₁₂ := g) (e₀₂ := e) t h₂ h₀ rfl).homMk_comp.trans
+    (Edge.CompStruct.mk (e₀₁ := h) (e₁₂ := k) (e₀₂ := e) t'
+      (face (by rw [← Category.assoc, δ01₂, hh]))
+      (face (by rw [← Category.assoc, δ01₀, hk])) h₁').homMk_comp.symm
+
+private def trianglePath : (Δ[1] : SSet.{u}) ⟶ nerve (Path (node (0 : Fin 3)) (node 2)) :=
+  SSet.yonedaEquiv.symm (ComposableArrows.mk₁
+    (fromEndpoint (by decide) (spine (0 : Fin 3) 1 2 (by decide) (by decide))))
+
+private def edgePath {n : ℕ} (i j : Fin (n + 1)) (h : i ≤ j) :
+    (Δ[1] : SSet.{u}) ⟶ nerve (Path (node.{u} i) (node j)) :=
+  SSet.yonedaEquiv.symm (ComposableArrows.mk₁ (𝟙 (endpoint i j h)))
+
+private abbrev tetraHom (i j : Fin 4) :=
+  boundaryVertex.{u} 2 i ⟶[SSet.{u}] boundaryVertex 2 j
+
+private def boundaryComp {i j k : Fin 4} (f : (Δ[1] : SSet.{u}) ⟶ tetraHom i j)
+    (g : (Δ[1] : SSet.{u}) ⟶ tetraHom j k) : (Δ[1] : SSet.{u}) ⟶ tetraHom i k :=
+  lift f g ≫ eComp SSet.{u} (boundaryVertex 2 i) (boundaryVertex 2 j) (boundaryVertex 2 k)
+
+private def actualTetraSide (i j : Fin 2) : (Δ[1] : SSet.{u}) ⟶ tetraHom 0 3 :=
+  if i = 0 then
+    if j = 0 then trianglePath ≫ faceHom 1 0 2
+    else boundaryComp (i := 0) (j := 1) (k := 3)
+      (edgePath 0 1 (by decide) ≫ faceHom 3 0 1) (trianglePath ≫ faceHom 0 0 2)
+  else
+    if j = 0 then trianglePath ≫ faceHom 2 0 2
+    else boundaryComp (i := 0) (j := 2) (k := 3)
+      (trianglePath ≫ faceHom 3 0 2) (edgePath 1 2 (by decide) ≫ faceHom 0 1 2)
+
+private abbrev facePath (i : Fin 4) (j k : Fin 3)
+    (f : (Δ[1] : SSet.{u}) ⟶ nerve (Path (node j) (node k))) :=
+  f ≫ nerveMap (SimplicialThickening.functorMap (SimplexCategory.δ i).toOrderHom.uliftMap
+    (node.{u} j) (node k))
+
+private theorem facePath_eq (i : Fin 4) (j k : Fin 3)
+    (f : (Δ[1] : SSet.{u}) ⟶ nerve (Path (node j) (node k))) :
+    (f ≫ faceHom i j k) ≫ chartHom (i.succAbove j) (i.succAbove k) = facePath i j k f := by
+  rw [Category.assoc, faceHom_chart]
+  rfl
+
+private def chartTetraSide (i j : Fin 2) : (Δ[1] : SSet.{u}) ⟶
+    nerve (Path (node (0 : Fin 4)) (node 3)) :=
+  if i = 0 then
+    if j = 0 then facePath 1 0 2 trianglePath
+    else lift (facePath 3 0 1 (edgePath 0 1 (by decide))) (facePath 0 0 2 trianglePath) ≫
+      eComp SSet.{u} (node (0 : Fin 4)) (node 1) (node 3)
+  else
+    if j = 0 then facePath 2 0 2 trianglePath
+    else lift (facePath 3 0 2 trianglePath) (facePath 0 1 2 (edgePath 1 2 (by decide))) ≫
+      eComp SSet.{u} (node (0 : Fin 4)) (node 2) (node 3)
+
+private theorem actualTetraSide_chartHom (i j : Fin 2) :
+    actualTetraSide.{u} i j ≫ chartHom 0 3 = chartTetraSide i j := by
+  fin_cases i <;> fin_cases j
+  · exact facePath_eq 1 0 2 trianglePath
+  · change boundaryComp _ _ ≫ _ = _
+    rw [boundaryComp, Category.assoc, chartHom_comp]
+    exact congrArg₂ (fun p q ↦ lift p q ≫ eComp SSet.{u} (node (0 : Fin 4)) (node 1) (node 3))
+      (facePath_eq 3 0 1 (edgePath 0 1 (by decide))) (facePath_eq 0 0 2 trianglePath)
+  · exact facePath_eq 2 0 2 trianglePath
+  · change boundaryComp _ _ ≫ _ = _
+    rw [boundaryComp, Category.assoc, chartHom_comp]
+    exact congrArg₂ (fun p q ↦ lift p q ≫ eComp SSet.{u} (node (0 : Fin 4)) (node 2) (node 3))
+      (facePath_eq 3 0 2 trianglePath) (facePath_eq 0 1 2 (edgePath 1 2 (by decide)))
+
+private theorem yoneda_comp_obj {n : ℕ} {i j k : Fin (n + 1)}
+    (f : (Δ[1] : SSet.{u}) ⟶ nerve (Path (node i) (node j)))
+    (g : (Δ[1] : SSet.{u}) ⟶ nerve (Path (node j) (node k))) (t : Fin 2) :
+    (SSet.yonedaEquiv (lift f g ≫ eComp SSet.{u} (node i) (node j) (node k))).obj t =
+      (SSet.yonedaEquiv f).obj t ≫ (SSet.yonedaEquiv g).obj t := rfl
+
+private theorem facePath_set (i : Fin 4) (j k : Fin 3)
+    (f : (Δ[1] : SSet.{u}) ⟶ nerve (Path (node j) (node k))) (t : Fin 2) :
+    ((SSet.yonedaEquiv (facePath i j k f)).obj t).I =
+      (SimplexCategory.δ i).toOrderHom.uliftMap '' ((SSet.yonedaEquiv f).obj t).I := rfl
+
+private theorem trianglePath_set (t : Fin 2) :
+    ((SSet.yonedaEquiv trianglePath.{u}).obj t).I =
+      if t = 0 then {ULift.up 0, ULift.up 2} else {ULift.up 0, ULift.up 1, ULift.up 2} := by
+  unfold trianglePath
+  erw [Equiv.apply_symm_apply]
+  fin_cases t
+  · rfl
+  · change (({ULift.up 0, ULift.up 1} : Set (ULift.{u} (Fin 3))) ∪
+      {ULift.up 1, ULift.up 2}) = {ULift.up 0, ULift.up 1, ULift.up 2}
+    ext x
+    simp only [Set.mem_union, Set.mem_insert_iff, Set.mem_singleton_iff]
+    tauto
+
+private theorem edgePath_set {n : ℕ} (i j : Fin (n + 1)) (h : i ≤ j) (t : Fin 2) :
+    ((SSet.yonedaEquiv (edgePath.{u} i j h)).obj t).I = {ULift.up i, ULift.up j} := by
+  unfold edgePath
+  erw [Equiv.apply_symm_apply]
+  fin_cases t <;> rfl
+
+set_option maxHeartbeats 600000 in
+private theorem actualTetraSide_chart (i j : Fin 2) :
+    actualTetraSide.{u} i j ≫ chartHom 0 3 ≫ (endpointCubeIso 2).hom =
+      squareSide i j ≫ squareCubeIso.hom := by
+  rw [← Category.assoc, actualTetraSide_chartHom]
+  apply SSet.yonedaEquiv.injective
+  apply nerve.ext_of_isThin
+  funext t
+  ext ⟨k⟩
+  rw [SSet.yonedaEquiv_comp, SSet.yonedaEquiv_comp, endpointCubeIso_app_mem, squareCubeIso_mem]
+  have hs : SSet.yonedaEquiv (squareSide.{u} i j) =
+      (squareSide i j).app (op ⦋1⦌) (SSet.yonedaEquiv (𝟙 (Δ[1] : SSet.{u}))) := rfl
+  rw [hs, squareSide_app]
+  have comp_set {n : ℕ} {a b c : Thick.{u} n} (p : Path a b) (q : Path b c) :
+      (p ≫ q).I = p.I ∪ q.I := rfl
+  fin_cases i <;> fin_cases j <;> fin_cases k <;> fin_cases t
+  all_goals
+    simp [chartTetraSide, CoherentBoundary.interiorVertex]
+    try erw [yoneda_comp_obj, comp_set]
+    repeat' erw [facePath_set]
+    repeat' erw [trianglePath_set]
+    try erw [edgePath_set]
+    simp only [ite_true, ite_false, show (1 : Fin 2) ≠ 0 by decide,
+      Set.image_insert_eq, Set.image_singleton, Set.mem_union, Set.mem_insert_iff,
+      Set.mem_singleton_iff]
+    decide
+
+private theorem actualTetraSide_boundaryHomIso (i j : Fin 2) :
+    actualTetraSide.{u} i j ≫ (boundaryHomIso 2).hom = endpointSquareSide i j := by
+  apply (cancel_mono (simplicialCubeBoundary 2).ι).mp
+  rw [Category.assoc, ← chartHom_endpoint, endpointSquareSide_ι]
+  exact actualTetraSide_chart i j
+
+set_option backward.isDefEq.respectTransparency false in
+private theorem tetraFace_action {D : SmallSimplicialCategory.{u}}
+    (b : (∂Δ[3] : SSet.{u}) ⟶ simplicialNerveFunctor.obj D) (i : Fin 4) :
+    tetraFace i ≫ boundaryAdjunct b = SSet.yonedaEquiv (boundary.ι i ≫ b) := by
+  let G := boundaryAdjunct b
+  let F := SSet.yonedaEquiv (boundary.ι i ≫ b)
+  let e := coherentRealizationStdSimplexIso.{u}.app ⦋2⦌
+  apply (cancel_epi e.hom).mp
+  have he : coherentRealizationAdjunction.homEquiv _ _ e.hom = SSet.yonedaEquiv.symm
+      (𝟙 (cosimplicialThickening.{u}.obj ⦋2⦌)) := ordinal_adjunct 1
+  change e.hom ≫ (e.inv ≫ coherentRealization.map (boundary.ι i)) ≫ G = e.hom ≫ F
+  rw [← Category.assoc e.hom, Iso.hom_inv_id_assoc]
+  apply (coherentRealizationAdjunction.homEquiv _ _).injective
+  rw [Adjunction.homEquiv_naturality_left, Equiv.apply_symm_apply,
+    Adjunction.homEquiv_naturality_right, he]
+  apply SSet.yonedaEquiv.injective
+  rw [SSet.yonedaEquiv_comp, SSet.yonedaEquiv_comp, Equiv.apply_symm_apply]
+  exact (Category.id_comp F).symm
+
+/-- The long Hom path used for a 2-simplex of a coherent nerve. It travels
+from the direct edge to the enriched composite of the other two edges. -/
+@[no_expose] def coherentNerveTrianglePath {D : SmallSimplicialCategory.{u}}
+    (t : (Δ[2] : SSet.{u}) ⟶ simplicialNerveFunctor.obj D) :
+    (Δ[1] : SSet.{u}) ⟶
+      ((SSet.yonedaEquiv t).obj ⟨ULift.up 0⟩ ⟶[SSet.{u}]
+        (SSet.yonedaEquiv t).obj ⟨ULift.up 2⟩) :=
+  trianglePath ≫ (SSet.yonedaEquiv t).map (node 0) (node 2)
+
+private theorem faceHom_action {D : SmallSimplicialCategory.{u}}
+    (b : (∂Δ[3] : SSet.{u}) ⟶ simplicialNerveFunctor.obj D) (i : Fin 4) (j k : Fin 3) :
+    let F := SSet.yonedaEquiv (boundary.ι i ≫ b)
+    let G := boundaryAdjunct b
+    let h (l : Fin 3) : F.obj (node l) = G.obj (boundaryVertex 2 (i.succAbove l)) :=
+      (congrArg (fun E : cosimplicialThickening.{u}.obj ⦋2⦌ ⟶ D ↦ E.obj (node l))
+        (tetraFace_action b i)).symm.trans (congrArg G.obj (tetraFace_obj i l))
+    faceHom i j k ≫ G.map _ _ =
+      F.map (node j) (node k) ≫ eqToHom (congrArg₂ (fun x y : D ↦ x ⟶[SSet.{u}] y) (h j) (h k)) := by
+  dsimp only [faceHom]
+  refine (Category.assoc _ _ _).trans ?_
+  refine (congrArg ((tetraFace i).map _ _ ≫ ·)
+    (map_obj_cast _ (tetraFace_obj i j) (tetraFace_obj i k))).trans ?_
+  refine (Category.assoc _ _ _).symm.trans ?_
+  have hh := RealizedCoherentBoundary.map_eq_of_eq (tetraFace_action b i).symm (node j) (node k)
+  exact (congrArg (· ≫ _) hh.symm).trans
+    ((Category.assoc _ _ _).trans (congrArg (_ ≫ ·) (eqToHom_trans _ _)))
+
+private def realizedTetrahedronSide {D : SmallSimplicialCategory.{u}}
+    (b : (∂Δ[3] : SSet.{u}) ⟶ simplicialNerveFunctor.obj D) (i j : Fin 2) :
+    (Δ[1] : SSet.{u}) ⟶ endpointHom b :=
+  actualTetraSide i j ≫ (boundaryAdjunct b).map _ _
+
+private theorem realizedTetrahedronSide_eq {D : SmallSimplicialCategory.{u}}
+    (b : (∂Δ[3] : SSet.{u}) ⟶ simplicialNerveFunctor.obj D) (i j : Fin 2) :
+    realizedTetrahedronSide b i j = endpointSquareSide i j ≫ endpointBoundaryMap b := by
+  rw [← actualTetraSide_boundaryHomIso, realizedTetrahedronSide, endpointBoundaryMap,
+    Category.assoc, Iso.hom_inv_id_assoc]
+  rfl
+
+private abbrev tetraVertex {D : SmallSimplicialCategory.{u}}
+    (B : (∂Δ[3] : SSet.{u}) ⟶ simplicialNerveFunctor.obj D) (j : Fin 4) :=
+  (boundaryAdjunct B).obj (boundaryVertex 2 j)
+
+private theorem tetraFaceObjEq {D : SmallSimplicialCategory.{u}}
+    (B : (∂Δ[3] : SSet.{u}) ⟶ simplicialNerveFunctor.obj D) (i : Fin 4) (l : Fin 3) :
+    (SSet.yonedaEquiv (boundary.ι i ≫ B)).obj (node l) = tetraVertex B (i.succAbove l) :=
+  (congrArg (fun E : cosimplicialThickening.{u}.obj ⦋2⦌ ⟶ D ↦ E.obj (node l))
+    (tetraFace_action B i)).symm.trans (congrArg (boundaryAdjunct B).obj (tetraFace_obj i l))
+
+private def tetraFaceMap {D : SmallSimplicialCategory.{u}}
+    (B : (∂Δ[3] : SSet.{u}) ⟶ simplicialNerveFunctor.obj D) (i : Fin 4) (j k : Fin 3) :
+    nerve (Path (node.{u} j) (node k)) ⟶
+      (tetraVertex B (i.succAbove j) ⟶[SSet.{u}] tetraVertex B (i.succAbove k)) :=
+  (SSet.yonedaEquiv (boundary.ι i ≫ B)).map (node j) (node k) ≫
+    eqToHom (congrArg₂ (fun x y : D ↦ x ⟶[SSet.{u}] y) (tetraFaceObjEq B i j) (tetraFaceObjEq B i k))
+
+private theorem faceHom_action' {D : SmallSimplicialCategory.{u}}
+    (B : (∂Δ[3] : SSet.{u}) ⟶ simplicialNerveFunctor.obj D) (i : Fin 4) (j k : Fin 3) :
+    faceHom i j k ≫ (boundaryAdjunct B).map _ _ = tetraFaceMap B i j k :=
+  faceHom_action B i j k
+
+/-- The sides of the endpoint square, with coordinate `i` fixed at `j`.
+The sides `(1, 0)` and `(0, 0)` come from faces 2 and 1. The side
+`(0, 1)` is face 0 precomposed with edge 01, and the side `(1, 1)`
+is face 3 postcomposed with edge 23. -/
+@[no_expose] def coherentNerveTetrahedronSide {D : SmallSimplicialCategory.{u}}
+    (B : (∂Δ[3] : SSet.{u}) ⟶ simplicialNerveFunctor.obj D) (i j : Fin 2) :
+    (Δ[1] : SSet.{u}) ⟶ endpointHom B :=
+  if i = 0 then
+    if j = 0 then trianglePath ≫ tetraFaceMap B 1 0 2
+    else lift (edgePath 0 1 (by decide) ≫ tetraFaceMap B 3 0 1)
+        (trianglePath ≫ tetraFaceMap B 0 0 2) ≫
+      eComp SSet.{u} (tetraVertex B 0) (tetraVertex B 1) (tetraVertex B 3)
+  else
+    if j = 0 then trianglePath ≫ tetraFaceMap B 2 0 2
+    else lift (trianglePath ≫ tetraFaceMap B 3 0 2)
+        (edgePath 1 2 (by decide) ≫ tetraFaceMap B 0 1 2) ≫
+      eComp SSet.{u} (tetraVertex B 0) (tetraVertex B 2) (tetraVertex B 3)
+
+set_option backward.isDefEq.respectTransparency false in
+private theorem realizedTetrahedronSide_faces {D : SmallSimplicialCategory.{u}}
+    (B : (∂Δ[3] : SSet.{u}) ⟶ simplicialNerveFunctor.obj D) (i j : Fin 2) :
+    realizedTetrahedronSide B i j = coherentNerveTetrahedronSide B i j := by
+  unfold realizedTetrahedronSide coherentNerveTetrahedronSide actualTetraSide
+  split <;> split
+  · exact Category.assoc _ _ _ |>.trans (congrArg (trianglePath ≫ ·) (faceHom_action' B 1 0 2))
+  · simp only [boundaryComp, Category.assoc, (boundaryAdjunct B).map_comp, lift_map_assoc]
+    exact congrArg₂ (fun p q ↦ lift p q ≫
+        eComp SSet.{u} (tetraVertex B 0) (tetraVertex B 1) (tetraVertex B 3))
+      (congrArg (edgePath 0 1 (by decide) ≫ ·) (faceHom_action' B 3 0 1))
+      (congrArg (trianglePath ≫ ·) (faceHom_action' B 0 0 2))
+  · exact Category.assoc _ _ _ |>.trans (congrArg (trianglePath ≫ ·) (faceHom_action' B 2 0 2))
+  · simp only [boundaryComp, Category.assoc, (boundaryAdjunct B).map_comp, lift_map_assoc]
+    exact congrArg₂ (fun p q ↦ lift p q ≫
+        eComp SSet.{u} (tetraVertex B 0) (tetraVertex B 2) (tetraVertex B 3))
+      (congrArg (trianglePath ≫ ·) (faceHom_action' B 3 0 2))
+      (congrArg (edgePath 1 2 (by decide) ≫ ·) (faceHom_action' B 0 1 2))
+
+/-- The sides calculated from the actual triangular faces are the four
+restrictions of the endpoint cubical boundary. Coordinates 0 and 1
+correspond to the interior vertices 1 and 2 of the tetrahedron. -/
+theorem coherentNerveTetrahedronSide_eq {D : SmallSimplicialCategory.{u}}
+    (b : (∂Δ[3] : SSet.{u}) ⟶ simplicialNerveFunctor.obj D) (i j : Fin 2) :
+    coherentNerveTetrahedronSide b i j = endpointSquareSide i j ≫ endpointBoundaryMap b :=
+  (realizedTetrahedronSide_faces b i j).symm.trans (realizedTetrahedronSide_eq b i j)
+
+private theorem cubeFiller_iff_square {D : SmallSimplicialCategory.{u}}
+    (b : (∂Δ[3] : SSet.{u}) ⟶ simplicialNerveFunctor.obj D) :
+    Nonempty (CubeFillers b) ↔
+      ∃ s : (Δ[1] : SSet.{u}) ⊗ Δ[1] ⟶ endpointHom b,
+        ∀ i j, squareSide i j ≫ s = coherentNerveTetrahedronSide b i j := by
+  constructor
+  · rintro ⟨⟨s, hs⟩⟩
+    refine ⟨squareCubeIso.hom ≫ s, fun i j ↦ ?_⟩
+    rw [← Category.assoc, ← endpointSquareSide_ι, Category.assoc, hs,
+      coherentNerveTetrahedronSide_eq]
+  · rintro ⟨s, hs⟩
+    refine ⟨⟨squareCubeIso.inv ≫ s, ?_⟩⟩
+    apply endpointSquareSide_hom_ext
+    intro i j
+    rw [← Category.assoc, endpointSquareSide_ι, Category.assoc, Iso.hom_inv_id_assoc,
+      hs, coherentNerveTetrahedronSide_eq]
+
+set_option backward.isDefEq.respectTransparency false in
+private theorem cubeFiller_iff_commutes {D : SmallSimplicialCategory.{u}}
+    (B : (∂Δ[3] : SSet.{u}) ⟶ simplicialNerveFunctor.obj D) [(endpointHom B).KanComplex]
+    {a b c d : (endpointHom B) _⦋0⦌}
+    (f : Edge a b) (g : Edge b d) (h : Edge a c) (k : Edge c d)
+    (hf : coherentNerveTetrahedronSide B 1 0 = SSet.yonedaEquiv.symm f.edge)
+    (hg : coherentNerveTetrahedronSide B 0 1 = SSet.yonedaEquiv.symm g.edge)
+    (hh : coherentNerveTetrahedronSide B 0 0 = SSet.yonedaEquiv.symm h.edge)
+    (hk : coherentNerveTetrahedronSide B 1 1 = SSet.yonedaEquiv.symm k.edge) :
+    Nonempty (CubeFillers B) ↔
+      FundamentalGroupoid.homMk f ≫ FundamentalGroupoid.homMk g =
+        FundamentalGroupoid.homMk h ≫ FundamentalGroupoid.homMk k := by
+  rw [cubeFiller_iff_square]
+  constructor
+  · rintro ⟨s, hs⟩
+    exact square_commutes f g h k s ((hs 1 0).trans hf) ((hs 0 1).trans hg)
+      ((hs 0 0).trans hh) ((hs 1 1).trans hk)
+  · intro hs
+    obtain ⟨s, hs₀, hs₁, hs₂, hs₃⟩ :=
+      exists_mappingSpaceSquare_of_fundamentalGroupoid_commutes f g h k hs
+    refine ⟨s, fun i j ↦ ?_⟩
+    fin_cases i <;> fin_cases j
+    · exact hs₂.trans hh.symm
+    · exact hs₁.trans hg.symm
+    · exact hs₀.trans hf.symm
+    · exact hs₃.trans hk.symm
+
+set_option backward.isDefEq.respectTransparency false in
+/-- The three-dimensional extension criterion for the four prescribed faces
+in HTT Proposition 4.4.5.20. In the canonical mapping space, `f` and `h`
+represent faces 2 and 1, and `g` and `k` represent the whiskerings of faces
+0 and 3. The endpoint of `k` is identified with that of `g` by the enriched
+associator. The conclusion fills the original boundary in `C`. -/
+theorem exists_tetrahedron_iff_endpointSquare_commutes
+    {C : SSet.{u}} [C.Quasicategory] (B : (∂Δ[3] : SSet.{u}) ⟶ C) :
+    let B' : (∂Δ[3] : SSet.{u}) ⟶ simplicialNerveFunctor.obj
+        (cgSingularEnrichmentFunctor.obj (topologicalCoherentRealization.obj C)) :=
+      B ≫ topologicalCoherentRealizationAdjunction.unit.app C
+    ∀ {a b c d : (endpointHom B') _⦋0⦌}
+      (f : Edge a b) (g : Edge b d) (h : Edge a c) (k : Edge c d),
+      coherentNerveTetrahedronSide B' 1 0 = SSet.yonedaEquiv.symm f.edge →
+      coherentNerveTetrahedronSide B' 0 1 = SSet.yonedaEquiv.symm g.edge →
+      coherentNerveTetrahedronSide B' 0 0 = SSet.yonedaEquiv.symm h.edge →
+      coherentNerveTetrahedronSide B' 1 1 = SSet.yonedaEquiv.symm k.edge →
+      ((∃ s : (Δ[3] : SSet.{u}) ⟶ C, (boundary 3).ι ≫ s = B) ↔
+        FundamentalGroupoid.homMk f ≫ FundamentalGroupoid.homMk g =
+          FundamentalGroupoid.homMk h ≫ FundamentalGroupoid.homMk k) := by
+  intro B' a b c d f g h k hf hg hh hk
+  have : (endpointHom B').KanComplex := singularEnrichmentHom_kanComplex _ _ _
+  exact (exists_simplex_filling_boundary_iff_coherentRealization_cube B).trans
+    (cubeFiller_iff_commutes B' f g h k hf hg hh hk)
+
+/-- The object at an actual vertex of a coherent-nerve tetrahedral boundary. -/
+abbrev coherentNerveTetrahedronVertex {E : SmallSimplicialCategory.{u}}
+    (B : (∂Δ[3] : SSet.{u}) ⟶ simplicialNerveFunctor.obj E) (i : Fin 4) :=
+  (boundaryAdjunct B).obj (boundaryVertex 2 i)
+
+set_option backward.isDefEq.respectTransparency false in
+/-- The printed two-cone equation with the associator written explicitly.
+The hypotheses identify the given representatives with the sides of the
+actual boundary. In the notation of HTT the two lower sides are `ρₙ` and
+`αₙ`, and the upper sides are the whiskerings of `h` and `ρₙ₊₁`. -/
+theorem exists_tetrahedron_iff_whiskering
+    {C : SSet.{u}} [C.Quasicategory] (B : (∂Δ[3] : SSet.{u}) ⟶ C) :
+    let E := cgSingularEnrichmentFunctor.obj (topologicalCoherentRealization.obj C)
+    let B' : (∂Δ[3] : SSet.{u}) ⟶ simplicialNerveFunctor.obj E :=
+      B ≫ topologicalCoherentRealizationAdjunction.unit.app C
+    let V := coherentNerveTetrahedronVertex B'
+    let M (i j : Fin 4) := V i ⟶[SSet.{u}] V j
+    ∀ (e₀₁ : (M 0 1) _⦋0⦌) (e₁₂ : (M 1 2) _⦋0⦌) (e₂₃ : (M 2 3) _⦋0⦌)
+      (e₀₂ : (M 0 2) _⦋0⦌) (e₁₃ : (M 1 3) _⦋0⦌) (e₀₃ : (M 0 3) _⦋0⦌)
+      (τ₀ : Edge e₁₃ (enrichedCompositionVertex e₁₂ e₂₃))
+      (τ₁ : Edge e₀₃ (enrichedCompositionVertex e₀₂ e₂₃))
+      (τ₂ : Edge e₀₃ (enrichedCompositionVertex e₀₁ e₁₃))
+      (τ₃ : Edge e₀₂ (enrichedCompositionVertex e₀₁ e₁₂)),
+      let g := enrichedCompositionEdge (Edge.id e₀₁) τ₀
+      let k := enrichedCompositionEdge τ₃ (Edge.id e₂₃)
+      let ha := enrichedCompositionVertex_assoc (E := E)
+        (w := V 0) (x := V 1) (y := V 2) (z := V 3) e₀₁ e₁₂ e₂₃
+      coherentNerveTetrahedronSide B' 1 0 = SSet.yonedaEquiv.symm τ₂.edge →
+      coherentNerveTetrahedronSide B' 0 1 = SSet.yonedaEquiv.symm g.edge →
+      coherentNerveTetrahedronSide B' 0 0 = SSet.yonedaEquiv.symm τ₁.edge →
+      coherentNerveTetrahedronSide B' 1 1 = SSet.yonedaEquiv.symm k.edge →
+      ((∃ s : (Δ[3] : SSet.{u}) ⟶ C, (boundary 3).ι ≫ s = B) ↔
+        SSet.FundamentalGroupoid.homMk τ₂ ≫ SSet.FundamentalGroupoid.homMk g =
+          SSet.FundamentalGroupoid.homMk τ₁ ≫ SSet.FundamentalGroupoid.homMk k ≫
+            eqToHom (congrArg (fun p : (M 0 3) _⦋0⦌ ↦ SSet.FundamentalGroupoid.mk p) ha)) := by
+  intro E B' V M e₀₁ e₁₂ e₂₃ e₀₂ e₁₃ e₀₃ τ₀ τ₁ τ₂ τ₃ g k ha hf hg hh hk
+  let k' : Edge (enrichedCompositionVertex e₀₂ e₂₃)
+      (enrichedCompositionVertex e₀₁ (enrichedCompositionVertex e₁₂ e₂₃)) :=
+    Edge.mk k.edge k.src_eq (k.tgt_eq.trans ha)
+  have he := homMk_comp_eqToHom k k' ha rfl
+  rw [he]
+  exact exists_tetrahedron_iff_endpointSquare_commutes B τ₂ g τ₁ k' hf hg hh hk
+
+private abbrev sideSimplex {D : SmallSimplicialCategory.{u}}
+    (B : (∂Δ[3] : SSet.{u}) ⟶ simplicialNerveFunctor.obj D) (i j : Fin 2) :=
+  SSet.yonedaEquiv (coherentNerveTetrahedronSide B i j)
+
+private theorem sideCorner {D : SmallSimplicialCategory.{u}}
+    (B : (∂Δ[3] : SSet.{u}) ⟶ simplicialNerveFunctor.obj D) (i j : Fin 2) :
+    (endpointHom B).δ j.rev (sideSimplex B 0 i) =
+      (endpointHom B).δ i.rev (sideSimplex B 1 j) := by
+  apply SSet.yonedaEquiv.symm.injective
+  rw [← stdSimplex.δ_comp_yonedaEquiv_symm, ← stdSimplex.δ_comp_yonedaEquiv_symm]
+  simp only [sideSimplex, Equiv.symm_apply_apply, coherentNerveTetrahedronSide_eq, ← Category.assoc]
+  congr 1
+  apply (cancel_mono (simplicialCubeBoundary 2).ι).mp
+  rw [Category.assoc, Category.assoc, endpointSquareSide_ι, endpointSquareSide_ι,
+    ← Category.assoc (stdSimplex.δ _), ← Category.assoc (stdSimplex.δ _)]
+  congr 1
+  apply SSet.yonedaEquiv.injective
+  apply Prod.ext <;> apply stdSimplex.ext <;> intro k
+  all_goals fin_cases k; fin_cases i <;> fin_cases j <;> rfl
+
+/-- The groupoid equation for the actual four sides of a tetrahedral boundary.
+In diagram order, it compares face 2 followed by the whiskering of face 0
+with face 1 followed by the whiskering of face 3. -/
+@[no_expose] def CoherentNerveTetrahedronCommutes {D : SmallSimplicialCategory.{u}}
+    (B : (∂Δ[3] : SSet.{u}) ⟶ simplicialNerveFunctor.obj D) : Prop :=
+  let M := endpointHom B
+  let a := M.δ 1 (sideSimplex B 1 0)
+  let b := M.δ 0 (sideSimplex B 1 0)
+  let c := M.δ 1 (sideSimplex B 1 1)
+  let d := M.δ 0 (sideSimplex B 1 1)
+  let f : Edge a b := Edge.mk (sideSimplex B 1 0) rfl rfl
+  let g : Edge b d := Edge.mk (sideSimplex B 0 1) (sideCorner B 1 0) (sideCorner B 1 1)
+  let h : Edge a c := Edge.mk (sideSimplex B 0 0) (sideCorner B 0 0) (sideCorner B 0 1)
+  let k : Edge c d := Edge.mk (sideSimplex B 1 1) rfl rfl
+  FundamentalGroupoid.homMk f ≫ FundamentalGroupoid.homMk g =
+    FundamentalGroupoid.homMk h ≫ FundamentalGroupoid.homMk k
+
+/-- The tetrahedral extension criterion in the canonical coherent
+realization model of a quasicategory, with the entire boundary fixed. -/
+theorem exists_tetrahedron_iff_coherentNerveTetrahedronCommutes
+    {C : SSet.{u}} [C.Quasicategory] (B : (∂Δ[3] : SSet.{u}) ⟶ C) :
+    (∃ s : (Δ[3] : SSet.{u}) ⟶ C, (boundary 3).ι ≫ s = B) ↔
+      CoherentNerveTetrahedronCommutes
+        (D := cgSingularEnrichmentFunctor.obj (topologicalCoherentRealization.obj C))
+        (B ≫ topologicalCoherentRealizationAdjunction.unit.app C) := by
+  unfold CoherentNerveTetrahedronCommutes
+  dsimp only
+  apply exists_tetrahedron_iff_endpointSquare_commutes B
+  all_goals exact (Equiv.symm_apply_apply _ _).symm
+
+end Tetrahedron
 
 set_option backward.isDefEq.respectTransparency false in
 /-- An Idem extension in the ambient simplicial set descends to the full
