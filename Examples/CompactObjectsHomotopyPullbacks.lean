@@ -1,6 +1,9 @@
 module
 
 import HigherToposTheory.Chapter1.SimplicialJoinMonomorphisms
+import HigherToposTheory.Chapter4.Idempotents
+import HigherToposTheory.Chapter4.QuillenTheoremA
+import HigherToposTheory.Chapter5.FilteredContractible
 import HigherToposTheory.Chapter5.AdjointColimitPreservation
 import HigherToposTheory.Chapter5.CompactObjectsHomotopyPullbacks
 import LeanFormalizations.Quasicategories.SimplicialJoinQuasicategory
@@ -9,6 +12,9 @@ import LeanFormalizations.Quasicategories.SimplicialJoinQuasicategory
 The diagonal in the product of two walking isomorphisms has colimits
 computed by its two original projections. Both legs of the diagram see the
 nonconstant diagonal, and the mapping diagrams use the original source vertex.
+Its two projections and the common image have compactness comparisons that
+reduce to the actual base inclusions. This gives compactness at the original
+diagonal vertex and checks its comparison on the exhibited colimit cone.
 -/
 
 open CategoryTheory Limits MorphismProperty SSet HigherToposTheory
@@ -23,11 +29,18 @@ private abbrev P := I ⨯ I
 private abbrev a : P ⟶ I := prod.fst
 private abbrev b : P ⟶ I := prod.snd
 private abbrev p : I ⟶ Point := stdSimplex.isTerminalObj₀.from _
-private abbrev diagonal : I ⟶ P := prod.lift (𝟙 I) (𝟙 I)
+private abbrev diagonalMap : I ⟶ P := prod.lift (𝟙 I) (𝟙 I)
 
 private local instance : Point.Quasicategory :=
   (quasicategory_iff_of_isTerminal (𝟙 Point) stdSimplex.isTerminalObj₀).2
     ⟨innerFibrations.of_isIso _⟩
+
+private def terminalSlice {L D : SSet.{0}} (f : L ⟶ D) (hD : IsTerminal D) :
+      IsTerminal (simplicialUndercategory f) :=
+  IsTerminal.ofUniqueHom
+    (fun T ↦ (simplicialUndercategoryHomEquiv f T).symm ⟨hD.from _, hD.hom_ext _ _⟩)
+    (fun T _ ↦ (simplicialUndercategoryHomEquiv f T).injective
+        (Subtype.ext (hD.hom_ext _ _)))
 
 private theorem allPointConesColimit {K : SSet.{0}} (c : simplicialRightCone K ⟶ Point) :
     IsColimitDiagram c := by
@@ -35,12 +48,6 @@ private theorem allPointConesColimit {K : SSet.{0}} (c : simplicialRightCone K �
   let v := (simplicialUndercategoryVertexEquiv d).symm ⟨c, rfl⟩
   change IsInfinityColimit d v
   apply (isInfinityColimit_iff_trivialKanFibrations d v).2
-  have terminalSlice {L D : SSet.{0}} (f : L ⟶ D) (hD : IsTerminal D) :
-      IsTerminal (simplicialUndercategory f) :=
-    IsTerminal.ofUniqueHom
-      (fun T ↦ (simplicialUndercategoryHomEquiv f T).symm ⟨hD.from _, hD.hom_ext _ _⟩)
-      (fun T h ↦ (simplicialUndercategoryHomEquiv f T).injective
-        (Subtype.ext (hD.hom_ext _ _)))
   let h := terminalSlice d stdSimplex.isTerminalObj₀
   let r := simplicialUndercategoryProjection (SSet.const v : Point ⟶ simplicialUndercategory d)
   let : IsIso r := isIso_of_isTerminal (terminalSlice _ h) h r
@@ -67,11 +74,43 @@ private theorem continuousCollapse {κ : Cardinal.{1}} (hκ : κ.IsRegular) :
   codomain := inferInstance
   preserves_colimit _ c _ := allPointConesColimit (c ≫ p)
 
-private abbrev x : Point ⟶ P := coherentIso.sourceInclusion ≫ diagonal
+private abbrev x : Point ⟶ P := coherentIso.sourceInclusion ≫ diagonalMap
+
+private theorem compact_of_iso_projection {C : SSet.{0}} (z : Point ⟶ C)
+    (hz : IsIso (simplicialUndercategoryProjection z)) (κ : Cardinal.{1}) :
+    IsKappaCompact z κ := by
+  intro K hK c _
+  let j := simplicialRightConeDiagram.app K
+  let E := corepresentingLeftFibration z c
+  let : IsIso E.hom := (IsPullback.of_hasPullback (simplicialUndercategoryProjection z) c).isIso_snd_of_isIso
+  let : IsIso (pullback.snd E.hom j) := (IsPullback.of_hasPullback E.hom j).isIso_snd_of_isIso
+  let W := simplicialGeometricWeakEquivalences.{0}
+  let : W.HasTwoOutOfThreeProperty := by
+    change simplicialGeometricWeakEquivalences.{0}.HasTwoOutOfThreeProperty
+    rw [simplicialGeometricWeakEquivalences_eq_inverseImage_isomorphisms]
+    infer_instance
+  change W (pullback.fst E.hom j)
+  apply (W.postcomp_iff _ _ (W.of_isIso E.hom)).1
+  rw [pullback.condition]
+  exact W.comp_mem _ _ (W.of_isIso _) (simplicialGeometricWeakEquivalences_of_isWeaklyContractible j
+    hK.isWeaklyContractible (isWeaklyContractible_simplicialRightCone K))
+
+private theorem compactSource : IsKappaCompact coherentIso.sourceInclusion.{0} Cardinal.aleph0.{1} := by
+  apply compact_of_iso_projection
+  rw [coherentIso.sourceInclusion_eq_const]
+  exact isIso_simplicialUndercategoryProjection_nerve_of_isInitial
+    (IsInitial.ofUniqueHom (fun y : WalkingIso.{0} ↦ Codiscrete.iso WalkingIso.zero y |>.hom)
+      (fun _ _ ↦ Subsingleton.elim _ _))
+
+private theorem compactPoint (z : Point ⟶ Point) : IsKappaCompact z Cardinal.aleph0.{1} :=
+  compact_of_iso_projection z
+    (isIso_of_isTerminal (terminalSlice z stdSimplex.isTerminalObj₀) stdSimplex.isTerminalObj₀ _) _
 
 example :
-    ∃ c : simplicialRightCone I ⟶ P, simplicialRightConeDiagram.app I ≫ c = diagonal ∧
+    ∃ c : simplicialRightCone I ⟶ P, simplicialRightConeDiagram.app I ≫ c = diagonalMap ∧
       IsColimitDiagram c ∧ IsColimitDiagram (c ≫ a) ∧ IsColimitDiagram (c ≫ b) ∧
+      IsKappaCompact x Cardinal.aleph0.{1} ∧
+      simplicialGeometricWeakEquivalences (corepresentingConeComparison x c).left ∧
       IsHomotopyPullback (CommSq.mk (congrArg Over.Hom.left
         (corepresentingLeftFibration_commSq (x := x)
           (c := simplicialRightConePoint.app I ≫ c) rfl rfl
@@ -101,6 +140,21 @@ example :
     (isKappaFiltered_iff_of_categoricalEquivalence collapseEquivalence).2 (by
       exact ⟨inferInstance, hκ, fun {_} _ _ ↦
         ⟨stdSimplex.isTerminalObj₀.from _, stdSimplex.isTerminalObj₀.hom_ext _ _⟩⟩)
-  obtain ⟨c, hc, hcol⟩ := ha.domain.exists_colimit hI diagonal
+  obtain ⟨c, hc, hcol⟩ := ha.domain.exists_colimit hI diagonalMap
+  have compactA : IsKappaCompact (x ≫ a) Cardinal.aleph0.{1} := by
+    have e : x ≫ a = coherentIso.sourceInclusion := by
+      simp only [x, diagonalMap, a, Category.assoc, prod.lift_fst, Category.comp_id]
+    rw [e]
+    exact @compactSource
+  have compactB : IsKappaCompact (x ≫ b) Cardinal.aleph0.{1} := by
+    have e : x ≫ b = coherentIso.sourceInclusion := by
+      simp only [x, diagonalMap, b, Category.assoc, prod.lift_snd, Category.comp_id]
+    rw [e]
+    exact @compactSource
+  have compactX : IsKappaCompact x Cardinal.aleph0.{1} := by
+    intro L hL d hd
+    exact h.isKappaCompact sq.toCommSq (continuousCollapse hκ) (continuousCollapse hκ)
+      x compactA compactB (compactPoint _) hL d hd
   exact ⟨c, hc, hcol, ha.preserves_colimit hI c hcol, hb.preserves_colimit hI c hcol,
+    @compactX, compactX hI c hcol,
     ((isJoyalHomotopyCartesian_iff_isJoyalHomotopyPullback sq.toCommSq).2 h).corepresentingLeftFibrationAtVertex x c (simplicialRightConePoint.app I)⟩
