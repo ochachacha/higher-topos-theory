@@ -875,7 +875,7 @@ ref,kind,subsection,pdf_page,printed_page,status,lean_declarations,notes
 5.5.3.2,Definition,5.5.3,485,467,planned,,
 5.5.3.3,Proposition,5.5.3,485,467,planned,,
 5.5.3.4,Corollary,5.5.3,485,467,planned,,
-5.5.3.5,Proposition,5.5.3,485,467,planned,,
+5.5.3.5,Proposition,5.5.3,485,467,proved,HigherToposTheory.isPresentableQuasicategory_pi | HigherToposTheory.isPresentableQuasicategory_pi_of_small,A common sharp rank gives actual small filtered presentations by coordinatewise compact generators. Colimit cones assemble in the literal product at the fixed original shape bound in any larger ambient universe.
 5.5.3.6,Proposition,5.5.3,485,467,proved,HigherToposTheory.isPresentableQuasicategory_functor | HigherToposTheory.isPresentableQuasicategory_functor_of_liftedIndPresentation,The original functor quasicategory is accessible and admits pointwise colimits of the original small diagrams at the fixed bound in any larger ambient universe.
 5.5.3.7,Remark,5.5.3,486,468,planned,,
 5.5.3.8,Proposition,5.5.3,486,468,planned,,
