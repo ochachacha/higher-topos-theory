@@ -4,7 +4,11 @@ public import HigherToposTheory.Chapter5.SliceAdjunction
 import all HigherToposTheory.Chapter5.SliceAdjunction
 public import HigherToposTheory.Chapter5.AdjunctionIntervalMappingProjection
 public import HigherToposTheory.Chapter5.CocartesianParametrizedOvercategories
+import all HigherToposTheory.Chapter5.CocartesianParametrizedOvercategories
+import all HigherToposTheory.Chapter5.AssociatedRelativeOvercategory
+import all HigherToposTheory.Chapter5.CartesianParametrizedOvercategories
 public import HigherToposTheory.Chapter5.ParametrizedFatOvercategoryBaseChange
+import all HigherToposTheory.Chapter5.ParametrizedFatOvercategoryBaseChange
 public import HigherToposTheory.Chapter5.ArrowLimits
 public import HigherToposTheory.Chapter2.SliceEquivalences
 import HigherToposTheory.Chapter5.CocartesianCylinderComposition
@@ -392,6 +396,83 @@ theorem postcomposition_restrict_comparison {K C : SSet.{u}}
   rw [Category.id_comp] at hr
   rw [hr, hc, fatJoinComparison_naturality_assoc]
 
+section ProductTransport
+
+open CocartesianParametrizedOvercategories (productCylinder productCylinder_cocartesian
+  productCylinder_endpoint productCylinder_over productDiagram productEndpointSliceIso
+  productRestriction)
+open AssociatedRelativeOvercategory (endpointIso)
+open IntervalCorrespondence (intervalEdge)
+
+variable {K C : SSet.{u}} {p q : K ⟶ C} {b : SSet.Homotopy p q}
+
+/-- The inclusion of a given thin endpoint slice into the relative fat slice
+of the original homotopy in the product correspondence. -/
+def productSliceEndpoint (i : Fin 2) {x : K ⟶ C} (hx : intervalFace K i ≫ b.h = x) :
+    simplicialOvercategory x ⟶ ParametrizedFatOvercategory.obj (snd C Δ[1]) (productDiagram b.h) :=
+  fatOvercategoryComparison x ≫ eqToHom (congrArg fatOvercategory hx.symm) ≫
+    (productEndpointSliceIso b.h i).inv ≫
+    (endpointIso (productDiagram b.h) (lift_snd _ _) i).inv ≫ pullback.fst _ _
+
+private theorem restrict_productSliceEndpoint (i : Fin 2) {x : K ⟶ C}
+    (hx : intervalFace K i ≫ b.h = x) :
+    simplicialOvercategoryRestrict (intervalFace K i) hx ≫ productSliceEndpoint (b := b) i hx =
+      fatOvercategoryComparison b.h ≫ intervalFace _ i ≫ productCylinder b.h := by
+  subst x
+  rw [productSliceEndpoint, eqToHom_refl, Category.id_comp, ← Category.assoc,
+    postcomposition_restrict_comparison, Category.assoc]
+  exact congrArg (fatOvercategoryComparison b.h ≫ ·) (productCylinder_endpoint b.h i).symm
+
+private theorem productSliceEndpoint_extension (i : Fin 2) {x : K ⟶ C}
+    (hx : intervalFace K i ≫ b.h = x) :
+    (fatOvercategoryHomEquiv _ (simplicialOvercategory x)
+      (fatOvercategoryComparison x ≫ eqToHom (congrArg fatOvercategory hx.symm) ≫
+        (productEndpointSliceIso b.h i).inv)).val =
+      fatJoinComparison _ K ≫ (simplicialOvercategoryHomEquiv x _ (𝟙 _)).val ≫
+        (CocartesianParametrizedOvercategories.productFiberIso C i).inv := by
+  subst x
+  rw [eqToHom_refl, Category.id_comp, CocartesianParametrizedOvercategories.productEndpointSliceIso,
+    fatOvercategoryHomEquiv_change,
+    fatJoin.map_id, Category.id_comp, ← Category.id_comp (fatOvercategoryComparison _),
+    fatOvercategoryHomEquiv_comparison, Category.assoc]
+
+/-- The product coCartesian cylinder obtained from the very section defining `h_!`. -/
+def Postcomposition.productCylinder (t : Postcomposition b) :
+    simplicialOvercategory p ⊗ Δ[1] ⟶
+      ParametrizedFatOvercategory.obj (snd C Δ[1]) (productDiagram b.h) :=
+  ((t.sectionMap ≫ fatOvercategoryComparison b.h) ▷ Δ[1]) ≫
+    CocartesianParametrizedOvercategories.productCylinder b.h
+
+/-- The cylinder follows the original interval coordinate. -/
+theorem Postcomposition.productCylinder_over (t : Postcomposition b) :
+    t.productCylinder ≫ AssociatedRelativeOvercategory.projection (snd C Δ[1])
+        (productDiagram b.h) = snd _ _ := by
+  rw [Postcomposition.productCylinder, Category.assoc,
+    CocartesianParametrizedOvercategories.productCylinder_over, whiskerRight_snd]
+
+/-- The exact initial inclusion occurs as the initial face of the cylinder. -/
+theorem Postcomposition.productCylinder_source (t : Postcomposition b) :
+    intervalFace _ 0 ≫ t.productCylinder = productSliceEndpoint (b := b) 0 b.h₀ := by
+  rw [Postcomposition.productCylinder, face_whiskerRight_assoc, Category.assoc,
+    ← restrict_productSliceEndpoint 0 b.h₀, ← Category.assoc, t.section_source, Category.id_comp]
+
+/-- The final face exhibits the given thin map `h_!` exactly. -/
+theorem Postcomposition.productCylinder_target (t : Postcomposition b) :
+    intervalFace _ 1 ≫ t.productCylinder = t.functor ≫ productSliceEndpoint (b := b) 1 b.h₁ := by
+  rw [Postcomposition.productCylinder, face_whiskerRight_assoc, Category.assoc,
+    ← restrict_productSliceEndpoint 1 b.h₁, ← Category.assoc, Postcomposition.functor]
+
+/-- Each edge of the specified cylinder is coCartesian. -/
+theorem Postcomposition.productCylinder_cocartesian [C.Quasicategory] (t : Postcomposition b)
+    (x : (simplicialOvercategory p) _⦋0⦌) :
+    IsCocartesianEdge (AssociatedRelativeOvercategory.projection (snd C Δ[1]) (productDiagram b.h))
+      (intervalEdge x ≫ t.productCylinder) := by
+  rw [Postcomposition.productCylinder, ← Category.assoc, intervalEdge,
+    lift_whiskerRight, SSet.const_comp]
+  exact CocartesianParametrizedOvercategories.productCylinder_cocartesian b.h _
+
+end ProductTransport
+
 /-- The map induced on join slices agrees with the transport of the original
 diagram homotopy from HTT Lemma 5.2.5.3(3), under the thin-to-fat comparison. -/
 theorem Postcomposition.compare_fatTransport {K C : SSet.{u}} [C.Quasicategory]
@@ -430,8 +511,9 @@ theorem Postcomposition.compare_fatTransport {K C : SSet.{u}} [C.Quasicategory]
       Category.assoc, eqToHom_trans, eqToHom_refl, Category.comp_id]
   have h₁ : (fatOvercategoryComparison p ≫ s) ≫ r =
       fatOvercategoryComparison p ≫ eqToHom (congrArg fatOvercategory b.h₀.symm) := by
-    change fatOvercategoryComparison p ≫ (eqToHom (congrArg fatOvercategory b.h₀.symm) ≫ k) ≫ _ = _
-    rw [Category.assoc, hk]
+    have hkr : k ≫ r = 𝟙 _ := hk
+    change (fatOvercategoryComparison p ≫ (eqToHom (congrArg fatOvercategory b.h₀.symm) ≫ k)) ≫ r = _
+    rw [Category.assoc, Category.assoc, hkr]
     exact congrArg (fatOvercategoryComparison p ≫ ·) (Category.comp_id _)
   obtain ⟨H, hH₀, hH₁, _⟩ := SSet.exists_coherentHomotopy_over_of_rlp_monomorphisms hb h₀ h₁
   let d := CocartesianParametrizedOvercategories.productRestriction B 1 ≫
@@ -571,6 +653,27 @@ theorem MixedDiagram.isCocartesianFibration {K C D : SSet.{u}} [C.Quasicategory]
   have hM := M.isCocartesianFibration_of_associatedLeft ⟨d.left, d.left_cocartesian⟩
   exact (CocartesianParametrizedOvercategories.isCocartesianFibration_projection hM d.hom d.over).1
 
+/-- The source diagram of the original long parameter in the strict source fiber. -/
+theorem MixedDiagram.hom_source_diagram {K C D : SSet.{u}}
+    {f : C ⟶ D} {g : D ⟶ C} {η : AdjunctionUnitTransformation f g} {p₀ : K ⟶ C} {p₁ : K ⟶ D}
+    {h : SSet.Homotopy (p₀ ≫ f) p₁} (d : MixedDiagram η h) :
+    p₀ ≫ (CartesianIntervalCorrespondence.correspondence g).source =
+      AssociatedRelativeOvercategory.endpointDiagram d.hom d.over 0 := by
+  apply pullback.hom_ext
+  · rw [Category.assoc, AssociatedRelativeOvercategory.endpointDiagram_fst]
+    exact d.source.symm
+  · exact stdSimplex.isTerminalObj₀.hom_ext _ _
+
+/-- The target diagram of the original long parameter in the strict target fiber. -/
+theorem MixedDiagram.hom_target_diagram {K C D : SSet.{u}}
+    {f : C ⟶ D} {g : D ⟶ C} {η : AdjunctionUnitTransformation f g} {p₀ : K ⟶ C} {p₁ : K ⟶ D}
+    {h : SSet.Homotopy (p₀ ≫ f) p₁} (d : MixedDiagram η h) :
+    p₁ ≫ (CartesianIntervalCorrespondence.correspondence g).target =
+      AssociatedRelativeOvercategory.endpointDiagram d.hom d.over 1 := by
+  apply pullback.hom_ext
+  · rw [Category.assoc, AssociatedRelativeOvercategory.endpointDiagram_fst]
+    exact d.target.symm
+  · exact stdSimplex.isTerminalObj₀.hom_ext _ _
 
 /-- The literal fibers of the mixed relative overcategory, presented by the
 original thin join slices. -/
@@ -582,16 +685,8 @@ def MixedDiagram.joinCorrespondence {K C D : SSet.{u}} [C.Quasicategory] [D.Quas
   let M := CartesianIntervalCorrespondence.correspondence g
   let N := CocartesianParametrizedOvercategories.intervalCorrespondence d.hom d.over
   let E := AssociatedRelativeOvercategory.endpointDiagram d.hom d.over
-  have hs : p₀ ≫ M.source = E 0 := by
-    apply pullback.hom_ext
-    · rw [Category.assoc, AssociatedRelativeOvercategory.endpointDiagram_fst]
-      exact d.source.symm
-    · exact stdSimplex.isTerminalObj₀.hom_ext _ _
-  have ht : p₁ ≫ M.target = E 1 := by
-    apply pullback.hom_ext
-    · rw [Category.assoc, AssociatedRelativeOvercategory.endpointDiagram_fst]
-      exact d.target.symm
-    · exact stdSimplex.isTerminalObj₀.hom_ext _ _
+  have hs : p₀ ≫ M.source = E 0 := d.hom_source_diagram
+  have ht : p₁ ≫ M.target = E 1 := d.hom_target_diagram
   let S (i : Fin 2) := correspondenceFiber M.projection i
   let : InnerFibration M.projection :=
     (CartesianIntervalCorrespondence.isCartesianFibration_correspondence g).innerFibration
@@ -637,6 +732,28 @@ abbrev mixedBaseTriangle : (Δ[2] : SSet.{u}) ⟶ Δ[1] :=
 /-- The restriction of the original base triangle to a face. -/
 abbrev mixedBaseFace (i : Fin 3) : (Δ[1] : SSet.{u}) ⟶ Δ[1] :=
   stdSimplex.δ i ≫ mixedBaseTriangle
+
+private theorem mixedBaseFace_first : mixedBaseFace 2 = 𝟙 (Δ[1] : SSet.{u}) :=
+  CosimplicialObject.δ_comp_σ_succ' SSet.stdSimplex rfl
+
+private theorem mixedBaseFace_long : mixedBaseFace 1 = 𝟙 (Δ[1] : SSet.{u}) :=
+  CosimplicialObject.δ_comp_σ_self' SSet.stdSimplex rfl
+
+private theorem mixedBaseFace_last : mixedBaseFace 0 =
+    SliceAdjunction.pointMap (Δ[1] : SSet.{u}) ≫ SliceAdjunction.endpoint 1 := by
+  rw [mixedBaseFace, show stdSimplex.δ (0 : Fin 3) ≫ mixedBaseTriangle =
+      stdSimplex.σ (0 : Fin 1) ≫ stdSimplex.δ (0 : Fin 2) from
+    CosimplicialObject.δ_comp_σ_of_le SSet.stdSimplex (i := 0) (j := 1) (by decide),
+    stdSimplex.δ_zero_eq_const, SSet.comp_const, SSet.comp_const]
+
+private theorem isPullback_product_point (A B : SSet.{u}) :
+    IsPullback (fst A B) (snd A B) (SliceAdjunction.pointMap A) (SliceAdjunction.pointMap B) := by
+  let w := stdSimplex.isTerminalObj₀.hom_ext
+    (fst A B ≫ SliceAdjunction.pointMap A) (snd A B ≫ SliceAdjunction.pointMap B)
+  refine ⟨⟨w⟩, ⟨PullbackCone.IsLimit.mk w (fun s ↦ lift s.fst s.snd)
+    (fun _ ↦ lift_fst ..) (fun _ ↦ lift_snd ..) (fun _ _ h₁ h₂ ↦ ?_)⟩⟩
+  exact CartesianMonoidalCategory.hom_ext _ _ (h₁.trans (lift_fst ..).symm)
+    (h₂.trans (lift_snd ..).symm)
 
 /-- The original mixed triangle as a diagram over its full triangular base. -/
 def MixedDiagram.triangleParameter :
@@ -687,6 +804,322 @@ theorem MixedDiagram.faceParameter_last :
       h.h ≫ (CartesianIntervalCorrespondence.correspondence g).targetInclusion :=
   (d.faceParameter_fst _).trans d.last
 
+section FirstTransport
+
+open AssociatedRelativeOvercategory (endpointDiagram endpointDiagram_fst endpointIso
+  relativeCone relativeCone_over relativeConeAt relativeConeAt_eq relativeConeAt_fst
+  relativeCone_projection)
+open IntervalCorrespondence (intervalEdge)
+
+/-- The first parameter in the original ambient adjunction correspondence. -/
+abbrev MixedDiagram.firstParameter : K ⊗ (Δ[1] : SSet.{u}) ⟶
+    (CartesianIntervalCorrespondence.correspondence g).total :=
+  (p₀ ▷ Δ[1]) ≫ d.left.hom
+
+@[reassoc]
+private theorem MixedDiagram.firstParameter_over :
+    d.firstParameter ≫ mixedProjection g = snd K Δ[1] := by
+  rw [MixedDiagram.firstParameter, Category.assoc, d.left.over, whiskerRight_snd]
+
+private theorem MixedDiagram.firstParameter_source :
+    p₀ ≫ (CartesianIntervalCorrespondence.correspondence g).source =
+      endpointDiagram d.firstParameter d.firstParameter_over 0 := by
+  apply pullback.hom_ext
+  · rw [Category.assoc, endpointDiagram_fst, MixedDiagram.firstParameter,
+      face_whiskerRight_assoc, d.left.atSource]
+  · exact stdSimplex.isTerminalObj₀.hom_ext _ _
+
+private theorem MixedDiagram.firstParameter_target :
+    (p₀ ≫ f) ≫ (CartesianIntervalCorrespondence.correspondence g).target =
+      endpointDiagram d.firstParameter d.firstParameter_over 1 := by
+  apply pullback.hom_ext
+  · rw [Category.assoc, endpointDiagram_fst, MixedDiagram.firstParameter,
+      face_whiskerRight_assoc, d.left.atTarget, Category.assoc]
+  · exact stdSimplex.isTerminalObj₀.hom_ext _ _
+
+private abbrev thinSliceToFat {A B L : SSet.{u}} {a : L ⟶ A} {b : L ⟶ B}
+    (j : A ⟶ B) (w : a ≫ j = b) : simplicialOvercategory a ⟶ fatOvercategory b :=
+  simplicialOvercategoryPostcomp a j ≫ eqToHom (congrArg simplicialOvercategory w) ≫
+    fatOvercategoryComparison b
+
+private theorem thinSliceToFat_extension {A B L T : SSet.{u}} {a : L ⟶ A} {b : L ⟶ B}
+    (j : A ⟶ B) (w : a ≫ j = b) (k : T ⟶ simplicialOvercategory a) :
+    (fatOvercategoryHomEquiv b T (k ≫ thinSliceToFat j w)).val =
+      fatJoinComparison T L ≫ (simplicialOvercategoryHomEquiv a T k).val ≫ j := by
+  subst b
+  rw [thinSliceToFat, eqToHom_refl, Category.id_comp, ← Category.assoc,
+    fatOvercategoryHomEquiv_comparison, simplicialOvercategoryHomEquiv_postcomp]
+
+/-- The initial thin slice included into the first parameter's relative slice. -/
+def MixedDiagram.firstSource : simplicialOvercategory p₀ ⟶
+    ParametrizedFatOvercategory.obj (mixedProjection g) d.firstParameter :=
+  thinSliceToFat _ d.firstParameter_source ≫
+    (endpointIso d.firstParameter d.firstParameter_over 0).inv ≫ pullback.fst _ _
+
+/-- The intermediate thin slice included into the first parameter's relative slice. -/
+def MixedDiagram.firstTarget : simplicialOvercategory (p₀ ≫ f) ⟶
+    ParametrizedFatOvercategory.obj (mixedProjection g) d.firstParameter :=
+  thinSliceToFat _ d.firstParameter_target ≫
+    (endpointIso d.firstParameter d.firstParameter_over 1).inv ≫ pullback.fst _ _
+
+private abbrev firstCone := (fatOvercategoryHomEquiv p₀ (simplicialOvercategory p₀)
+  (fatOvercategoryComparison p₀)).val
+
+private theorem firstCone_extension : firstCone (p₀ := p₀) =
+    fatJoinComparison (simplicialOvercategory p₀) K ≫
+      (simplicialOvercategoryHomEquiv p₀ _ (𝟙 _)).val := by
+  simpa only [Category.id_comp] using fatOvercategoryHomEquiv_comparison p₀ (𝟙 _)
+
+private theorem firstCone_over : (firstCone (p₀ := p₀) ▷ Δ[1] ≫ d.left.hom) ≫
+    mixedProjection g = snd _ Δ[1] := by
+  rw [Category.assoc, d.left.over, whiskerRight_snd]
+
+private theorem firstCone_fixed : fatJoinInr (simplicialOvercategory p₀) K ▷ Δ[1] ≫
+    (firstCone (p₀ := p₀) ▷ Δ[1] ≫ d.left.hom) = d.firstParameter := by
+  rw [← comp_whiskerRight_assoc]
+  exact congrArg (fun v ↦ (v ▷ (Δ[1] : SSet.{u})) ≫ d.left.hom)
+    (fatOvercategoryHomEquiv p₀ _ (fatOvercategoryComparison p₀)).property
+
+/-- A cone on the source is carried along the actual unit cylinder, giving
+strict coCartesian transport on the original first parameter. -/
+def MixedDiagram.firstCylinder : simplicialOvercategory p₀ ⊗ Δ[1] ⟶
+    ParametrizedFatOvercategory.obj (mixedProjection g) d.firstParameter :=
+  relativeCone d.firstParameter d.firstParameter_over _ (firstCone_over d) (firstCone_fixed d)
+
+/-- The first cylinder follows the original interval coordinate. -/
+theorem MixedDiagram.firstCylinder_over :
+    d.firstCylinder ≫ AssociatedRelativeOvercategory.projection (mixedProjection g)
+      d.firstParameter = snd _ Δ[1] := relativeCone_over ..
+
+/-- The first cylinder starts at the original source inclusion. -/
+theorem MixedDiagram.firstCylinder_source : intervalFace _ 0 ≫ d.firstCylinder = d.firstSource := by
+  unfold MixedDiagram.firstCylinder MixedDiagram.firstSource
+  rw [← relativeConeAt_fst]
+  have h := relativeConeAt_eq d.firstParameter d.firstParameter_over _ (firstCone_over d)
+    (firstCone_fixed d) 0 (thinSliceToFat _ d.firstParameter_source) (by
+      rw [face_whiskerRight_assoc, d.left.atSource,
+        ← Category.id_comp (thinSliceToFat _ d.firstParameter_source), thinSliceToFat_extension,
+        firstCone_extension]
+      simp only [Category.assoc])
+  rw [← h, Category.assoc, Iso.hom_inv_id_assoc]
+
+/-- The first cylinder exhibits the literal postcomposition map `F_*`. -/
+theorem MixedDiagram.firstCylinder_target : intervalFace _ 1 ≫ d.firstCylinder =
+    simplicialOvercategoryPostcomp p₀ f ≫ d.firstTarget := by
+  unfold MixedDiagram.firstCylinder MixedDiagram.firstTarget
+  rw [← relativeConeAt_fst, ← Category.assoc (simplicialOvercategoryPostcomp p₀ f)]
+  have h := relativeConeAt_eq d.firstParameter d.firstParameter_over _ (firstCone_over d)
+    (firstCone_fixed d) 1 (simplicialOvercategoryPostcomp p₀ f ≫ thinSliceToFat _ d.firstParameter_target) (by
+      rw [face_whiskerRight_assoc, d.left.atTarget, thinSliceToFat_extension,
+        ← Category.id_comp (simplicialOvercategoryPostcomp p₀ f), simplicialOvercategoryHomEquiv_postcomp,
+        firstCone_extension]
+      simp only [Category.assoc])
+  rw [← h, Category.assoc, Iso.hom_inv_id_assoc]
+
+private theorem MixedDiagram.firstCylinder_cocartesian [C.Quasicategory] [D.Quasicategory]
+    (x : (simplicialOvercategory p₀) _⦋0⦌) :
+    IsCocartesianEdge (AssociatedRelativeOvercategory.projection (mixedProjection g) d.firstParameter)
+      (intervalEdge x ≫ d.firstCylinder) := by
+  let M := CartesianIntervalCorrespondence.correspondence g
+  let : InnerFibration M.projection :=
+    (CartesianIntervalCorrespondence.isCartesianFibration_correspondence g).innerFibration
+  have hM := M.isCocartesianFibration_of_associatedLeft ⟨d.left, d.left_cocartesian⟩
+  apply ((CocartesianParametrizedOvercategories.isCocartesianFibration_projection hM
+    d.firstParameter d.firstParameter_over).2 _).2
+  rw [Category.assoc, MixedDiagram.firstCylinder, relativeCone_projection, ← comp_whiskerRight_assoc,
+    ← Category.assoc, intervalEdge, lift_whiskerRight, SSet.const_comp]
+  exact d.left_cocartesian _
+
+end FirstTransport
+
+section EndpointCompatibility
+
+open AssociatedRelativeOvercategory (absoluteExtension_fst constantColor cylinder_endpointJoin_assoc
+  endpointDiagram endpointHomEquiv endpointHomEquiv_precomp endpointIso endpointJoin fiberPairsIso
+  fiberPairsIso_inv_first_assoc fiberPairsIso_inv_second_assoc inl_endpointJoin_assoc overProbeEquiv)
+open ParametrizedFatOvercategory (changeBaseMap changeBaseMap_path changeBaseMap_projection cylinderIso
+  cylinderIso_fst cylinderIso_snd_fst cylinderIso_snd_snd homEquiv homEquiv_inl homEquiv_middle_left
+  obj_hom_ext overObj path pathCylinderEquiv projection)
+
+private def coneCylinderCoordinates (Z K : SSet.{u}) :
+    (Z ⊗ K) ⊗ Δ[1] ⟶ K ⊗ ((Δ[1] : SSet.{u}) ⊗ Z) :=
+  lift (fst _ _ ≫ snd Z K) (lift (snd _ _) (fst _ _ ≫ fst Z K))
+
+private theorem endpointCylinder_coordinates (Z K : SSet.{u}) (i : Fin 2) :
+    (fiberPairsIso Z K i).inv ▷ Δ[1] ≫ (cylinderIso K (constantColor Z i)).hom =
+      coneCylinderCoordinates Z K := by
+  apply CartesianMonoidalCategory.hom_ext
+  · simp only [coneCylinderCoordinates, Category.assoc, cylinderIso_fst, whiskerRight_fst_assoc,
+      fiberPairsIso_inv_second_assoc, lift_fst, Category.comp_id]
+  · apply CartesianMonoidalCategory.hom_ext
+    · simp only [coneCylinderCoordinates, Category.assoc, cylinderIso_snd_fst, whiskerRight_snd,
+        lift_snd_assoc, lift_fst]
+    · simp only [coneCylinderCoordinates, Category.assoc, cylinderIso_snd_snd, whiskerRight_fst_assoc,
+        lift_snd]
+      exact congrArg (fst (Z ⊗ K) Δ[1] ≫ ·) (AssociatedRelativeOvercategory.fiberPairsIso_inv_first Z K i)
+
+private def endpointConeMap {L M Z : SSet.{u}} {q : M ⟶ Δ[1]}
+    (p : L ⊗ Δ[1] ⟶ M) (hp : p ≫ q = snd L Δ[1]) (i : Fin 2)
+    (a : Z ⟶ fatOvercategory (endpointDiagram p hp i)) :
+    Over.mk (constantColor Z i) ⟶ overObj q p :=
+  overProbeEquiv (AssociatedRelativeOvercategory.projection q p) i (a ≫ (endpointIso p hp i).inv)
+
+private theorem endpointConeMap_left {L M Z : SSet.{u}} {q : M ⟶ Δ[1]}
+    (p : L ⊗ Δ[1] ⟶ M) (hp : p ≫ q = snd L Δ[1]) (i : Fin 2)
+    (a : Z ⟶ fatOvercategory (endpointDiagram p hp i)) :
+    (endpointConeMap p hp i a).left = a ≫ (endpointIso p hp i).inv ≫ pullback.fst _ _ :=
+  (Category.assoc ..)
+
+private theorem endpointConeMap_cone {L M Z : SSet.{u}} {q : M ⟶ Δ[1]}
+    (p : L ⊗ Δ[1] ⟶ M) (hp : p ≫ q = snd L Δ[1]) (i : Fin 2)
+    (a : Z ⟶ fatOvercategory (endpointDiagram p hp i)) :
+    (fatOvercategoryHomEquiv _ Z a).val ≫ pullback.fst _ _ =
+      endpointJoin Z L i ≫ (homEquiv (constantColor Z i) q p hp (endpointConeMap p hp i a)).val.left := by
+  have h : endpointHomEquiv p hp i Z (a ≫ (endpointIso p hp i).inv) = a := by
+    rw [endpointHomEquiv_precomp, show endpointHomEquiv p hp i _ (endpointIso p hp i).inv = 𝟙 _
+      from Equiv.apply_symm_apply _ _, Category.comp_id]
+  conv_lhs => rw [← h]
+  simp only [endpointHomEquiv, Equiv.trans_apply, Equiv.apply_symm_apply,
+    AssociatedRelativeOvercategory.extensionEquiv, Equiv.coe_fn_mk]
+  exact absoluteExtension_fst ..
+
+@[reassoc]
+private theorem endpointConeMap_projection {L M Z : SSet.{u}} {q : M ⟶ Δ[1]}
+    (p : L ⊗ Δ[1] ⟶ M) (hp : p ≫ q = snd L Δ[1]) (i : Fin 2)
+    (a : Z ⟶ fatOvercategory (endpointDiagram p hp i)) :
+    (endpointConeMap p hp i a).left ≫ projection q p =
+      fatJoinInl Z L ≫ (fatOvercategoryHomEquiv _ Z a).val ≫ pullback.fst _ _ := by
+  rw [endpointConeMap_cone, inl_endpointJoin_assoc]
+  exact (congrArg Over.Hom.left (homEquiv_inl _ q p hp (endpointConeMap p hp i a))).symm
+
+private theorem endpointConeMap_path {L M Z : SSet.{u}} {q : M ⟶ Δ[1]}
+    (p : L ⊗ Δ[1] ⟶ M) (hp : p ≫ q = snd L Δ[1]) (i : Fin 2)
+    (a : Z ⟶ fatOvercategory (endpointDiagram p hp i)) :
+    coneCylinderCoordinates Z L ≫ uncurry (uncurry ((endpointConeMap p hp i a).left ≫ path q p)) =
+      fatJoinCylinder Z L ≫ (fatOvercategoryHomEquiv _ Z a).val ≫ pullback.fst _ _ := by
+  rw [endpointConeMap_cone, cylinder_endpointJoin_assoc, ← endpointCylinder_coordinates,
+    Category.assoc]
+  exact congrArg ((fiberPairsIso Z L i).inv ▷ Δ[1] ≫ ·) (homEquiv_middle_left _ _ _ _ _).symm
+
+private theorem changeBaseMap_endpoint_eq {L M M' Z X S : SSet.{u}}
+    {q : M ⟶ Δ[1]} {q' : M' ⟶ Δ[1]} {r : X ⟶ S} {α β : Δ[1] ⟶ S}
+    {u : M ⟶ X} {v : M' ⟶ X} {P : L ⊗ S ⟶ X}
+    {p : L ⊗ Δ[1] ⟶ M} {p' : L ⊗ Δ[1] ⟶ M'}
+    (hp : p ≫ q = snd L Δ[1]) (hp' : p' ≫ q' = snd L Δ[1])
+    (wu : u ≫ r = q ≫ α) (wv : v ≫ r = q' ≫ β)
+    (hu : p ≫ u = (L ◁ α) ≫ P) (hv : p' ≫ v = (L ◁ β) ≫ P)
+    (i j : Fin 2) (a : Z ⟶ fatOvercategory (endpointDiagram p hp i))
+    (b : Z ⟶ fatOvercategory (endpointDiagram p' hp' j))
+    (w : (fatOvercategoryHomEquiv _ Z a).val ≫ pullback.fst _ _ ≫ u =
+      (fatOvercategoryHomEquiv _ Z b).val ≫ pullback.fst _ _ ≫ v) :
+    (endpointConeMap p hp i a).left ≫ changeBaseMap wu hu =
+      (endpointConeMap p' hp' j b).left ≫ changeBaseMap wv hv := by
+  apply obj_hom_ext
+  · simp only [Category.assoc, changeBaseMap_projection, endpointConeMap_projection_assoc]
+    exact congrArg (fatJoinInl Z L ≫ ·) w
+  · rw [Category.assoc, changeBaseMap_path, ← Category.assoc (endpointConeMap p hp i a).left,
+      Category.assoc (endpointConeMap p' hp' j b).left, changeBaseMap_path,
+      ← Category.assoc (endpointConeMap p' hp' j b).left]
+    apply uncurry_injective
+    apply uncurry_injective
+    have : IsIso (coneCylinderCoordinates Z L) := by
+      rw [← endpointCylinder_coordinates Z L i]
+      infer_instance
+    rw [← cancel_epi (coneCylinderCoordinates Z L)]
+    simp only [ParametrizedFatOvercategory.paths, Functor.comp_map, uncurry_natural_right,
+      ← Category.assoc, endpointConeMap_path]
+    simpa only [Category.assoc] using congrArg (fatJoinCylinder Z L ≫ ·) w
+
+end EndpointCompatibility
+
+/-- On either edge projecting to the whole interval, the original ambient
+correspondence includes into the triangular pullback. -/
+def mixedIntervalInclusion (g : D ⟶ C) (i : Fin 3) (hi : mixedBaseFace i = 𝟙 _) :
+    (CartesianIntervalCorrespondence.correspondence g).total ⟶
+      pullback (mixedProjection g) mixedBaseTriangle :=
+  pullback.lift (𝟙 _) (mixedProjection g ≫ stdSimplex.δ i) (by
+    rw [Category.id_comp, Category.assoc, show stdSimplex.δ i ≫ mixedBaseTriangle = _ from hi,
+      Category.comp_id])
+
+private theorem mixedIntervalInclusion_fst (g : D ⟶ C) (i : Fin 3) (hi : mixedBaseFace i = 𝟙 _) :
+    mixedIntervalInclusion g i hi ≫ pullback.fst _ mixedBaseTriangle = 𝟙 _ := pullback.lift_fst ..
+
+private theorem mixedIntervalInclusion_over (g : D ⟶ C) (i : Fin 3) (hi : mixedBaseFace i = 𝟙 _) :
+    mixedIntervalInclusion g i hi ≫ pullback.snd _ mixedBaseTriangle =
+      mixedProjection g ≫ stdSimplex.δ i := pullback.lift_snd ..
+
+private theorem isPullback_mixedIntervalInclusion (g : D ⟶ C) (i : Fin 3)
+    (hi : mixedBaseFace i = 𝟙 _) :
+    IsPullback (mixedIntervalInclusion g i hi) (mixedProjection g)
+      (pullback.snd _ mixedBaseTriangle) (stdSimplex.δ i) := by
+  apply IsPullback.of_right _ (mixedIntervalInclusion_over g i hi)
+    (IsPullback.of_hasPullback (mixedProjection g) mixedBaseTriangle)
+  rw [mixedIntervalInclusion_fst, show stdSimplex.δ i ≫ mixedBaseTriangle = _ from hi]
+  exact IsPullback.of_horiz_isIso ⟨by simp⟩
+
+private theorem MixedDiagram.firstParameter_restrict :
+    d.firstParameter ≫ mixedIntervalInclusion g 2 mixedBaseFace_first =
+      (K ◁ stdSimplex.δ (2 : Fin 3)) ≫ d.triangleParameter := by
+  apply pullback.hom_ext
+  · simp only [Category.assoc, mixedIntervalInclusion_fst, Category.comp_id,
+      d.triangleParameter_fst, d.first, MixedDiagram.firstParameter]
+  · simp only [Category.assoc, mixedIntervalInclusion_over, d.firstParameter_over_assoc,
+      d.triangleParameter_snd, whiskerLeft_snd]
+
+private theorem MixedDiagram.hom_restrict_long :
+    d.hom ≫ mixedIntervalInclusion g 1 mixedBaseFace_long =
+      (K ◁ stdSimplex.δ (1 : Fin 3)) ≫ d.triangleParameter := by
+  apply pullback.hom_ext
+  · simp only [Category.assoc, mixedIntervalInclusion_fst, Category.comp_id,
+      d.triangleParameter_fst, MixedDiagram.hom]
+  · simp only [Category.assoc, mixedIntervalInclusion_over, reassoc_of% d.over,
+      d.triangleParameter_snd, whiskerLeft_snd]
+
+open CocartesianParametrizedOvercategories (productDiagram)
+
+/-- The target product lies in the mixed triangle along the original last face. -/
+def mixedLastProductInclusion (g : D ⟶ C) :
+    D ⊗ (Δ[1] : SSet.{u}) ⟶ pullback (mixedProjection g) mixedBaseTriangle :=
+  (IsPullback.of_hasPullback (mixedProjection g) mixedBaseTriangle).lift
+    (fst D Δ[1] ≫ (CartesianIntervalCorrespondence.correspondence g).targetInclusion)
+    (snd D Δ[1] ≫ stdSimplex.δ (0 : Fin 3)) (by
+      have hw := ((isPullback_product_point D Δ[1]).paste_horiz
+        (SliceAdjunction.isPullback_endpointInclusion g).2).w
+      change (_ ≫ _) ≫ mixedProjection g = (snd D Δ[1] ≫ _) ≫ mixedBaseTriangle
+      rw [Category.assoc (snd D Δ[1]), show stdSimplex.δ (0 : Fin 3) ≫ mixedBaseTriangle = _
+        from mixedBaseFace_last]
+      exact hw)
+
+private theorem mixedLastProductInclusion_fst (g : D ⟶ C) :
+    mixedLastProductInclusion g ≫ pullback.fst _ mixedBaseTriangle =
+      fst D Δ[1] ≫ (CartesianIntervalCorrespondence.correspondence g).targetInclusion :=
+  IsPullback.lift_fst ..
+
+private theorem mixedLastProductInclusion_over (g : D ⟶ C) :
+    mixedLastProductInclusion g ≫ pullback.snd _ mixedBaseTriangle =
+      snd D Δ[1] ≫ stdSimplex.δ (0 : Fin 3) := IsPullback.lift_snd ..
+
+/-- The product presentation is a pullback over the actual last face of the mixed triangle. -/
+theorem isPullback_mixedLastProductInclusion (g : D ⟶ C) :
+    IsPullback (mixedLastProductInclusion g) (snd D Δ[1]) (pullback.snd _ mixedBaseTriangle)
+      (stdSimplex.δ (0 : Fin 3)) := by
+  apply IsPullback.of_right _ (mixedLastProductInclusion_over g)
+    (IsPullback.of_hasPullback (mixedProjection g) mixedBaseTriangle)
+  rw [mixedLastProductInclusion_fst, show stdSimplex.δ (0 : Fin 3) ≫ mixedBaseTriangle = _
+    from mixedBaseFace_last]
+  exact (isPullback_product_point D Δ[1]).paste_horiz (SliceAdjunction.isPullback_endpointInclusion g).2
+
+private theorem MixedDiagram.productDiagram_restrict_last :
+    productDiagram h.h ≫ mixedLastProductInclusion g =
+      (K ◁ stdSimplex.δ (0 : Fin 3)) ≫ d.triangleParameter := by
+  apply pullback.hom_ext
+  · rw [Category.assoc, Category.assoc, d.triangleParameter_fst, d.last]
+    rw [mixedLastProductInclusion_fst]
+    exact lift_fst_assoc ..
+  · rw [Category.assoc, Category.assoc, d.triangleParameter_snd, mixedLastProductInclusion_over,
+      whiskerLeft_snd]
+    exact lift_snd_assoc ..
+
 /-- The actual ambient map from a mixed face to the mixed triangle. -/
 def mixedFaceInclusion (g : D ⟶ C) (i : Fin 3) :
     pullback (mixedProjection g) (mixedBaseFace i) ⟶
@@ -720,6 +1153,167 @@ private theorem faceParameter_restrict (i : Fin 3) :
       from pullback.lift_fst .., d.faceParameter_fst]
   · rw [Category.assoc, Category.assoc, d.triangleParameter_snd, mixedFaceInclusion_over,
       d.faceParameter_snd_assoc, whiskerLeft_snd]
+
+section ShortTransport
+
+open ParametrizedFatOvercategory
+
+/-- Include the slice of the original first parameter into the triangle slice. -/
+def MixedDiagram.firstSliceMap : obj (mixedProjection g) d.firstParameter ⟶
+    obj (pullback.snd _ mixedBaseTriangle) d.triangleParameter :=
+  changeBaseMap (mixedIntervalInclusion_over g 2 mixedBaseFace_first) d.firstParameter_restrict
+
+/-- The first parameter presents the pullback of the triangle slice to its first face. -/
+theorem MixedDiagram.isPullback_firstSliceMap :
+    IsPullback d.firstSliceMap
+      (AssociatedRelativeOvercategory.projection (mixedProjection g) d.firstParameter)
+      (projection (pullback.snd _ mixedBaseTriangle) d.triangleParameter ≫
+        pullback.snd _ mixedBaseTriangle)
+      (stdSimplex.δ (2 : Fin 3)) :=
+  isPullback_changeBaseMap_over (isPullback_mixedIntervalInclusion g 2 mixedBaseFace_first)
+    d.firstParameter_restrict d.firstParameter_over
+
+/-- Include the original long-face relative slice into the triangle slice. -/
+def MixedDiagram.longSliceMap : obj (mixedProjection g) d.hom ⟶
+    obj (pullback.snd _ mixedBaseTriangle) d.triangleParameter :=
+  changeBaseMap (mixedIntervalInclusion_over g 1 mixedBaseFace_long) d.hom_restrict_long
+
+/-- The long-face correspondence is the pullback of the triangle slice along
+the original long edge. -/
+theorem MixedDiagram.isPullback_longSliceMap :
+    IsPullback d.longSliceMap
+      (AssociatedRelativeOvercategory.projection (mixedProjection g) d.hom)
+      (projection (pullback.snd _ mixedBaseTriangle) d.triangleParameter ≫
+        pullback.snd _ mixedBaseTriangle)
+      (stdSimplex.δ (1 : Fin 3)) :=
+  isPullback_changeBaseMap_over (isPullback_mixedIntervalInclusion g 1 mixedBaseFace_long)
+    d.hom_restrict_long d.over
+
+/-- The product slice cylinder maps into the original mixed triangle over its last face. -/
+def MixedDiagram.lastProductSliceMap :
+    obj (snd D Δ[1]) (productDiagram h.h) ⟶
+      obj (pullback.snd _ mixedBaseTriangle) d.triangleParameter :=
+  changeBaseMap (mixedLastProductInclusion_over g) d.productDiagram_restrict_last
+
+/-- The product presentation cuts out the pullback of the triangle slice to its last face. -/
+theorem MixedDiagram.isPullback_lastProductSliceMap :
+    IsPullback d.lastProductSliceMap
+      (AssociatedRelativeOvercategory.projection (snd D Δ[1]) (productDiagram h.h))
+      (projection (pullback.snd _ mixedBaseTriangle) d.triangleParameter ≫
+        pullback.snd _ mixedBaseTriangle)
+      (stdSimplex.δ (0 : Fin 3)) :=
+  isPullback_changeBaseMap_over (isPullback_mixedLastProductInclusion g)
+    d.productDiagram_restrict_last (lift_snd _ _)
+
+/-- The cylinder on the original section defining `h_!`, on the actual last face
+of the triangle. -/
+def MixedDiagram.lastCylinder (t : Postcomposition h) :
+    simplicialOvercategory (p₀ ≫ f) ⊗ Δ[1] ⟶
+      obj (pullback.snd _ mixedBaseTriangle) d.triangleParameter :=
+  t.productCylinder ≫ d.lastProductSliceMap
+
+/-- The initial inclusion of the last cylinder is the supplied intermediate diagram. -/
+theorem MixedDiagram.lastCylinder_source (t : Postcomposition h) :
+    intervalFace _ 0 ≫ d.lastCylinder t =
+      productSliceEndpoint (b := h) 0 h.h₀ ≫ d.lastProductSliceMap := by
+  rw [MixedDiagram.lastCylinder, ← Category.assoc, t.productCylinder_source]
+
+/-- The final inclusion of the last cylinder is the exact `h_!` of the original section. -/
+theorem MixedDiagram.lastCylinder_target (t : Postcomposition h) :
+    intervalFace _ 1 ≫ d.lastCylinder t =
+      t.functor ≫ productSliceEndpoint (b := h) 1 h.h₁ ≫ d.lastProductSliceMap := by
+  rw [MixedDiagram.lastCylinder, ← Category.assoc, t.productCylinder_target, Category.assoc]
+
+/-- The last cylinder follows the actual last edge of the triangular base. -/
+theorem MixedDiagram.lastCylinder_over (t : Postcomposition h) :
+    d.lastCylinder t ≫ projection (pullback.snd _ mixedBaseTriangle) d.triangleParameter ≫
+        pullback.snd _ mixedBaseTriangle = snd _ Δ[1] ≫ stdSimplex.δ (0 : Fin 3) := by
+  rw [MixedDiagram.lastCylinder, Category.assoc, d.isPullback_lastProductSliceMap.w,
+    ← Category.assoc, t.productCylinder_over]
+
+open AssociatedRelativeOvercategory (constantColor) in
+/-- The first and last cylinder use the same inclusion of the intermediate
+thin slice, on the actual middle vertex of the original triangle. -/
+theorem MixedDiagram.shortCylinders_middle :
+    d.firstTarget ≫ d.firstSliceMap =
+      productSliceEndpoint (b := h) 0 h.h₀ ≫ d.lastProductSliceMap := by
+  let a := thinSliceToFat _ d.firstParameter_target
+  let b := fatOvercategoryComparison (p₀ ≫ f) ≫
+    eqToHom (congrArg fatOvercategory h.h₀.symm) ≫
+    (CocartesianParametrizedOvercategories.productEndpointSliceIso h.h 0).inv
+  change (a ≫ _ ≫ _) ≫ _ = _
+  rw [← endpointConeMap_left d.firstParameter d.firstParameter_over 1 a]
+  change _ = (b ≫ _ ≫ _) ≫ _
+  rw [← endpointConeMap_left (productDiagram h.h) (lift_snd _ _) 0 b]
+  apply changeBaseMap_endpoint_eq
+  apply pullback.hom_ext
+  · simp only [Category.assoc, mixedIntervalInclusion_fst, mixedLastProductInclusion_fst,
+      Category.comp_id]
+    have ha := thinSliceToFat_extension _ d.firstParameter_target (𝟙 _)
+    rw [Category.id_comp] at ha
+    rw [show (fatOvercategoryHomEquiv _ _ a).val = _ from ha, show
+      (fatOvercategoryHomEquiv _ _ b).val = _ from productSliceEndpoint_extension (b := h) 0 h.h₀]
+    simp only [Category.assoc]
+    have he := (CocartesianParametrizedOvercategories.productFiberIso D 0).inv_hom_id_assoc
+      (CartesianIntervalCorrespondence.correspondence g).targetInclusion
+    simpa only [CocartesianParametrizedOvercategories.productFiberIso, Category.assoc]
+      using congrArg (fun k ↦ fatJoinComparison (simplicialOvercategory (p₀ ≫ f)) K ≫
+        (simplicialOvercategoryHomEquiv (p₀ ≫ f) _ (𝟙 _)).val ≫ k) he.symm
+  · simp only [Category.assoc, mixedIntervalInclusion_over, mixedLastProductInclusion_over,
+      pullback.condition_assoc, SSet.comp_const, SSet.const_comp]
+    rfl
+
+open AssociatedRelativeOvercategory (constantColor) in
+private theorem MixedDiagram.longSliceMap_source [C.Quasicategory] [D.Quasicategory] :
+    d.joinCorrespondence.sourceInclusion ≫ d.longSliceMap = d.firstSource ≫ d.firstSliceMap := by
+  let a := thinSliceToFat _ d.hom_source_diagram
+  let b := thinSliceToFat _ d.firstParameter_source
+  change (a ≫ (AssociatedRelativeOvercategory.endpointIso d.hom d.over 0).inv ≫ pullback.fst _ _) ≫
+      d.longSliceMap = (b ≫ _ ≫ _) ≫ d.firstSliceMap
+  rw [← endpointConeMap_left d.hom d.over 0 a,
+    ← endpointConeMap_left d.firstParameter d.firstParameter_over 0 b]
+  apply changeBaseMap_endpoint_eq
+  apply pullback.hom_ext
+  · simp only [Category.assoc, mixedIntervalInclusion_fst, Category.comp_id]
+    have ha := thinSliceToFat_extension _ d.hom_source_diagram (𝟙 _)
+    have hb := thinSliceToFat_extension _ d.firstParameter_source (𝟙 _)
+    rw [Category.id_comp] at ha hb
+    rw [show (fatOvercategoryHomEquiv _ _ a).val = _ from ha,
+      show (fatOvercategoryHomEquiv _ _ b).val = _ from hb]
+  · simp only [Category.assoc, mixedIntervalInclusion_over, pullback.condition_assoc,
+      SSet.comp_const, SSet.const_comp]
+    rfl
+
+open AssociatedRelativeOvercategory (constantColor) in
+private theorem MixedDiagram.longSliceMap_target [C.Quasicategory] [D.Quasicategory] :
+    d.joinCorrespondence.targetInclusion ≫ d.longSliceMap =
+      productSliceEndpoint (b := h) 1 h.h₁ ≫ d.lastProductSliceMap := by
+  let a := thinSliceToFat _ d.hom_target_diagram
+  let b := fatOvercategoryComparison p₁ ≫ eqToHom (congrArg fatOvercategory h.h₁.symm) ≫
+    (CocartesianParametrizedOvercategories.productEndpointSliceIso h.h 1).inv
+  change (a ≫ (AssociatedRelativeOvercategory.endpointIso d.hom d.over 1).inv ≫ pullback.fst _ _) ≫
+      d.longSliceMap = (b ≫ _ ≫ _) ≫ d.lastProductSliceMap
+  rw [← endpointConeMap_left d.hom d.over 1 a,
+    ← endpointConeMap_left (productDiagram h.h) (lift_snd _ _) 1 b]
+  apply changeBaseMap_endpoint_eq
+  apply pullback.hom_ext
+  · simp only [Category.assoc, mixedIntervalInclusion_fst, mixedLastProductInclusion_fst,
+      Category.comp_id]
+    have ha := thinSliceToFat_extension _ d.hom_target_diagram (𝟙 _)
+    rw [Category.id_comp] at ha
+    rw [show (fatOvercategoryHomEquiv _ _ a).val = _ from ha, show
+      (fatOvercategoryHomEquiv _ _ b).val = _ from productSliceEndpoint_extension (b := h) 1 h.h₁]
+    simp only [Category.assoc]
+    have he := (CocartesianParametrizedOvercategories.productFiberIso D 1).inv_hom_id_assoc
+      (CartesianIntervalCorrespondence.correspondence g).targetInclusion
+    simpa only [CocartesianParametrizedOvercategories.productFiberIso, Category.assoc]
+      using congrArg (fun k ↦ fatJoinComparison (simplicialOvercategory p₁) K ≫
+        (simplicialOvercategoryHomEquiv p₁ _ (𝟙 _)).val ≫ k) he.symm
+  · simp only [Category.assoc, mixedIntervalInclusion_over, mixedLastProductInclusion_over,
+      pullback.condition_assoc, SSet.comp_const, SSet.const_comp]
+    rfl
+
+end ShortTransport
 
 open ParametrizedFatOvercategory in
 /-- The actual parametrized fat overcategory of a face maps to the actual
@@ -780,6 +1374,88 @@ theorem MixedDiagram.isCocartesianEdge_faceSliceMap_iff
         pullback.snd (mixedProjection g) mixedBaseTriangle) (e ≫ d.faceSliceMap i) :=
   CocartesianSliceExponentials.isCocartesianEdge_iff_of_isPullback
     d.isCocartesianFibration_triangleSlice (d.isPullback_faceSliceMap i) e
+
+open ParametrizedFatOvercategory in
+/-- The last cylinder has coCartesian edges in the relative slice of the original mixed triangle. -/
+theorem MixedDiagram.lastCylinder_cocartesian [C.Quasicategory] [D.Quasicategory]
+    (t : Postcomposition h) (x : (simplicialOvercategory (p₀ ≫ f)) _⦋0⦌) :
+    IsCocartesianEdge
+      (projection (pullback.snd _ mixedBaseTriangle) d.triangleParameter ≫
+        pullback.snd _ mixedBaseTriangle)
+      (IntervalCorrespondence.intervalEdge x ≫ d.lastCylinder t) := by
+  rw [MixedDiagram.lastCylinder, ← Category.assoc]
+  exact (CocartesianSliceExponentials.isCocartesianEdge_iff_of_isPullback
+    d.isCocartesianFibration_triangleSlice d.isPullback_lastProductSliceMap _).1
+      (t.productCylinder_cocartesian x)
+
+open ParametrizedFatOvercategory in
+/-- The coCartesian long cylinder in the original mixed triangle exhibits
+the literal composite of `F_*` followed by the specified `h_!`. -/
+theorem MixedDiagram.exists_longCylinder [C.Quasicategory] [D.Quasicategory]
+    (t : Postcomposition h) :
+    let π := projection (pullback.snd _ mixedBaseTriangle) d.triangleParameter ≫
+      pullback.snd _ mixedBaseTriangle
+    ∃ H : simplicialOvercategory p₀ ⊗ Δ[1] ⟶ obj (pullback.snd _ mixedBaseTriangle) d.triangleParameter,
+      H ≫ π = snd _ Δ[1] ≫ stdSimplex.δ (1 : Fin 3) ∧
+      intervalFace _ 0 ≫ H = d.firstSource ≫ d.firstSliceMap ∧
+      intervalFace _ 1 ≫ H = (simplicialOvercategoryPostcomp p₀ f ≫ t.functor) ≫
+        productSliceEndpoint (b := h) 1 h.h₁ ≫ d.lastProductSliceMap ∧
+      ∀ x, IsCocartesianEdge π (IntervalCorrespondence.intervalEdge x ≫ H) := by
+  let π := projection (pullback.snd _ mixedBaseTriangle) d.triangleParameter ≫
+    pullback.snd _ mixedBaseTriangle
+  let : InnerFibration π := (isCocartesianFibration_iff_exists_isCocartesianEdge _).1
+    d.isCocartesianFibration_triangleSlice |>.1
+  let F := d.firstCylinder ≫ d.firstSliceMap
+  let G := d.lastCylinder t
+  have hFp : F ≫ π = snd _ Δ[1] ≫ stdSimplex.δ (2 : Fin 3) := by
+    rw [show F ≫ π = d.firstCylinder ≫ d.firstSliceMap ≫ π from Category.assoc ..,
+      d.isPullback_firstSliceMap.w, ← Category.assoc, d.firstCylinder_over]
+  have hF0 : intervalFace _ 0 ≫ F = d.firstSource ≫ d.firstSliceMap := by
+    rw [← Category.assoc, d.firstCylinder_source]
+  have hF1 : intervalFace _ 1 ≫ F = simplicialOvercategoryPostcomp p₀ f ≫
+      productSliceEndpoint (b := h) 0 h.h₀ ≫ d.lastProductSliceMap := by
+    rw [← Category.assoc, d.firstCylinder_target, Category.assoc, d.shortCylinders_middle]
+  have hF : ∀ x, IsCocartesianEdge π (IntervalCorrespondence.intervalEdge x ≫ F) := by
+    intro x
+    rw [← Category.assoc]
+    exact (CocartesianSliceExponentials.isCocartesianEdge_iff_of_isPullback
+      d.isCocartesianFibration_triangleSlice d.isPullback_firstSliceMap _).1 (d.firstCylinder_cocartesian x)
+  simpa only [Category.comp_id] using IntervalCorrespondence.exists_cocartesianCylinder_of_composable
+    π (𝟙 (Δ[2] : SSet.{u})) (d.firstSource ≫ d.firstSliceMap)
+    (productSliceEndpoint (b := h) 0 h.h₀ ≫ d.lastProductSliceMap)
+    (productSliceEndpoint (b := h) 1 h.h₁ ≫ d.lastProductSliceMap)
+    (simplicialOvercategoryPostcomp p₀ f) t.functor F G
+    (by simpa only [Category.comp_id] using hFp)
+    (by simpa only [Category.comp_id] using d.lastCylinder_over t)
+    hF0 hF1 (d.lastCylinder_source t) (d.lastCylinder_target t) hF (d.lastCylinder_cocartesian t)
+
+/-- The coCartesian functor of the original mixed relative overcategory is
+`F_*` followed by the specified `h_!`. -/
+theorem MixedDiagram.isAssociatedLeft_postcomposition [C.Quasicategory] [D.Quasicategory]
+    (t : Postcomposition h) :
+    d.joinCorrespondence.IsAssociatedLeft (simplicialOvercategoryPostcomp p₀ f ≫ t.functor) := by
+  obtain ⟨H, hH, hs, ht, hc⟩ := d.exists_longCylinder t
+  let pb := d.isPullback_longSliceMap
+  let c := pb.lift H (snd (simplicialOvercategory p₀) Δ[1]) hH
+  have hc₁ : c ≫ d.longSliceMap = H := IsPullback.lift_fst ..
+  have hc₂ : c ≫ d.joinCorrespondence.projection = snd _ Δ[1] := IsPullback.lift_snd ..
+  refine ⟨⟨c, hc₂, ?_, ?_⟩, ?_⟩
+  · apply pb.hom_ext
+    · rw [Category.assoc, hc₁, hs, d.longSliceMap_source]
+    · change (intervalFace _ 0 ≫ c) ≫ d.joinCorrespondence.projection = _ ≫ d.joinCorrespondence.projection
+      rw [Category.assoc, hc₂, lift_snd]
+      simp only [IntervalCorrespondence.sourceInclusion, Category.assoc, pullback.condition, SSet.comp_const]
+  · apply pb.hom_ext
+    · rw [Category.assoc, hc₁, ht, Category.assoc (simplicialOvercategoryPostcomp p₀ f ≫ t.functor)
+        d.joinCorrespondence.targetInclusion, d.longSliceMap_target]
+    · change (intervalFace _ 1 ≫ c) ≫ d.joinCorrespondence.projection = _ ≫ d.joinCorrespondence.projection
+      rw [Category.assoc, hc₂, lift_snd]
+      simp only [IntervalCorrespondence.targetInclusion, Category.assoc, pullback.condition, SSet.comp_const]
+  · intro x
+    apply (CocartesianSliceExponentials.isCocartesianEdge_iff_of_isPullback
+      d.isCocartesianFibration_triangleSlice pb _).2
+    rw [Category.assoc, hc₁]
+    exact hc x
 
 end MixedFaces
 

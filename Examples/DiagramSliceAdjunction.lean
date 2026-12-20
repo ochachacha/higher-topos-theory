@@ -306,19 +306,22 @@ private theorem identityUnit_isUnit : identityUnit.IsUnit := by
     (by infer_instance) (opObjEquiv.symm y) (opObjEquiv.symm x)
   exact h.symm ▸ inferInstance
 
-/-- The genuinely nonconstant mixed diagram has a pullback comparison on its
-target face, with the parameter equal to the supplied transformation. -/
+/-- On a genuinely nonconstant diagram the last face keeps the supplied transformation,
+and the original long face exhibits the composite on the original thin slices. -/
 example :
-    ∃ d : MixedDiagram identityUnit supplied,
+    ∃ (d : MixedDiagram identityUnit supplied) (t : Postcomposition supplied),
       (label 0 ≫ secondDiagram ≠ label 1 ≫ secondDiagram) ∧
       IsPullback (d.faceSliceMap 0)
         (ParametrizedFatOvercategory.projection _ (d.faceParameter 0) ≫ pullback.snd _ _)
         (ParametrizedFatOvercategory.projection _ d.triangleParameter ≫ pullback.snd _ _)
         (stdSimplex.δ (0 : Fin 3)) ∧
-      d.faceParameter 0 ≫ pullback.fst (mixedProjection (𝟙 W)) (mixedBaseFace 0) =
-        supplied.h ≫ (CartesianIntervalCorrespondence.correspondence (𝟙 W)).targetInclusion := by
+      (d.faceParameter 0 ≫ pullback.fst (mixedProjection (𝟙 W)) (mixedBaseFace 0) =
+        supplied.h ≫ (CartesianIntervalCorrespondence.correspondence (𝟙 W)).targetInclusion) ∧
+      d.joinCorrespondence.IsAssociatedLeft (simplicialOvercategoryPostcomp firstDiagram (𝟙 W) ≫ t.functor) := by
   obtain ⟨d⟩ := exists_mixedDiagram identityUnit identityUnit_isUnit supplied
-  exact ⟨d, second_edge_nonconstant, d.isPullback_faceSliceMap 0, d.faceParameter_last⟩
+  obtain ⟨t⟩ := exists_postcomposition supplied
+  exact ⟨d, t, second_edge_nonconstant, d.isPullback_faceSliceMap 0, d.faceParameter_last,
+    d.isAssociatedLeft_postcomposition t⟩
 
 end
 end DiagramSliceAdjunctionExamples
