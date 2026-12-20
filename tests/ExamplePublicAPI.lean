@@ -62,6 +62,27 @@ example : List Lean.Name := [
   ``factorizationTriangleToSquare_comp_leftEdge,
   ``IsFactorizationSystem.categoricalEquivalences_factorizationSquareLeftEdge,
   ``isFactorizationSystem_iff_trivialKanFibrations_factorizationLongEdge]
+-- CompactColimits
+example : List Lean.Name := [
+  ``fatDiagramDiagonalIso,
+  ``colimitUndercategoryToDiagram,
+  ``colimitUndercategoryToApex,
+  ``isSmallKappaCompactLeftFibration_point_iff,
+  ``isSmallKappaCompact_colimitConePoint_of_diagramPoint,
+  ``isSmallKappaCompact_colimitConePoint,
+  ``IsColimitDiagram.range_le_smallKappaCompactObjects,
+  ``isKappaCompact_colimitConePoint]
+
+-- Skeletal diagram categories
+example : List Lean.Name := [
+  ``diagramPoint_pre,
+  ``diagramSkeletonLimit,
+  ``categoricalFibrations_diagramSkeletonMap,
+  ``diagramShape_induction_of_skeleton,
+  ``isKappaCompact_diagramPoint_of_vertexwise,
+  ``isSmallKappaCompact_diagramPoint_of_vertexwise,
+  ``HasSmallKappaFilteredColimits.diagramCategory,
+  ``HasSmallKappaFilteredColimits.preserves_diagramRestriction]
 
 -- SourceWeakSaturation
 example : List Lean.Name := [
@@ -835,6 +856,23 @@ example : List Lean.Name := [
   ``HigherToposTheory.presheaves.quasicategory,
   ``HigherToposTheory.presheaves_eq_presheavesWith]
 
+-- FilteredHomotopyPullbackColimits
+example : List Lean.Name := [
+  ``withTerminalComparison,
+  ``withTerminalComparison_naturality,
+  ``withTerminalComparison_weakEquivalence_iff_derived,
+  ``withTerminalComparison_weakEquivalence_iff_projectiveResolution,
+  ``KanDiagramCospanReplacement.exists_anodyne,
+  ``isProjectiveKanHomotopyPullback_iff_diagramWeakEquivalence,
+  ``isProjectiveKanHomotopyPullback_iff_projectiveWeakEquivalence,
+  ``KanDiagramCospanReplacement.projectiveModelFibrations,
+  ``withTerminalComparison_weakEquivalence_of_homotopyPullback,
+  ``IsProjectiveKanQuillenHomotopyPullback,
+  ``isProjectiveKanQuillenHomotopyPullback_iff,
+  ``IsProjectiveKanHomotopyColimit,
+  ``isProjectiveKanHomotopyColimit_iff,
+  ``isProjectiveKanHomotopyColimit_of_homotopyPullback]
+
 -- RightExactHInitial
 example : List Lean.Name := [
   ``HigherToposTheory.IsKappaRightExact.isHInitial_image]
@@ -950,3 +988,22 @@ example : List Lean.Name := [
   ``simplicialUndercategoryIteratedIso_postcomp,
   ``simplicialUndercategoryJoinRightRestrict_commSq,
   ``exists_edge_lift_of_trivialKanFibrations]
+
+-- CompactObjectsHomotopyPullbacks
+example : List Lean.Name := [
+  ``IsJoyalHomotopyCartesian.smallKappaFilteredColimits_and_compactObjects,
+  ``corepresentingSpaces_classifies,
+  ``isColimitDiagram_iff_geometric_liftedCorepresentingCone,
+  ``isSmallKappaCompact_iff_isKappaCompact]
+
+-- Accessibility and presentability providers
+example : List Lean.Name := [
+  ``IsKappaAccessibleQuasicategory,
+  ``IsKappaAccessibleQuasicategoryInAmbient,
+  ``IsKappaAccessibleQuasicategory.exists_small_rightMappingSpace,
+  ``exists_equivalence_smallKappaCompactObjects,
+  ``IndAmbient.liftRightMappingSpaceIso,
+  ``IndAmbient.isKappaCompactVertex_lift_iff,
+  ``HasSmallColimitsIn,
+  ``IsPresentableQuasicategory,
+  ``isPresentableQuasicategory_functor]
