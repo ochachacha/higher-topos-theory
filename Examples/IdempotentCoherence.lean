@@ -1,6 +1,7 @@
 module
 
 import HigherToposTheory.Chapter4.IdempotentCoherence
+import HigherToposTheory.Chapter4.NatSpineCofinality
 
 /-!
 # The coherent isomorphism for the walking retract's nonidentity idempotent
@@ -12,7 +13,7 @@ open LeanFormalizations.Quasicategories (Idem WalkingIdempotentEnd)
 
 namespace HigherToposTheory.Examples
 
-open WalkingRetract
+open WalkingRetract CoherentNerveBoundaryFillers
 
 private abbrev walkingVertex : (IdemPlus : SSet.{0}) _⦋0⦌ := nerveEquiv.symm X
 
@@ -72,5 +73,62 @@ example :
   have h : idemChainE.{0} 1 = ComposableArrows.mk₁ f := ComposableArrows.ext₁ rfl rfl rfl
   change (nerveMap idemInclusion).app (Opposite.op ⦋1⦌) (idemChainE 1) = ComposableArrows.mk₁ e.{0}
   rw [h, nerveMap_app_mk₁, idemInclusion_map_idempotent]
+
+private def walkingTriangle : (Δ[2] : SSet.{0}) ⟶ IdemPlus :=
+  SSet.yonedaEquiv.symm (idemChainE 2) ≫ idemToIdemPlus
+
+set_option backward.isDefEq.respectTransparency false in
+private theorem walkingTriangle_edge (i : Fin 3) :
+    stdSimplex.δ i ≫ walkingTriangle = SSet.yonedaEquiv.symm loop.edge := by
+  have hδ := (idem_mem_nonDegenerate_iff _).mp
+    (idem_δ_mem_nonDegenerate i ((idem_mem_nonDegenerate_iff _).mpr
+      (rfl : idemChainE.{0} 2 = idemChainE 2)))
+  dsimp only [walkingTriangle]
+  rw [← Category.assoc, stdSimplex.δ_comp_yonedaEquiv_symm, hδ]
+  apply SSet.yonedaEquiv.injective
+  rw [SSet.yonedaEquiv_comp, Equiv.apply_symm_apply, Equiv.apply_symm_apply]
+  let a := SingleObj.star (ULift.{0} WalkingIdempotentEnd)
+  let f : a ⟶ a := ULift.up WalkingIdempotentEnd.idempotent
+  have he : idemChainE.{0} 1 = ComposableArrows.mk₁ f := ComposableArrows.ext₁ rfl rfl rfl
+  change (nerveMap idemInclusion).app (Opposite.op ⦋1⦌) (idemChainE 1) = ComposableArrows.mk₁ e.{0}
+  rw [he, nerveMap_app_mk₁, idemInclusion_map_idempotent]
+
+set_option backward.isDefEq.respectTransparency false in
+/-- The original quasicategory has a filler of the three literal nonidentity
+edges whose image realizes the selected class at the two prescribed endpoints. -/
+example :
+    let b := (boundary.{0} 2).ι ≫ walkingTriangle
+    let η := topologicalCoherentRealizationAdjunction.unit.app IdemPlus.{0}
+    let D := cgSingularEnrichmentFunctor.obj (topologicalCoherentRealization.obj IdemPlus.{0})
+    let B : (∂Δ[2] : SSet.{0}) ⟶ simplicialNerveFunctor.obj D := b ≫ η
+    let t : NerveFillers B := ⟨walkingTriangle ≫ η, (Category.assoc _ _ _).symm⟩
+    ∃ (s : (Δ[2] : SSet.{0}) ⟶ IdemPlus) (hs : (boundary 2).ι ≫ s = b),
+      (∀ i : Fin 3, stdSimplex.δ i ≫ s = SSet.yonedaEquiv.symm loop.edge) ∧
+      loop ≠ Edge.id walkingVertex ∧
+      SSet.FundamentalGroupoid.homMk (coherentNerveTriangleEdge B
+        ⟨s ≫ η, (Category.assoc _ _ _).symm.trans (congrArg (· ≫ η) hs)⟩) =
+      SSet.FundamentalGroupoid.homMk (coherentNerveTriangleEdge B t) := by
+  dsimp only
+  obtain ⟨s, hs, hclass⟩ := exists_triangle_realizing_coherentRealization_class
+    ((boundary 2).ι ≫ walkingTriangle) (SSet.FundamentalGroupoid.homMk
+      (coherentNerveTriangleEdge _ ⟨walkingTriangle ≫ _, (Category.assoc _ _ _).symm⟩))
+  refine ⟨s, hs, fun i ↦ ?_, loop_ne_id, hclass⟩
+  rw [← boundary.ι_ι, Category.assoc, hs, ← Category.assoc, boundary.ι_ι]
+  exact walkingTriangle_edge i
+
+set_option backward.isDefEq.respectTransparency false in
+/-- Every triangle of the repeated cone on the walking retract has the
+literal nonidentity loop as its base edge. -/
+example :
+    ∃ c : simplicialJoin (natSpine.{0} : SSet.{0}) (Δ[0] : SSet.{0}) ⟶ IdemPlus,
+      (∀ n, natSpineSucc n ≫ simplicialJoinInl _ _ ≫ c = SSet.yonedaEquiv.symm loop.edge) ∧
+      loop ≠ Edge.id walkingVertex := by
+  let e := SSet.yonedaEquiv.symm loop.edge
+  have he : stdSimplex.δ (0 : Fin 2) ≫ e = stdSimplex.δ (1 : Fin 2) ≫ e := by
+    dsimp only [e]
+    rw [stdSimplex.δ_comp_yonedaEquiv_symm, stdSimplex.δ_comp_yonedaEquiv_symm,
+      loop.tgt_eq, loop.src_eq]
+  obtain ⟨c, hc, _⟩ := exists_natSpine_repeated_triangle_cone e walkingTriangle he walkingTriangle_edge
+  exact ⟨c, fun n ↦ by rw [hc, natSpineSucc_diagram], loop_ne_id⟩
 
 end HigherToposTheory.Examples

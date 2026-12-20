@@ -2,6 +2,7 @@ module
 
 public import HigherToposTheory.Chapter1.CategoricalEquivalenceClosure
 public import HigherToposTheory.Chapter1.SimplicialJoin
+public import HigherToposTheory.Chapter1.SimplicialOvercategories
 public import HigherToposTheory.Chapter2.InfinityColimits
 public import HigherToposTheory.Chapter4.Cofinality
 public import Mathlib.AlgebraicTopology.SimplicialSet.Dimension
@@ -92,6 +93,239 @@ theorem natSpine_eq_iSup_ofSimplex :
   by_cases h : (x.obj i).down = (x.obj 0).down
   · exact ⟨0, ULift.ext h.symm⟩
   · exact ⟨1, ULift.ext (by change _ + 1 = _; omega)⟩
+
+private def natSpineIntervalSimplex {d : SimplexCategoryᵒᵖ}
+    (x : (natSpine.{u} : SSet.{u}).obj d) : (Δ[1] : SSet.{u}).obj d :=
+  stdSimplex.objMk
+    { toFun := fun i ↦ if (x.val.obj i).down ≤ (x.val.obj 0).down then 0 else 1
+      monotone' := by
+        intro i j hij
+        have h := ULift.down_le.2 (x.val.monotone hij)
+        dsimp only
+        split <;> split <;> (try decide)
+        omega }
+
+set_option backward.isDefEq.respectTransparency false in
+/-- A sequence of edges with matching endpoints defines a diagram on the
+literal countable spine. Each simplex is evaluated in the edge indexed by
+its first vertex. -/
+def natSpineDiagram {C : SSet.{u}} (e : ℕ → ((Δ[1] : SSet.{u}) ⟶ C))
+    (he : ∀ n, stdSimplex.δ (0 : Fin 2) ≫ e n = stdSimplex.δ (1 : Fin 2) ≫ e (n + 1)) :
+    (natSpine.{u} : SSet.{u}) ⟶ C where
+  app d := ↾fun x ↦ (e (x.val.obj 0).down).app d (natSpineIntervalSimplex x)
+  naturality d d' f := by
+    apply ConcreteCategory.hom_ext
+    intro x
+    let y := (natSpine.{u} : SSet.{u}).map f x
+    let x₀ := (x.val.obj 0).down
+    let y₀ := (y.val.obj 0).down
+    let g := f.unop.toOrderHom
+    change (e y₀).app d' (natSpineIntervalSimplex y) =
+      C.map f ((e x₀).app d (natSpineIntervalSimplex x))
+    rw [← NatTrans.naturality_apply (e x₀)]
+    have map_obj (i : Fin (d'.unop.len + 1)) : (y.val.obj i).down = (x.val.obj (g i)).down := rfl
+    have hxy : x₀ ≤ y₀ := ULift.down_le.2 (x.val.monotone (Fin.zero_le (g 0)))
+    have hbound (i : Fin (d.unop.len + 1)) : (x.val.obj i).down ≤ x₀ + 1 :=
+      (ULift.down_le.2 (x.val.monotone (Fin.le_last i))).trans x.property
+    by_cases h : x₀ = y₀
+    · rw [← h]
+      apply congrArg ((e x₀).app d')
+      apply stdSimplex.objEquiv.injective
+      apply SimplexCategory.Hom.ext
+      apply OrderHom.ext
+      funext i
+      change (if (y.val.obj i).down ≤ y₀ then (0 : Fin 2) else 1) =
+        if (x.val.obj (g i)).down ≤ x₀ then 0 else 1
+      rw [map_obj, h]
+    · have hsucc : y₀ = x₀ + 1 := by
+        have hi := hbound (g 0)
+        change (x.val.obj (g 0)).down ≤ x₀ + 1 at hi
+        rw [← map_obj] at hi
+        omega
+      have hy : natSpineIntervalSimplex y = stdSimplex.const 1 0 d' := by
+        apply stdSimplex.objEquiv.injective
+        apply SimplexCategory.Hom.ext
+        apply OrderHom.ext
+        funext i
+        change (if (y.val.obj i).down ≤ y₀ then (0 : Fin 2) else 1) = 0
+        have hi := hbound (g i)
+        rw [map_obj i]
+        exact ite_eq_left (by omega)
+      have hx : (Δ[1] : SSet.{u}).map f (natSpineIntervalSimplex x) = stdSimplex.const 1 1 d' := by
+        apply stdSimplex.objEquiv.injective
+        apply SimplexCategory.Hom.ext
+        apply OrderHom.ext
+        funext i
+        change (if (x.val.obj (g i)).down ≤ x₀ then (0 : Fin 2) else 1) = 1
+        have hm : y₀ ≤ (x.val.obj (g i)).down :=
+          ULift.down_le.2 (x.val.monotone (g.monotone (Fin.zero_le i)))
+        exact ite_eq_right (by omega)
+      rw [hy, hx, hsucc]
+      exact (ConcreteCategory.congr_hom (NatTrans.congr_app (he x₀) d')
+        (stdSimplex.const 0 0 d')).symm
+
+/-- The literal edge from vertex `n` to vertex `n + 1` of the countable spine. -/
+def natSpineSucc (n : ℕ) : (Δ[1] : SSet.{u}) ⟶ (natSpine.{u} : SSet.{u}) :=
+  SSet.yonedaEquiv.symm ⟨natSuccEdge n, (mem_natSpine_iff _).2 (le_refl (n + 1))⟩
+
+set_option backward.isDefEq.respectTransparency false in
+/-- The successive edges determine a map out of the literal countable spine. -/
+theorem natSpine_hom_ext {C : SSet.{u}} {f g : (natSpine.{u} : SSet.{u}) ⟶ C}
+    (h : ∀ n, natSpineSucc n ≫ f = natSpineSucc n ≫ g) : f = g := by
+  apply SSet.hom_ext
+  intro d
+  apply ConcreteCategory.hom_ext
+  intro x
+  let z : (nerve (ULift.{u} ℕ)).obj d := x.val
+  have hx : z ∈ natSpine.{u}.obj d := x.property
+  rw [natSpine_eq_iSup_ofSimplex, Subfunctor.iSup_obj, Set.mem_iUnion] at hx
+  obtain ⟨n, hn⟩ := hx
+  rw [← Equiv.apply_symm_apply SSet.yonedaEquiv (natSuccEdge n), ← Subcomplex.range_eq_ofSimplex] at hn
+  obtain ⟨a, ha⟩ := hn
+  have ha' : (natSpineSucc n).app d a = x := by
+    apply Subtype.ext
+    have hι : natSpineSucc n ≫ natSpine.{u}.ι = SSet.yonedaEquiv.symm (natSuccEdge n) :=
+      SSet.yonedaEquiv_symm_comp _ _
+    change (natSpineSucc n ≫ natSpine.{u}.ι).app d a = z
+    rwa [hι]
+  have hcomp := ConcreteCategory.congr_hom (NatTrans.congr_app (h n) d) a
+  change f.app d ((natSpineSucc n).app d a) = g.app d ((natSpineSucc n).app d a) at hcomp
+  rwa [ha'] at hcomp
+
+set_option backward.isDefEq.respectTransparency false in
+@[reassoc]
+theorem natSpineSucc_diagram {C : SSet.{u}} (e : ℕ → ((Δ[1] : SSet.{u}) ⟶ C)) (he) (n : ℕ) :
+    natSpineSucc n ≫ natSpineDiagram e he = e n := by
+  apply SSet.yonedaEquiv.injective
+  rw [SSet.yonedaEquiv_comp, natSpineSucc, Equiv.apply_symm_apply]
+  change (e n).app (op ⦋1⦌) (natSpineIntervalSimplex ⟨natSuccEdge n, _⟩) = SSet.yonedaEquiv (e n)
+  rw [show natSpineIntervalSimplex ⟨natSuccEdge n, (mem_natSpine_iff _).2 (le_refl (n + 1))⟩ =
+      SSet.yonedaEquiv (𝟙 (Δ[1] : SSet.{u})) from by
+    apply stdSimplex.ext
+    intro i
+    fin_cases i
+    · exact ite_eq_left (le_refl _)
+    · exact ite_eq_right (Nat.not_succ_le_self n)]
+  exact (SSet.yonedaEquiv_comp _ _).symm.trans (congrArg SSet.yonedaEquiv (Category.id_comp (e n)))
+
+/-- Assemble diagrams on the joined countable spine from their successive
+joined edges. The right factor is fixed throughout. For a point, the input
+is the sequence of triangles in a cone. For an edge, it is the sequence of
+tetrahedra in the comparison of two cones. -/
+theorem exists_natSpine_join_of_cells {V C : SSet.{u}} (v : V ⟶ C)
+    (s : ℕ → (simplicialJoin (Δ[1] : SSet.{u}) V ⟶ C))
+    (hv : ∀ n, simplicialJoinInr _ V ≫ s n = v)
+    (hs : ∀ n,
+      simplicialJoinBifunctor.map (Prod.mkHom (stdSimplex.δ (0 : Fin 2)) (𝟙 V)) ≫ s n =
+      simplicialJoinBifunctor.map (Prod.mkHom (stdSimplex.δ (1 : Fin 2)) (𝟙 V)) ≫ s (n + 1)) :
+    ∃ f : simplicialJoin (natSpine.{u} : SSet.{u}) V ⟶ C,
+      simplicialJoinInr _ V ≫ f = v ∧
+      ∀ n, simplicialJoinBifunctor.map (Prod.mkHom (natSpineSucc n) (𝟙 V)) ≫ f = s n := by
+  let e (n : ℕ) := (simplicialOvercategoryHomEquiv v (Δ[1] : SSet.{u})).symm ⟨s n, hv n⟩
+  have heval (n : ℕ) : (simplicialOvercategoryHomEquiv v _ (e n)).val = s n :=
+    congrArg Subtype.val ((simplicialOvercategoryHomEquiv v _).apply_symm_apply ⟨s n, hv n⟩)
+  have he (n : ℕ) : stdSimplex.δ (0 : Fin 2) ≫ e n = stdSimplex.δ (1 : Fin 2) ≫ e (n + 1) := by
+    apply (simplicialOvercategoryHomEquiv v _).injective
+    apply Subtype.ext
+    rw [simplicialOvercategoryHomEquiv_naturality, simplicialOvercategoryHomEquiv_naturality,
+      heval, heval]
+    exact hs n
+  let E := simplicialOvercategoryHomEquiv v (natSpine.{u} : SSet.{u})
+  refine ⟨(E (natSpineDiagram e he)).val, (E (natSpineDiagram e he)).property, fun n ↦ ?_⟩
+  change _ ≫ (simplicialOvercategoryHomEquiv v _ (natSpineDiagram e he)).val = _
+  rw [← simplicialOvercategoryHomEquiv_naturality, natSpineSucc_diagram, heval]
+
+/-- The cone of HTT Proposition 4.4.5.20 (printed p. 311) obtained by
+repeating one triangle whose three prescribed edges are the same loop. -/
+theorem exists_natSpine_repeated_triangle_cone {C : SSet.{u}}
+    (e : (Δ[1] : SSet.{u}) ⟶ C) (t : (Δ[2] : SSet.{u}) ⟶ C)
+    (he : stdSimplex.δ (0 : Fin 2) ≫ e = stdSimplex.δ (1 : Fin 2) ≫ e)
+    (ht : ∀ i : Fin 3, stdSimplex.δ i ≫ t = e) :
+    ∃ c : simplicialJoin (natSpine.{u} : SSet.{u}) (Δ[0] : SSet.{u}) ⟶ C,
+      simplicialJoinInl _ _ ≫ c = natSpineDiagram (fun _ ↦ e) (fun _ ↦ he) ∧
+      ∀ n, simplicialJoinBifunctor.map
+        (Prod.mkHom (natSpineSucc n) (𝟙 (Δ[0] : SSet.{u}))) ≫ c =
+        (simplicialJoinStdIso 1 0).hom ≫ t := by
+  let s := (simplicialJoinStdIso.{u} 1 0).hom ≫ t
+  let v := simplicialJoinInr (Δ[1] : SSet.{u}) Δ[0] ≫ s
+  have face (i : Fin 2) : simplicialJoinBifunctor.map
+      (Prod.mkHom (stdSimplex.δ i) (𝟙 (Δ[0] : SSet.{u}))) ≫ s =
+      (simplicialJoinStdIso 0 0).hom ≫ e := by
+    have h : AugmentedSimplexCategory.tensorHomOf (SimplexCategory.δ i) (𝟙 ⦋0⦌) =
+        SimplexCategory.δ i.castSucc := by
+      fin_cases i <;> decide
+    have hjoin : simplicialJoinBifunctor.map
+        (Prod.mkHom (stdSimplex.δ i) (𝟙 (Δ[0] : SSet.{u}))) ≫ (simplicialJoinStdIso 1 0).hom =
+        (simplicialJoinStdIso 0 0).hom ≫ stdSimplex.δ i.castSucc := by
+      have hnat := simplicialJoinStdIso_naturality.{u} (SimplexCategory.δ i) (𝟙 ⦋0⦌)
+      have hi : stdSimplex.{u}.map (𝟙 ⦋0⦌) = 𝟙 (Δ[0] : SSet.{u}) :=
+        CategoryTheory.Functor.map_id stdSimplex ⦋0⦌
+      rw [hi, h] at hnat
+      exact hnat
+    dsimp only [s]
+    rw [← Category.assoc, hjoin, Category.assoc, ht]
+  obtain ⟨c, _, hc⟩ := exists_natSpine_join_of_cells v (fun _ ↦ s) (fun _ ↦ rfl)
+    (fun _ ↦ (face 0).trans (face 1).symm)
+  refine ⟨c, natSpine_hom_ext (fun n ↦ ?_), hc⟩
+  rw [natSpineSucc_diagram, ← Category.assoc, ← simplicialJoinInl_naturality, Category.assoc, hc n]
+  change simplicialJoinInl _ _ ≫ (simplicialJoinStdIso 1 0).hom ≫ t = e
+  rw [← Category.assoc, simplicialJoinStdIso_inl]
+  rw [show AugmentedSimplexCategory.inl' ⦋1⦌ ⦋0⦌ = SimplexCategory.δ (2 : Fin 3) from by decide]
+  exact ht 2
+
+/-- Restrictions to the right factor and to the joined spine edges determine
+the whole joined diagram. -/
+theorem natSpine_join_hom_ext {V C : SSet.{u}}
+    {f g : simplicialJoin (natSpine.{u} : SSet.{u}) V ⟶ C}
+    (hv : simplicialJoinInr _ V ≫ f = simplicialJoinInr _ V ≫ g)
+    (h : ∀ n, simplicialJoinBifunctor.map (Prod.mkHom (natSpineSucc n) (𝟙 V)) ≫ f =
+      simplicialJoinBifunctor.map (Prod.mkHom (natSpineSucc n) (𝟙 V)) ≫ g) : f = g := by
+  let v := simplicialJoinInr _ V ≫ g
+  let E := simplicialOvercategoryHomEquiv v (natSpine.{u} : SSet.{u})
+  let a := E.symm ⟨f, hv⟩
+  let b := E.symm ⟨g, rfl⟩
+  have ha : (E a).val = f := congrArg Subtype.val (E.apply_symm_apply ⟨f, hv⟩)
+  have hb : (E b).val = g := congrArg Subtype.val (E.apply_symm_apply ⟨g, rfl⟩)
+  have hab : a = b := by
+    apply natSpine_hom_ext
+    intro n
+    apply (simplicialOvercategoryHomEquiv v _).injective
+    apply Subtype.ext
+    rw [simplicialOvercategoryHomEquiv_naturality, simplicialOvercategoryHomEquiv_naturality]
+    exact (congrArg (_ ≫ ·) ha).trans ((h n).trans (congrArg (_ ≫ ·) hb).symm)
+  exact ha.symm.trans ((congrArg (fun q ↦ (E q).val) hab).trans hb)
+
+/-- Glue the tetrahedra for the comparison of two cones in HTT Proposition
+4.4.5.20, printed p. 312. The comparison has the two whole cones and its
+prescribed apex edge as its restrictions. -/
+theorem exists_natSpine_comparison_of_cells {C : SSet.{u}}
+    (c : Fin 2 → (simplicialJoin (natSpine.{u} : SSet.{u}) Δ[0] ⟶ C))
+    (v : (Δ[1] : SSet.{u}) ⟶ C)
+    (s : ℕ → (simplicialJoin (Δ[1] : SSet.{u}) Δ[1] ⟶ C))
+    (hv : ∀ n, simplicialJoinInr _ _ ≫ s n = v)
+    (hc : ∀ i, simplicialJoinInr _ _ ≫ c i = stdSimplex.δ i ≫ v)
+    (hs : ∀ n,
+      simplicialJoinBifunctor.map (Prod.mkHom (stdSimplex.δ (0 : Fin 2)) (𝟙 (Δ[1] : SSet.{u}))) ≫ s n =
+      simplicialJoinBifunctor.map (Prod.mkHom (stdSimplex.δ (1 : Fin 2)) (𝟙 (Δ[1] : SSet.{u}))) ≫ s (n + 1))
+    (hface : ∀ n i, simplicialJoinBifunctor.map (Prod.mkHom (𝟙 (Δ[1] : SSet.{u})) (stdSimplex.δ i)) ≫ s n =
+      simplicialJoinBifunctor.map (Prod.mkHom (natSpineSucc n) (𝟙 (Δ[0] : SSet.{u}))) ≫ c i) :
+    ∃ f : simplicialJoin (natSpine.{u} : SSet.{u}) Δ[1] ⟶ C,
+      simplicialJoinInr _ _ ≫ f = v ∧
+      ∀ i, simplicialJoinBifunctor.map (Prod.mkHom (𝟙 (natSpine.{u} : SSet.{u})) (stdSimplex.δ i)) ≫ f =
+        c i := by
+  obtain ⟨f, hf, hcell⟩ := exists_natSpine_join_of_cells v s hv hs
+  refine ⟨f, hf, fun i ↦ natSpine_join_hom_ext ?_ (fun n ↦ ?_)⟩
+  · rw [← Category.assoc, simplicialJoinInr_naturality, Category.assoc, hf, hc]
+  · let a := natSpineSucc.{u} n
+    let b := stdSimplex.δ.{u} i
+    have exchange :
+        simplicialJoinBifunctor.map (Prod.mkHom a (𝟙 (Δ[0] : SSet.{u}))) ≫
+          simplicialJoinBifunctor.map (Prod.mkHom (𝟙 (natSpine.{u} : SSet.{u})) b) =
+        simplicialJoinBifunctor.map (Prod.mkHom (𝟙 (Δ[1] : SSet.{u})) b) ≫
+          simplicialJoinBifunctor.map (Prod.mkHom a (𝟙 (Δ[1] : SSet.{u}))) := by
+      rw [← CategoryTheory.Functor.map_comp, ← CategoryTheory.Functor.map_comp]
+      congr 1
+    rw [← Category.assoc, exchange, Category.assoc, hcell, hface]
 
 /-- The `m`-simplex `0 < 1 < ⋯ < m` of `N(ℤ≥0)`, the nerve of the inclusion
 `{0, …, m} ⊆ ℤ≥0`. -/
