@@ -6,6 +6,17 @@ import HigherToposTheory
 
 open CategoryTheory HigherToposTheory SSet
 
+-- Skeletal diagram categories
+example : List Lean.Name := [
+  ``diagramPoint_pre,
+  ``diagramSkeletonLimit,
+  ``categoricalFibrations_diagramSkeletonMap,
+  ``diagramShape_induction_of_skeleton,
+  ``isKappaCompact_diagramPoint_of_vertexwise,
+  ``isSmallKappaCompact_diagramPoint_of_vertexwise,
+  ``HasSmallKappaFilteredColimits.diagramCategory,
+  ``HasSmallKappaFilteredColimits.preserves_diagramRestriction]
+
 -- SourceWeakSaturation
 example : List Lean.Name := [
   ``IsSourceWeaklySaturated.of_isIso,
