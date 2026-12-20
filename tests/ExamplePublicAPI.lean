@@ -56,6 +56,17 @@ example : List Lean.Name := [
   ``factorizationTriangleToSquare_comp_leftEdge,
   ``IsFactorizationSystem.categoricalEquivalences_factorizationSquareLeftEdge,
   ``isFactorizationSystem_iff_trivialKanFibrations_factorizationLongEdge]
+-- CompactColimits
+example : List Lean.Name := [
+  ``fatDiagramDiagonalIso,
+  ``colimitUndercategoryToDiagram,
+  ``colimitUndercategoryToApex,
+  ``isSmallKappaCompactLeftFibration_point_iff,
+  ``isSmallKappaCompact_colimitConePoint_of_diagramPoint,
+  ``isSmallKappaCompact_colimitConePoint,
+  ``IsColimitDiagram.range_le_smallKappaCompactObjects,
+  ``isKappaCompact_colimitConePoint]
+
 -- Skeletal diagram categories
 example : List Lean.Name := [
   ``diagramPoint_pre,
