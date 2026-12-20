@@ -1,5 +1,6 @@
 module
 
+import Mathlib.CategoryTheory.Limits.Types.Pushouts
 import HigherToposTheory.Chapter2.RelativeCones
 public import HigherToposTheory.Chapter2.CoherentFirstFiberComparison
 public import HigherToposTheory.Chapter1.GeometricKanComparison
@@ -9,6 +10,7 @@ import all LeanFormalizations.Quasicategories.SimplicialJoinQuasicategory
 import LeanFormalizations.Quasicategories.TriangleSectionFamilies
 public import LeanFormalizations.Quasicategories.JoinExtensions
 import LeanFormalizations.Quasicategories.JoinExtensionsAdjunction
+import LeanFormalizations.Quasicategories.CoherentInnerHornRealization
 import LeanFormalizations.Quasicategories.Cofinality
 import all LeanFormalizations.Quasicategories.TwistedArrowMappingSpace
 
@@ -189,6 +191,97 @@ private theorem coneBoxJoin_inr (p : X ⟶ C) :
 private def relativeRightConeToBox (p : X ⟶ C) :
     simplicialRelativeRightCone p ⟶ coneBoxSSet p :=
   pushout.desc (coneBoxJoin p) (coneBoxBase p) (coneBoxJoin_inl p)
+
+private theorem coneBoxJoin_degree {p : X ⟶ C} {d : SimplexCategoryᵒᵖ}
+    (z : (simplicialJoin X (Δ[0] : SSet.{u})).obj d) :
+    (coneBoxJoin p).app d z =
+      (coneBoxConstantHom p).toSSetHom.app d ((concreteJoinComparison X Δ[0]).app d z) :=
+  rfl
+
+private theorem concreteJoinInl_degree {d : SimplexCategoryᵒᵖ} (x : X.obj d) :
+    (concreteJoinComparison X Δ[0]).app d ((simplicialJoinInl X Δ[0]).app d x) =
+      ⟨.leftOnly d.unop.len, rfl, x⟩ := by
+  exact ConcreteCategory.congr_hom (congr_app
+    (DiagramDecomposition.simplicialJoinInl_concreteJoinComparison (L := X)
+      (Y := (Δ[0] : SSet.{u}))) d) x
+
+private theorem coneBoxJoin_isPullbackBase (p : X ⟶ C) :
+    IsPullback p (simplicialJoinInl X Δ[0]) (coneBoxBase p) (coneBoxJoin p) := by
+  apply IsPullback.of_forall_isPullback_app
+  intro d
+  let e := (concreteJoinComparison X (Δ[0] : SSet.{u})).app d
+  have he : Function.Injective e := (CategoryTheory.isIso_iff_bijective e).1 inferInstance |>.1
+  apply (Types.isPullback_iff _ _ _ _).2
+  refine ⟨congr_app (coneBoxJoin_inl p).symm d, ?_, ?_⟩
+  · intro x y h
+    exact eq_of_heq (CutFamily.Simplex.mk.inj
+      ((concreteJoinInl_degree x).symm.trans
+        ((congrArg e h.2).trans (concreteJoinInl_degree y)))).2
+  · intro a b h
+    have hs : (e b).shape = .leftOnly d.unop.len := by
+      exact congrArg (fun z : (coneBoxFamily p).Simplex d.unop.len ↦ z.shape) h.symm
+    generalize hval : e b = v at hs
+    obtain ⟨shape, hz, z⟩ := v
+    change shape = _ at hs
+    subst shape
+    have hb : (simplicialJoinInl X Δ[0]).app d z = b :=
+      he ((concreteJoinInl_degree z).trans hval.symm)
+    refine ⟨z, ?_, hb⟩
+    have hv := h
+    rw [← hb, coneBoxJoin_degree, concreteJoinInl_degree] at hv
+    exact eq_of_heq (CutFamily.Simplex.mk.inj hv.symm).2
+
+private theorem coneBoxJoin_injective_outside_base (p : X ⟶ C)
+    (d : SimplexCategoryᵒᵖ) (a b : (simplicialJoin X (Δ[0] : SSet.{u})).obj d)
+    (ha : a ∉ Set.range ((simplicialJoinInl X Δ[0]).app d))
+    (_hb : b ∉ Set.range ((simplicialJoinInl X Δ[0]).app d))
+    (h : (coneBoxJoin p).app d a = (coneBoxJoin p).app d b) : a = b := by
+  let e := (concreteJoinComparison X (Δ[0] : SSet.{u})).app d
+  have he : Function.Injective e := (CategoryTheory.isIso_iff_bijective e).1 inferInstance |>.1
+  have hcut : (e a).shape = (e b).shape :=
+    congrArg (fun z : (coneBoxFamily p).Simplex d.unop.len ↦ z.shape) h
+  apply he
+  rw [coneBoxJoin_degree, coneBoxJoin_degree] at h
+  generalize hex : e a = a' at hcut h ⊢
+  generalize hey : e b = b' at hcut h ⊢
+  obtain ⟨x, hx, xData⟩ := a'
+  obtain ⟨y, hy, yData⟩ := b'
+  change x = y at hcut
+  subst y
+  cases x with
+  | leftOnly n =>
+    obtain rfl : n = d.unop.len := Nat.succ.inj hx
+    exact (ha ⟨xData, he ((concreteJoinInl_degree xData).trans hex.symm)⟩).elim
+  | rightOnly n =>
+    have hd := eq_of_heq (CutFamily.Simplex.mk.inj h).2
+    exact congrArg (CutFamily.Simplex.mk _ _) hd
+  | mixed k l =>
+    have hd := eq_of_heq (CutFamily.Simplex.mk.inj h).2
+    have hf := congrArg ConeBox.family hd
+    let j := lift (𝟙 (Δ[k] : SSet.{u})) (SSet.const (SSet.stdSimplex.obj₀Equiv.symm (0 : Fin (l + 1))))
+    have hu : j ≫ fst _ _ = 𝟙 _ := CartesianMonoidalCategory.lift_fst _ _
+    have hw := congrArg (j ≫ ·) hf
+    change j ≫ fst _ _ ≫ SSet.yonedaEquiv.symm xData.1 =
+      j ≫ fst _ _ ≫ SSet.yonedaEquiv.symm yData.1 at hw
+    rw [← Category.assoc, ← Category.assoc, hu, Category.id_comp, Category.id_comp] at hw
+    exact congrArg (CutFamily.Simplex.mk _ _)
+      (Prod.ext (SSet.yonedaEquiv.symm.injective hw) (boxPointEq _ _))
+
+private theorem mono_relativeRightConeToBox (p : X ⟶ C) : Mono (relativeRightConeToBox p) := by
+  apply (NatTrans.mono_iff_mono_app _).2
+  intro d
+  let E := (evaluation SimplexCategoryᵒᵖ (Type u)).obj d
+  let P := IsPushout.of_hasPushout (simplicialJoinInl X (Δ[0] : SSet.{u})) p
+  have hP := P.flip.map E
+  have hQ := (coneBoxJoin_isPullbackBase p).map E
+  let : Mono (E.map (coneBoxBase p)) := by
+    change Mono ((coneBoxBase p).app d)
+    exact (CategoryTheory.mono_iff_injective _).2
+      (fun a b h ↦ eq_of_heq (CutFamily.Simplex.mk.inj h).2)
+  exact Types.mono_of_isPushout_of_isPullback hP hQ
+    (congr_app (pushout.inr_desc (coneBoxJoin p) (coneBoxBase p) (coneBoxJoin_inl p)) d)
+    (congr_app (pushout.inl_desc (coneBoxJoin p) (coneBoxBase p) (coneBoxJoin_inl p)) d)
+    (coneBoxJoin_injective_outside_base p d)
 
 private def coneBoxProjectData (p : X ⟶ C) (s : Shape) :
     coneBoxData p s → JoinData C (Δ[0] : SSet.{u}) s :=
@@ -1135,11 +1228,76 @@ def relativeRightConeToRectangular (p : X ⟶ C) :
     simplicialRelativeRightCone p ⟶ rectangularRightCone p :=
   relativeRightConeToBox p
 
+/-- Constant families embed the original attached cone as a simplicial subset
+of the rectangular cone, even when the original map identifying its base is not monic. -/
+theorem mono_relativeRightConeToRectangular (p : X ⟶ C) :
+    Mono (relativeRightConeToRectangular p) :=
+  mono_relativeRightConeToBox p
+
+/-- For a monomorphic simplicial map, the original attached cone and the
+rectangular cone agree. A rectangular family is forced to be constant in
+the cone-point direction by its projection to the base. -/
+theorem isIso_relativeRightConeToRectangular_of_mono (p : X ⟶ C) [Mono p] :
+    IsIso (relativeRightConeToRectangular p) := by
+  let : Mono (relativeRightConeToRectangular p) := mono_relativeRightConeToRectangular p
+  apply (NatTrans.isIso_iff_isIso_app _).2
+  intro d
+  apply (CategoryTheory.isIso_iff_bijective _).2
+  refine ⟨(CategoryTheory.mono_iff_injective _).1 inferInstance, ?_⟩
+  rintro ⟨v, hv, z⟩
+  let L := simplicialJoinInl X (Δ[0] : SSet.{u})
+  let e := (concreteJoinComparison X (Δ[0] : SSet.{u})).app d
+  have he : Function.Surjective e :=
+    (CategoryTheory.isIso_iff_bijective e).1 inferInstance |>.2
+  have base_eq : pushout.inr L p ≫ relativeRightConeToBox p = coneBoxBase p :=
+    pushout.inr_desc _ _ _
+  have join_eq : pushout.inl L p ≫ relativeRightConeToBox p = coneBoxJoin p :=
+    pushout.inl_desc _ _ _
+  change ∃ w, (relativeRightConeToBox p).app d w = ⟨v, hv, z⟩
+  cases v with
+  | leftOnly n =>
+    obtain rfl : n = d.unop.len := Nat.succ.inj hv
+    exact ⟨(pushout.inr L p).app d z, ConcreteCategory.congr_hom (congr_app base_eq d) z⟩
+  | rightOnly n =>
+    obtain ⟨w, hw⟩ := he ⟨.rightOnly n, hv, z⟩
+    refine ⟨(pushout.inl L p).app d w, ?_⟩
+    rw [← ConcreteCategory.comp_apply, ← NatTrans.comp_app, join_eq, coneBoxJoin_degree, hw]
+    rfl
+  | mixed k l =>
+    let j : (Δ[k] : SSet.{u}) ⟶ Δ[k] ⊗ Δ[l] :=
+      lift (𝟙 _) (SSet.const (SSet.stdSimplex.obj₀Equiv.symm 0))
+    let a := j ≫ z.family
+    have hj : j ≫ fst _ _ = 𝟙 _ := CartesianMonoidalCategory.lift_fst _ _
+    have ha : a ≫ p = z.base := by
+      change (j ≫ z.family) ≫ p = _
+      rw [Category.assoc, z.over_base, ← Category.assoc, hj, Category.id_comp]
+    have hf : fst _ _ ≫ a = z.family := by
+      apply (cancel_mono p).1
+      rw [Category.assoc, ha, z.over_base]
+    obtain ⟨w, hw⟩ := he ⟨.mixed k l, hv, SSet.yonedaEquiv a, SSet.stdSimplex.const 0 0 (op ⦋l⦌)⟩
+    refine ⟨(pushout.inl L p).app d w, ?_⟩
+    rw [← ConcreteCategory.comp_apply, ← NatTrans.comp_app, join_eq, coneBoxJoin_degree, hw]
+    apply congrArg (CutFamily.Simplex.mk _ _)
+    apply ConeBox.ext
+    · change SSet.yonedaEquiv.symm (SSet.yonedaEquiv a) ≫ p = z.base
+      rw [Equiv.symm_apply_apply, ha]
+    · change fst _ _ ≫ SSet.yonedaEquiv.symm (SSet.yonedaEquiv a) = z.family
+      rw [Equiv.symm_apply_apply, hf]
+
 /-- The map on the coherent Hom from the original label to the original apex,
 induced by the constant-family map to the rectangular cone. -/
 def relativeRightConeToRectangularHomMap (p : X ⟶ C) (s : C _⦋0⦌) :=
   realizedHomMap coherentRealization coherentRealizationObjectsIso (relativeRightConeToRectangular p)
     (x := simplicialRelativeRightConeLabel p s) (y := simplicialRelativeRightConeApex p) rfl rfl
+
+/-- A monomorphic input gives an isomorphism on the original marked coherent Hom. -/
+theorem isIso_relativeRightConeToRectangularHomMap_of_mono (p : X ⟶ C) [Mono p]
+    (s : C _⦋0⦌) : IsIso (relativeRightConeToRectangularHomMap p s) := by
+  let : IsIso (relativeRightConeToRectangular p) := isIso_relativeRightConeToRectangular_of_mono p
+  exact CoherentWeight.isIso_homMap_iso (coherentRealization.mapIso
+    (asIso (relativeRightConeToRectangular p)))
+    (RightMappingComparison.vertex_map _ _ _ (simplicialRelativeRightConeLabel p s))
+    (RightMappingComparison.vertex_map _ _ _ (simplicialRelativeRightConeApex p))
 
 /-- Over a quasicategory, the original first-fiber map followed by the identity-cone
 isomorphism and the actual rectangular-cone Hom map is a geometric weak equivalence. -/

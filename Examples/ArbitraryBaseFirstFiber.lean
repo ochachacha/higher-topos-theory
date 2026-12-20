@@ -49,6 +49,19 @@ example : ¬ B.Quasicategory ∧ rightFibrations p ∧
   rw [hcomp]
   exact simplicialGeometricWeakEquivalences_fiberToStraightening_sliceProjection x t
 
+-- The image inclusion of that restricted slice is a monomorphic right fibration
+-- over the same horn. Its original marked first-fiber map is a weak equivalence.
+private abbrev imageProjection := (Subcomplex.range p).ι
+
+example : ¬ B.Quasicategory ∧ Mono imageProjection ∧ rightFibrations imageProjection ∧
+    simplicialGeometricWeakEquivalences
+      (coherentFirstFiberComparison imageProjection (𝟙 (coherentRealization.obj B)) s) := by
+  have hq : rightFibrations q := rightFibrations_leftJoinExtensionsProjection (SSet.const t)
+  have hp := rightFibrations.of_isPullback (IsPullback.of_hasPullback q b) hq
+  have h := rightFibrations_subcomplex_range p hp
+  exact ⟨not_quasicategory_horn_two_one, inferInstance, h,
+    simplicialGeometricWeakEquivalences_coherentFirstFiberComparison_of_mono imageProjection h s⟩
+
 -- The split monomorphism is also available for a non-monic original right fibration.
 private abbrev projection : B ⊗ coherentIso.{0} ⟶ B := fst B coherentIso
 

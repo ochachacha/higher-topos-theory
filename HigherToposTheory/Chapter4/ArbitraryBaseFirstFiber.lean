@@ -7,6 +7,7 @@ public import HigherToposTheory.Chapter1.GeometricKanComparison
 import HigherToposTheory.Chapter4.CategoricalIntervals
 import LeanFormalizations.Quasicategories.CoherentInnerHornRealization
 import LeanFormalizations.Quasicategories.StraighteningInnerAnodyne
+import LeanFormalizations.Quasicategories.TerminalSimplexEvaluation
 
 /-!
 # Transport of the first-fiber map along inner anodyne extensions
@@ -21,8 +22,11 @@ The rectangular cone argument gives a split monomorphism in the Kan
 homotopy category over a quasicategory. It needs a quasicategory to fill the
 pure base horns and to apply HTT Proposition 2.2.4.1 to the rectangular cone.
 Transport extends the split monomorphism to arbitrary bases. Invertibility
-still requires the weak equivalence on the marked coherent Hom induced by
-the map from the attached cone to the rectangular cone over a quasicategory.
+holds for monomorphic right fibrations over any simplicial base. The
+degreewise image of an extension gives a monomorphic extension to a
+quasicategory, where the attached and rectangular cones are isomorphic.
+The general case reduces to the marked coherent Hom comparison over a
+quasicategory.
 -/
 
 public section
@@ -235,6 +239,80 @@ theorem simplicialGeometricWeakEquivalences_coherentFirstFiberComparison_iff_rec
     exact IsIso.of_isIso_comp_left ((L).map j) ((L).map g)
   · intro hg
     exact IsIso.of_isIso_comp_right ((L).map f) ((L).map j ≫ (L).map g)
+
+/-- Over a quasicategory, the original first-fiber map of a monomorphic right fibration
+is a geometric weak equivalence. -/
+theorem simplicialGeometricWeakEquivalences_coherentFirstFiberComparison_of_quasicategory_of_mono
+    [S.Quasicategory] (p : X ⟶ S) [Mono p] (hp : rightFibrations p) (s : S _⦋0⦌) :
+    simplicialGeometricWeakEquivalences
+      (coherentFirstFiberComparison p (𝟙 (coherentRealization.obj S)) s) := by
+  apply (simplicialGeometricWeakEquivalences_coherentFirstFiberComparison_iff_rectangular p hp s).2
+  let : IsIso (relativeRightConeToRectangularHomMap p s) :=
+    isIso_relativeRightConeToRectangularHomMap_of_mono p s
+  exact simplicialGeometricWeakEquivalences.of_isIso _
+
+/-- The inclusion of the degreewise image of a right fibration is a right fibration.
+A right horn contains the last vertex, which lifts to the total space. Right anodyneness
+of the last vertex then gives a lift of the whole simplex into the total space. -/
+theorem rightFibrations_subcomplex_range (q : Y ⟶ T) (hq : rightFibrations q) :
+    rightFibrations (Subcomplex.range q).ι := by
+  rintro _ _ _ @⟨n, k, hk⟩
+  refine ⟨fun {f g} sq ↦ ?_⟩
+  let vertex : (Λ[n + 1, k] : SSet.{u}) _⦋0⦌ :=
+    ⟨stdSimplex.obj₀Equiv.symm (Fin.last (n + 1)), by
+      apply (SSet.mem_horn_iff_notMem_range _ k).2
+      refine ⟨0, hk.ne, ?_⟩
+      rintro ⟨a, ha⟩
+      have hz := congrArg Fin.val ha
+      change n + 1 = 0 at hz
+      omega⟩
+  obtain ⟨y, hy⟩ := (f.app (op ⦋0⦌) vertex).property
+  let j : (Δ[0] : SSet.{u}) ⟶ Δ[n + 1] := SSet.const vertex.val
+  have he : CommSq (SSet.const y) j q g := by
+    constructor
+    rw [SSet.const_comp, SSet.const_comp]
+    have hw := ConcreteCategory.congr_hom (congr_app sq.w (op ⦋0⦌)) vertex
+    change (f.app (op ⦋0⦌) vertex).val = g.app (op ⦋0⦌) vertex.val at hw
+    exact congrArg SSet.const (hy.trans hw)
+  let : HasLiftingProperty j q := rightAnodyneExtensions_stdSimplex_lastVertex (n + 1) q hq
+  have hr : Subfunctor.range g ≤ Subfunctor.range q := by
+    intro d z hz
+    obtain ⟨w, rfl⟩ := hz
+    exact ⟨he.lift.app d w,
+      ConcreteCategory.congr_hom (congr_app he.fac_right d) w⟩
+  let l := Subfunctor.lift g hr
+  refine ⟨⟨⟨l, ?_, Subfunctor.lift_ι g hr⟩⟩⟩
+  apply (cancel_mono (Subcomplex.range q).ι).1
+  rw [Category.assoc, Subfunctor.lift_ι, sq.w]
+
+private theorem isPullback_toRange_of_isPullback [Mono p] (h : IsPullback i p q b) :
+    IsPullback (i ≫ Subcomplex.toRange q) p (Subcomplex.range q).ι b := by
+  have hw : (i ≫ Subcomplex.toRange q) ≫ (Subcomplex.range q).ι = p ≫ b := by
+    rw [Category.assoc, Subcomplex.toRange_ι, h.w]
+  apply IsPullback.of_forall_isPullback_app
+  intro d
+  have hd := (Types.isPullback_iff _ _ _ _).1 (h.app d)
+  refine (Types.isPullback_iff _ _ _ _).2 ⟨congr_app hw d, ?_, ?_⟩
+  · intro x y hxy
+    exact (CategoryTheory.mono_iff_injective _).1
+      ((NatTrans.mono_iff_mono_app p).1 inferInstance d) hxy.2
+  · intro z s hzs
+    obtain ⟨y, hy⟩ := z.property
+    obtain ⟨x, hxi, hxp⟩ := hd.2.2 y s (hy.trans hzs)
+    exact ⟨x, Subtype.ext ((congrArg (q.app d) hxi).trans hy), hxp⟩
+
+/-- HTT Proposition 2.2.3.15 for a monomorphic right fibration over any simplicial base. -/
+theorem simplicialGeometricWeakEquivalences_coherentFirstFiberComparison_of_mono
+    (p : X ⟶ S) [Mono p] (hp : rightFibrations p) (s : S _⦋0⦌) :
+    simplicialGeometricWeakEquivalences
+      (coherentFirstFiberComparison p (𝟙 (coherentRealization.obj S)) s) := by
+  obtain ⟨T, Y, b, q, i, hT, hb, hq, h⟩ := exists_rightFibration_extension_to_quasicategory hp
+  let : T.Quasicategory := hT
+  have hq' := rightFibrations_subcomplex_range q hq
+  exact (simplicialGeometricWeakEquivalences_coherentFirstFiberComparison_iff_of_isPullback
+    (isPullback_toRange_of_isPullback h) hb hq' s).2
+    (simplicialGeometricWeakEquivalences_coherentFirstFiberComparison_of_quasicategory_of_mono
+      (Subcomplex.range q).ι hq' _)
 
 /-- For HTT Proposition 2.2.3.15, it suffices to prove the geometric weak-equivalence
 claim for every right fibration whose base is a quasicategory. -/
