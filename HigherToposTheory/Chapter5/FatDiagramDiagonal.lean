@@ -3,8 +3,8 @@ module
 public import HigherToposTheory.Chapter4.FatUndercategory
 public import HigherToposTheory.Chapter5.CorepresentingCylinderFamily
 public import HigherToposTheory.Chapter5.CompactDiagramShapes
+public import HigherToposTheory.Chapter5.DiagonalCofinal
 import all HigherToposTheory.Chapter4.ColimitMappingSpaceCriterion
-import HigherToposTheory.Chapter1.FunctorSimplicialSets
 
 public section
 
