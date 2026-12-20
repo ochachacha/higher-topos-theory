@@ -140,6 +140,7 @@ public import HigherToposTheory.Chapter1.SimplicialExponentialHomotopy
 public import HigherToposTheory.Chapter1.RelativeKanHomotopy
 public import HigherToposTheory.Chapter1.CofibrantPushoutWeakEquivalence
 public import HigherToposTheory.Chapter1.HomotopyPushout
+public import HigherToposTheory.Chapter1.HomotopyPullback
 public import HigherToposTheory.Chapter1.CubicalBoundaryLifting
 public import HigherToposTheory.Chapter1.CubeBoundarySphere
 public import HigherToposTheory.Chapter1.CubeBoundaryExtension
@@ -619,6 +620,7 @@ public import HigherToposTheory.Chapter4.IntervalMappingSpaces
 public import HigherToposTheory.Chapter4.IntervalNecklaceReplacement
 public import HigherToposTheory.Chapter4.CategoricalIntervals
 public import HigherToposTheory.Chapter5.InitialObjectsHomotopyPullbacks
+public import HigherToposTheory.Chapter5.JoyalHomotopyPullbacks
 public import HigherToposTheory.Chapter4.OrdinaryQuillenTheoremA
 public import HigherToposTheory.Chapter4.OrdinaryNerveCocones
 public import HigherToposTheory.Chapter4.DiagramDecompositionSimplexLiftJoin
@@ -905,6 +907,10 @@ public import HigherToposTheory.Chapter4.RelativeColimitInvariance
 public import HigherToposTheory.Chapter4.RelativeColimitEdgeTransport
 public import HigherToposTheory.Chapter4.RelativeColimitOverCone
 public import HigherToposTheory.Chapter4.PushoutPasting
+public import HigherToposTheory.Chapter2.UndercategoryPostcompLifting
+public import HigherToposTheory.Chapter5.UndercategoryCategoricalFibration
+public import HigherToposTheory.Chapter5.UndercategoryHomotopyPullbacks
+public import HigherToposTheory.Chapter5.ColimitsHomotopyPullbacks
 public import HigherToposTheory.Chapter4.NatSpineCofinality
 public import HigherToposTheory.Chapter5.ArrowLimits
 public import HigherToposTheory.Chapter5.FactorizationLocalization

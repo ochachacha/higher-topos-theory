@@ -28,6 +28,9 @@ example : List Lean.Name := [
   ``arrowOvercategoryIso_hom_projection]
 -- IdempotentCompleteSlices
 example : List Lean.Name := [``idempotentComplete_slices]
+-- ColimitsHomotopyPullbacks
+example : List Lean.Name := [``IsJoyalHomotopyCartesian.colimitDiagrams]
+
 -- InitialObjectsHomotopyPullbacks
 example : List Lean.Name := [
   ``IsJoyalHomotopyCartesian.initialObjects,
