@@ -861,6 +861,7 @@ public import HigherToposTheory.Chapter5.AccessibleFunctorQuasicategories
 public import HigherToposTheory.Chapter5.CompactGeneratorSlices
 public import HigherToposTheory.Chapter5.CompactGeneratorCofinality
 public import HigherToposTheory.Chapter5.AccessibleFunctorFiberTransport
+public import HigherToposTheory.Chapter5.AccessibilityRankChange
 public import HigherToposTheory.Chapter3.CylinderLifting
 public import HigherToposTheory.Chapter5.LocalizationUnitCriterion
 public import HigherToposTheory.Chapter5.CorepresentableDiagramComparison
