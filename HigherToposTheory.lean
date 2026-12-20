@@ -566,6 +566,7 @@ public import HigherToposTheory.Chapter5.CollapsedInitialBoundary
 public import HigherToposTheory.Chapter5.CollapsedInitialBoundaryCone
 public import HigherToposTheory.Chapter5.FilteredContractible
 public import HigherToposTheory.Chapter5.DirectedPosetCover
+public import HigherToposTheory.Chapter5.DirectedPosetCoverColimits
 public import HigherToposTheory.Chapter5.QuasicategoryAdjunction
 public import HigherToposTheory.Chapter5.IntervalCorrespondenceOpposite
 public import HigherToposTheory.Chapter5.CocartesianCylinderComposition

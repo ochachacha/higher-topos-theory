@@ -177,7 +177,7 @@ private theorem quotient_prefix_injective [Mono i₀] [Mono i₁]
 
 open DiagramDecomposition
 open LeanFormalizations.Quasicategories (IsInitial.leftAnodyneExtensions_point rightFibrations)
-open DiagramDecompositionRetraction.Assembly (Shape reindex)
+open DiagramDecompositionRetraction.Assembly (Shape)
 
 /-- The parallel diagrams of the two inclusions over their actual coequalizer. -/
 abbrev quotientDiagram : AsSmall.{u} WalkingParallelPair ⥤ Over (coequalizer i₀ i₁) :=
@@ -457,43 +457,6 @@ private theorem isRightAnodyne_nerveToMiddle [Mono i₀] [Mono i₁]
       (isRightAnodyne_nerveInclusion_constant (A := A)))
 
 /-! ### Second pushout, attaching the cone at the target -/
-
-private def pointMap {B D : SSet.{u}} (f : B ⟶ D) : DiagramHom (pointDiagram B) (pointDiagram D) where
-  base := f
-  index := 𝟭 _
-  lift _ := f
-  lift_hom _ := by
-    change f ≫ 𝟙 D = 𝟙 B ≫ f
-    rw [Category.id_comp, Category.comp_id]
-  lift_naturality _ := by
-    change 𝟙 B ≫ f = f ≫ 𝟙 D
-    rw [Category.id_comp, Category.comp_id]
-
-set_option backward.isDefEq.respectTransparency false in
-private theorem pointMap_coneComparison {B D : SSet.{u}} (f : B ⟶ D) :
-    coneComparison B ≫ (pointMap f).map =
-      simplicialJoinBifunctor.map (f ×ₘ 𝟙 (Δ[0] : SSet.{u})) ≫ coneComparison D := by
-  have hu : LeanFormalizations.Quasicategories.UniqueMixedSimplices
-      (f ≫ prefixInclusion (pointDiagram D)) (conePoint D) := by
-    intro p q x y
-    simpa only [Category.assoc] using uniqueMixedSimplices_pointDiagram (x ≫ f) y
-  have hl₁ : simplicialJoinInl B Δ[0] ≫ coneComparison B ≫ (pointMap f).map =
-      f ≫ prefixInclusion (pointDiagram D) := by
-    rw [← Category.assoc, simplicialJoinInl_coneComparison]
-    exact (pointMap f).prefixInclusion_comp_map
-  have hl₂ : simplicialJoinInl B Δ[0] ≫
-      simplicialJoinBifunctor.map (f ×ₘ 𝟙 (Δ[0] : SSet.{u})) ≫ coneComparison D =
-      f ≫ prefixInclusion (pointDiagram D) := by
-    rw [← Category.assoc, simplicialJoinInl_naturality, Category.assoc,
-      simplicialJoinInl_coneComparison]
-  have hr₁ : simplicialJoinInr B Δ[0] ≫ coneComparison B ≫ (pointMap f).map = conePoint D := by
-    rw [← Category.assoc, simplicialJoinInr_coneComparison, SSet.const_comp]
-    exact congrArg SSet.const ((pointMap f).map_vertex _)
-  have hr₂ : simplicialJoinInr B Δ[0] ≫
-      simplicialJoinBifunctor.map (f ×ₘ 𝟙 (Δ[0] : SSet.{u})) ≫ coneComparison D = conePoint D := by
-    rw [← Category.assoc, simplicialJoinInr_naturality, Category.id_comp,
-      simplicialJoinInr_coneComparison]
-  exact hu.existsUnique.unique ⟨hl₁, hr₁⟩ ⟨hl₂, hr₂⟩
 
 set_option backward.isDefEq.respectTransparency false in
 private theorem isRightAnodyne_pointMap {B D : SSet.{u}} (f : B ⟶ D) [Mono f] :
@@ -918,70 +881,6 @@ theorem parallel_pair_vertex {C : SSet.{u}}
 
 
 /-! ### Homotopy classes of the induced arrows -/
-
-section
-
-variable {B : SSet.{u}} {I : Type u} [SmallCategory I] (F : I ⥤ Over B)
-
-private theorem reindex_vertex {n l : ℕ} (σ : ComposableArrows I n) (j : Fin (n + 1))
-    (d : (Δ[0] : SSet.{u}) _⦋l⦌) :
-    reindex σ (SSet.stdSimplex.asOrderHom
-        ((SSet.stdSimplex.map (SimplexCategory.const ⦋0⦌ ⦋n⦌ j)).app _ d)) =
-      (Functor.const _).obj (σ.obj j) :=
-  CategoryTheory.Functor.ext (fun _ ↦ rfl) fun _ _ _ ↦ by
-    change σ.map (𝟙 _) = eqToHom rfl ≫ 𝟙 (σ.obj j) ≫ eqToHom rfl
-    simp
-
-private theorem concreteJoinMapRight_vertex_cellMap {n : ℕ} (σ : ComposableArrows I n)
-    (j : Fin (n + 1)) :
-    concreteJoinMapRight (SSet.stdSimplex.map (SimplexCategory.const ⦋0⦌ ⦋n⦌ j)) ≫ cellMap F σ =
-      cellMap (pointDiagram (F.obj (σ.obj 0)).left) (ComposableArrows.mk₀ ⟨⟨⟩⟩) ≫
-        (pointMap (chainMap F σ (Fin.zero_le j))).map ≫ (pointHom F (σ.obj j)).map := by
-  apply SSet.hom_ext
-  intro m
-  apply ConcreteCategory.hom_ext
-  rintro ⟨s, hs, d⟩
-  cases s with
-  | leftOnly k =>
-    exact congrArg (CutFamily.Simplex.mk (D := cutFamily F) _ hs)
-      (chainMap_hom_app (F := F) σ _ d).symm
-  | rightOnly l =>
-    exact congrArg (CutFamily.Simplex.mk (D := cutFamily F) _ hs) (reindex_vertex σ j d)
-  | mixed k l =>
-    refine congrArg (CutFamily.Simplex.mk (D := cutFamily F) _ hs)
-      (MixedData.ext_of_heq F (reindex_vertex σ j d.2) (heq_of_eq ?_))
-    let L := (F.obj (σ.obj 0)).left
-    change (chainMap F σ (Fin.zero_le j)).app _ d.1 =
-      (chainMap F σ (Fin.zero_le j)).app _ ((chainMap (pointDiagram L)
-        (ComposableArrows.mk₀ ⟨⟨⟩⟩) (le_refl 0)).app _ d.1)
-    rw [chainMap_self]
-    rfl
-
-set_option backward.isDefEq.respectTransparency false in
-private theorem cellMap_vertex {n : ℕ} (σ : ComposableArrows I n) (j : Fin (n + 1)) :
-    simplicialJoinBifunctor.map (𝟙 _ ×ₘ SSet.stdSimplex.map (SimplexCategory.const ⦋0⦌ ⦋n⦌ j)) ≫
-      concreteJoinComparison (F.obj (σ.obj 0)).left Δ[n] ≫ cellMap F σ =
-      simplicialJoinBifunctor.map (chainMap F σ (Fin.zero_le j) ×ₘ 𝟙 (Δ[0] : SSet.{u})) ≫
-        coneMap F (σ.obj j) := by
-  rw [← Category.assoc, concreteJoinComparison_naturality, Category.assoc,
-    concreteJoinMapRight_vertex_cellMap, ← Category.assoc]
-  let L := (F.obj (σ.obj 0)).left
-  have hc : concreteJoinComparison L Δ[0] ≫
-      cellMap (pointDiagram L) (ComposableArrows.mk₀ ⟨⟨⟩⟩) = coneComparison L :=
-    (concreteJoinComparison_cellMap (pointDiagram L) ⟨⟨⟩⟩).trans (coneMap_pointDiagram L)
-  rw [hc, ← Category.assoc, pointMap_coneComparison, Category.assoc]
-  rfl
-
-private theorem concreteJoinInr_cellMap {n : ℕ} (σ : ComposableArrows I n) :
-    concreteJoinInr ≫ cellMap F σ = SSet.yonedaEquiv.symm σ ≫ nerveInclusion F := by
-  apply SSet.hom_ext
-  rintro ⟨m⟩
-  apply ConcreteCategory.hom_ext
-  intro y
-  change _ = (nerveInclusion F).app (op m) ((SSet.yonedaEquiv.symm σ).app (op m) y)
-  rfl
-
-end
 
 section
 
