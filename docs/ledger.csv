@@ -758,7 +758,7 @@ ref,kind,subsection,pdf_page,printed_page,status,lean_declarations,notes
 5.3.5.8,Lemma,5.3.5,423,405,planned,,
 5.3.5.9,Remark,5.3.5,424,406,planned,,
 5.3.5.10,Proposition,5.3.5,424,406,planned,,
-5.3.5.11,Proposition,5.3.5,425,407,planned,,
+5.3.5.11,Proposition,5.3.5,425,407,proved,HigherToposTheory.printedInd_equivalenceCriterion,"For the original Ind-category and given filtered-colimit-preserving functor, the natural mapping-space maps in both variables give full faithfulness from the literal Yoneda restriction. Equivalence is characterized by full faithfulness, compact image and generation under the specified small filtered colimits. Each Ind vertex is presented by its own small filtered Yoneda density cone. The cardinal universe is independent of the source and target universe bound."
 5.3.5.12,Proposition,5.3.5,426,408,planned,,
 5.3.5.13,Proposition,5.3.5,427,409,planned,,
 5.3.5.14,Proposition,5.3.5,427,409,planned,,

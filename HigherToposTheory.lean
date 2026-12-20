@@ -808,3 +808,4 @@ public import HigherToposTheory.Chapter5.IndObjects
 public import HigherToposTheory.Chapter5.IndObjectsCharacterization
 public import HigherToposTheory.Chapter5.IndDensityClassifierComparison
 public import HigherToposTheory.Chapter5.CompactYonedaInInd
+public import HigherToposTheory.Chapter5.IndEquivalenceCriterion
