@@ -45,6 +45,7 @@ public import HigherToposTheory.Chapter1.FreeEndomorphismPresentation
 public import HigherToposTheory.Chapter1.Quasicategories
 public import HigherToposTheory.Chapter1.FunctorSimplicialSets
 public import HigherToposTheory.Chapter5.ColimitDiagramRestriction
+public import HigherToposTheory.Chapter5.CartesianSectionColimits
 public import HigherToposTheory.Chapter1.SimplicialJoin
 public import HigherToposTheory.Chapter1.AugmentedOrdinalCuts
 public import HigherToposTheory.Chapter1.SimplicialJoinDegreewise
@@ -475,6 +476,7 @@ public import HigherToposTheory.Chapter4.GeneralLeftKanExtension
 public import HigherToposTheory.Chapter4.LeftKanFactorizationCocartesian
 public import HigherToposTheory.Chapter4.GeneralLeftKanFactorizationChoice
 public import HigherToposTheory.Chapter4.FullInclusionKanExtension
+public import HigherToposTheory.Chapter4.RelativeSectionFatUndercategory
 public import HigherToposTheory.Chapter4.RelativeColimitConeKan
 public import HigherToposTheory.Chapter4.OppositeRelativeKanExtensions
 public import HigherToposTheory.Chapter4.PointwiseKanExtensionColimits
