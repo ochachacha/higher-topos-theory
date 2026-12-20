@@ -827,6 +827,17 @@ example : List Lean.Name := [
   ``TopologicalCategory.HomotopyFiberProduct.toHomotopyCategoryPullback_fst,
   ``TopologicalCategory.HomotopyFiberProduct.toHomotopyCategoryPullback_snd]
 
+-- CompactColimits
+example : List Lean.Name := [
+  ``fatDiagramDiagonalIso,
+  ``colimitUndercategoryToDiagram,
+  ``colimitUndercategoryToApex,
+  ``isSmallKappaCompactLeftFibration_point_iff,
+  ``isSmallKappaCompact_colimitConePoint_of_diagramPoint,
+  ``isSmallKappaCompact_colimitConePoint,
+  ``IsColimitDiagram.range_le_smallKappaCompactObjects,
+  ``isKappaCompact_colimitConePoint]
+
 -- InitialObjectsHomotopyPullbacks
 example : List Lean.Name := [
   ``IsJoyalHomotopyCartesian.initialObjects,
