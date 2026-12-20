@@ -2,8 +2,8 @@ module
 
 import all HigherToposTheory.Chapter5.PresheafRestrictionYoneda.CommaBridgeEnrichedCoordinate
 import all HigherToposTheory.Chapter5.CoherentCollageCylinder
-import all HigherToposTheory.Chapter4.PointedYonedaTransport
 import HigherToposTheory.Chapter2.EnrichedCartesianSquares
+import HigherToposTheory.Chapter4.PointedMappingFibration
 
 open CategoryTheory EnrichedCategory Limits MonoidalCategory MonoidalClosed Opposite SSet
 open LeanFormalizations.Quasicategories.RightMappingComparison (vertex vertex_map homMap homMap_comp)
@@ -183,7 +183,7 @@ private theorem pointProbeEdge_identity
   change k ≫ pointProbeJoin p φ (𝟙 b) (label p φ) m = SSet.const z
   unfold pointProbeJoin
   erw [hm]
-  rw [actualIdentity_joinMap, SSet.comp_const]
+  rw [actualPointOvercategoryIdentity_evaluation, SSet.comp_const]
 
 set_option backward.isDefEq.respectTransparency false in
 /-- A literal representable identity gives its unit point in the actual
