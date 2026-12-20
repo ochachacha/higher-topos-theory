@@ -16,6 +16,13 @@ example : List Lean.Name := [
   ``isColimitDiagram_iff_geometric_liftedCorepresentingCone,
   ``isSmallKappaCompact_iff_isKappaCompact]
 
+-- CompactColimits
+example : List Lean.Name := [
+  ``fatDiagramDiagonalIso,
+  ``colimitUndercategoryToDiagram,
+  ``colimitUndercategoryToApex,
+  ``isKappaCompact_colimitConePoint]
+
 -- InitialObjectsHomotopyPullbacks
 example : List Lean.Name := [
   ``IsJoyalHomotopyCartesian.initialObjects,
