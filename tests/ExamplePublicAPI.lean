@@ -1007,3 +1007,10 @@ example : List Lean.Name := [
   ``HasSmallColimitsIn,
   ``IsPresentableQuasicategory,
   ``isPresentableQuasicategory_functor]
+
+-- PresentableJoyalHomotopyPullbacks
+example : List Lean.Name := [
+  ``IsJoyalHomotopyCartesian.smallColimitDiagrams,
+  ``IsJoyalHomotopyCartesian.preservesSmallColimits_iff,
+  ``IsJoyalHomotopyCartesian.hasSmallColimits_and_preservesProjections,
+  ``IsJoyalHomotopyCartesian.presentability]

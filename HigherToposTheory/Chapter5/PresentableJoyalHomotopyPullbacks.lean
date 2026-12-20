@@ -1,5 +1,6 @@
 module
 
+public import HigherToposTheory.Chapter5.AccessibleJoyalHomotopyPullbacks
 public import HigherToposTheory.Chapter5.ColimitsHomotopyPullbacks
 public import HigherToposTheory.Chapter5.PresentableFunctorQuasicategories
 public import HigherToposTheory.Chapter5.PresheafAmbient
@@ -83,5 +84,43 @@ theorem IsJoyalHomotopyCartesian.hasSmallColimits_and_preservesProjections
       intro K _ c hc
       exact (congrArg (IsColimitDiagram (K := K)) (Category.comp_id c)).mpr hc
     simpa only [Category.id_comp] using (sq.preservesSmallColimits_iff hX hB hp hq (𝟙 P)).1 hId
+
+/-- **HTT Proposition 5.5.3.12.** The upper-left corner of the original Joyal homotopy
+Cartesian square is presentable at the same smallness bound. A functor from a presentable
+quasicategory into that corner preserves small colimits exactly when both composites with
+the original projections do. Both projections preserve small colimits. -/
+theorem IsJoyalHomotopyCartesian.presentability
+    {P X B Y : SSet.{max (u + 1) w}} [P.Quasicategory]
+    {a : P ⟶ X} {b : P ⟶ B} {p : X ⟶ Y} {q : B ⟶ Y}
+    (sq : IsJoyalHomotopyCartesian a b p q)
+    (hX : IsPresentableQuasicategory.{u, w} X)
+    (hB : IsPresentableQuasicategory.{u, w} B)
+    (hY : IsPresentableQuasicategory.{u, w} Y)
+    (hp : PreservesSmallColimits.{u, max (u + 1) w} p)
+    (hq : PreservesSmallColimits.{u, max (u + 1) w} q) :
+    IsPresentableQuasicategory.{u, w} P ∧
+      (∀ {C : SSet.{max (u + 1) w}} (_ : IsPresentableQuasicategory.{u, w} C) (f : C ⟶ P),
+        PreservesSmallColimits.{u, max (u + 1) w} f ↔
+          PreservesSmallColimits.{u, max (u + 1) w} (f ≫ a) ∧
+          PreservesSmallColimits.{u, max (u + 1) w} (f ≫ b)) ∧
+      PreservesSmallColimits.{u, max (u + 1) w} a ∧
+      PreservesSmallColimits.{u, max (u + 1) w} b := by
+  let : X.Quasicategory := hX.1
+  let : B.Quasicategory := hB.1
+  let : Y.Quasicategory := hY.1
+  have accessibleQuasicategory {C : SSet.{max (u + 1) w}}
+      (hC : IsPresentableQuasicategory.{u, w} C) : IsAccessibleQuasicategoryInAmbient.{u, w} C := by
+    obtain ⟨κ, hκ, A, hA, e, he⟩ := hC.2.1
+    exact ⟨κ, hκ, A, hA, e, he⟩
+  have accessibleFunctor {C D : SSet.{max (u + 1) w}} {f : C ⟶ D}
+      (hf : PreservesSmallColimits.{u, max (u + 1) w} f) :
+      IsAccessibleFunctorInAmbient.{u, w} f :=
+    ⟨Cardinal.aleph0, Cardinal.isRegular_aleph0, fun {_} [_] _ c hc ↦ hf c hc⟩
+  obtain ⟨κ, hκ, A, hA, e, he⟩ := (sq.accessibility.{u, w}
+    (accessibleQuasicategory hX) (accessibleQuasicategory hB) (accessibleQuasicategory hY)
+    (accessibleFunctor hp) (accessibleFunctor hq)).1
+  obtain ⟨hColim, ha, hb⟩ := sq.hasSmallColimits_and_preservesProjections hX.2.2 hB.2.2 hp hq
+  exact ⟨⟨inferInstance, ⟨κ, hκ, A, hA, e, he⟩, hColim⟩,
+    fun _ f ↦ sq.preservesSmallColimits_iff hX.2.2 hB.2.2 hp hq f, ha, hb⟩
 
 end HigherToposTheory
