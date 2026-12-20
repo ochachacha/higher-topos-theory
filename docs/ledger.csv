@@ -786,7 +786,7 @@ ref,kind,subsection,pdf_page,printed_page,status,lean_declarations,notes
 5.4.2.1,Definition,5.4.2,441,423,planned,,
 5.4.2.2,Proposition,5.4.2,441,423,planned,,
 5.4.2.3,Example,5.4.2,442,424,planned,,
-5.4.2.4,Lemma,5.4.2,442,424,planned,,
+5.4.2.4,Lemma,5.4.2,442,424,proved,HigherToposTheory.printedCompactIndYoneda_isIdempotentCompletion_and_essentiallySmall,The original Yoneda map corestricts to the full subcategory of κ-compact Ind-objects. Compactness factors the identity through a leg of the original Yoneda density colimit. Coherent splitting is inherited from Ind by closure under retracts. Small right mapping spaces and a small family of splittings give essential smallness in the original size universe.
 5.4.2.5,Definition,5.4.2,443,425,planned,HigherToposTheory.HasKappaFilteredColimits.of_le | HigherToposTheory.IsKappaContinuous.of_le | HigherToposTheory.IsKappaContinuous.comp_max,Continuity at a regular cardinal implies continuity at every larger regular cardinal on the original colimit diagrams. Functors continuous at different regular cardinals compose at their maximum. The accessibility definition remains planned.
 5.4.2.6,Remark,5.4.2,443,425,planned,,
 5.4.2.7,Example,5.4.2,443,425,planned,,

@@ -5,7 +5,7 @@ public import HigherToposTheory.Chapter5.IndEquivalenceCriterion
 public import HigherToposTheory.Chapter5.IdempotentCompletion
 public import HigherToposTheory.Chapter5.LocallySmallQuasicategories
 
-import all HigherToposTheory.Chapter2.HomotopyCartesianSquares
+import LeanFormalizations.Quasicategories.KanHomotopyCategory
 import all HigherToposTheory.Chapter5.IdempotentCompletion
 import HigherToposTheory.Chapter5.IndDensityClassifierComparison
 import all HigherToposTheory.Chapter5.PrintedPresheafSmallSlices
@@ -21,7 +21,7 @@ its Yoneda density cone.
 public section
 
 open CategoryTheory Limits MonoidalCategory MonoidalClosed Opposite SSet
-open LeanFormalizations.Quasicategories (quasicategory_ulift_iff Idem)
+open LeanFormalizations.Quasicategories (quasicategory_ulift_iff Idem KanHomotopyCategory)
 open scoped Simplicial
 
 universe u v w
@@ -116,7 +116,19 @@ theorem printedCompactIndYoneda_isFullyFaithful {κ : Cardinal.{v}} (hκ : κ.Is
   have : IsIso j₁ := isIso_rightMappingSpaceMap_fullSubcategory_ι _ _ _
   have h := (SimplicialMap.isFullyFaithful_iff_hasSimplicialHomotopyInverse_sharedRightMappingSpaceMap _).1 hfj x y
   rw [LeanFormalizations.Quasicategories.rightMappingSpaceMap_comp] at h
-  exact (hasSimplicialHomotopyInverse_comp_isIso_iff f₁ j₁).1 h
+  let U : KanHomotopyCategory.{u+1} := ⟨_, LeanFormalizations.Quasicategories.rightMappingSpace_kanComplex x y⟩
+  let V : KanHomotopyCategory.{u+1} := ⟨_, LeanFormalizations.Quasicategories.rightMappingSpace_kanComplex
+    (f.app _ x) (f.app _ y)⟩
+  let W : KanHomotopyCategory.{u+1} := ⟨_, LeanFormalizations.Quasicategories.rightMappingSpace_kanComplex
+    (j.app _ (f.app _ x)) (j.app _ (f.app _ y))⟩
+  let a := KanHomotopyCategory.classOf (X := U) (Y := V) f₁
+  let b := KanHomotopyCategory.classOf (X := V) (Y := W) j₁
+  let : IsIso b := ⟨⟨KanHomotopyCategory.classOf (inv j₁),
+    by rw [← KanHomotopyCategory.classOf_comp, IsIso.hom_inv_id, KanHomotopyCategory.classOf_id],
+    by rw [← KanHomotopyCategory.classOf_comp, IsIso.inv_hom_id, KanHomotopyCategory.classOf_id]⟩⟩
+  have : IsIso (a ≫ b) := (KanHomotopyCategory.isIso_classOf_iff_hasSimplicialHomotopyInverse _).2 h
+  exact (KanHomotopyCategory.isIso_classOf_iff_hasSimplicialHomotopyInverse (X := U) (Y := V) f₁).1
+    (IsIso.of_isIso_comp_right a b)
 
 set_option backward.isDefEq.respectTransparency false in
 /-- The identity of a compact vertex factors through a specified leg of
