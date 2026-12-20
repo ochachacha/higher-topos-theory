@@ -826,3 +826,10 @@ example : List Lean.Name := [
 
 -- ColimitsHomotopyPullbacks
 example : List Lean.Name := [``IsJoyalHomotopyCartesian.colimitDiagrams]
+
+-- CompactObjectsHomotopyPullbacks
+example : List Lean.Name := [
+  ``IsJoyalHomotopyCartesian.smallKappaFilteredColimits_and_compactObjects,
+  ``corepresentingSpaces_classifies,
+  ``isColimitDiagram_iff_geometric_liftedCorepresentingCone,
+  ``isSmallKappaCompact_iff_isKappaCompact]
