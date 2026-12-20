@@ -170,6 +170,7 @@ public import HigherToposTheory.Chapter1.RealizedCubicalGrid
 public import HigherToposTheory.Chapter1.RealizedSelectedCubeFaces
 public import HigherToposTheory.Chapter1.ClassicalCWSkeleta
 public import HigherToposTheory.Chapter1.LowerStageOrderRefinement
+public import HigherToposTheory.Chapter1.LowerSubtreeUnion
 public import HigherToposTheory.Chapter1.RelativeGridLabels
 public import HigherToposTheory.Chapter1.SimplicialGeometricEnrichment
 public import HigherToposTheory.Chapter1.SimplicialGeometricOrdinaryAction
