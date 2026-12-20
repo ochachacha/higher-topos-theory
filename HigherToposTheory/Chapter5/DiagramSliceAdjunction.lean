@@ -4,9 +4,11 @@ public import HigherToposTheory.Chapter5.SliceAdjunction
 import all HigherToposTheory.Chapter5.SliceAdjunction
 public import HigherToposTheory.Chapter5.AdjunctionIntervalMappingProjection
 public import HigherToposTheory.Chapter5.CocartesianParametrizedOvercategories
+public import HigherToposTheory.Chapter5.ParametrizedFatOvercategoryBaseChange
 public import HigherToposTheory.Chapter5.ArrowLimits
 public import HigherToposTheory.Chapter2.SliceEquivalences
 import HigherToposTheory.Chapter5.CocartesianCylinderComposition
+import HigherToposTheory.Chapter3.CocartesianSliceExponentials
 import LeanFormalizations.Quasicategories.CategoricalInverses
 import all LeanFormalizations.Quasicategories.KanPullbackHomotopyEquivalence
 import all HigherToposTheory.Chapter2.CategoricalEquivalenceComparison
@@ -617,6 +619,169 @@ def MixedDiagram.joinCorrespondence {K C D : SSet.{u}} [C.Quasicategory] [D.Quas
       target := R ≫ N.target
       sourceEquivalence := categoricalEquivalences.comp_mem _ _ hL N.sourceEquivalence
       targetEquivalence := categoricalEquivalences.comp_mem _ _ hR N.targetEquivalence }
+
+section MixedFaces
+
+variable {K C D : SSet.{u}} {f : C ⟶ D} {g : D ⟶ C}
+  {η : AdjunctionUnitTransformation f g} {p₀ : K ⟶ C} {p₁ : K ⟶ D}
+  {h : SSet.Homotopy (p₀ ≫ f) p₁} (d : MixedDiagram η h)
+
+/-- The ambient projection used for the mixed diagram. -/
+abbrev mixedProjection (g : D ⟶ C) :=
+  (CartesianIntervalCorrespondence.correspondence g).projection
+
+/-- The original base triangle has two final vertices at the target. -/
+abbrev mixedBaseTriangle : (Δ[2] : SSet.{u}) ⟶ Δ[1] :=
+  stdSimplex.σ (1 : Fin 2)
+
+/-- The restriction of the original base triangle to a face. -/
+abbrev mixedBaseFace (i : Fin 3) : (Δ[1] : SSet.{u}) ⟶ Δ[1] :=
+  stdSimplex.δ i ≫ mixedBaseTriangle
+
+/-- The original mixed triangle as a diagram over its full triangular base. -/
+def MixedDiagram.triangleParameter :
+    K ⊗ (Δ[2] : SSet.{u}) ⟶ pullback (mixedProjection g) mixedBaseTriangle :=
+  pullback.lift d.triangle (snd K Δ[2]) d.triangle_over
+
+@[reassoc (attr := simp)]
+theorem MixedDiagram.triangleParameter_fst :
+    d.triangleParameter ≫ pullback.fst (mixedProjection g) mixedBaseTriangle = d.triangle :=
+  pullback.lift_fst ..
+
+@[reassoc (attr := simp)]
+theorem MixedDiagram.triangleParameter_snd :
+    d.triangleParameter ≫ pullback.snd (mixedProjection g) mixedBaseTriangle = snd K Δ[2] :=
+  pullback.lift_snd ..
+
+/-- The original restricted diagram on the literal ambient pullback for face `i`. -/
+def MixedDiagram.faceParameter (i : Fin 3) :
+    K ⊗ (Δ[1] : SSet.{u}) ⟶ pullback (mixedProjection g) (mixedBaseFace i) :=
+  pullback.lift ((K ◁ stdSimplex.δ i) ≫ d.triangle) (snd K Δ[1]) (by
+    rw [Category.assoc, d.triangle_over, whiskerLeft_snd_assoc])
+
+@[reassoc (attr := simp)]
+theorem MixedDiagram.faceParameter_fst (i : Fin 3) :
+    d.faceParameter i ≫ pullback.fst (mixedProjection g) (mixedBaseFace i) =
+      (K ◁ stdSimplex.δ i) ≫ d.triangle :=
+  pullback.lift_fst ..
+
+@[reassoc (attr := simp)]
+theorem MixedDiagram.faceParameter_snd (i : Fin 3) :
+    d.faceParameter i ≫ pullback.snd (mixedProjection g) (mixedBaseFace i) = snd K Δ[1] :=
+  pullback.lift_snd ..
+
+/-- The short face at the source retains exactly the supplied unit cylinder. -/
+theorem MixedDiagram.faceParameter_first :
+    d.faceParameter 2 ≫ pullback.fst (mixedProjection g) (mixedBaseFace 2) =
+      (p₀ ▷ (Δ[1] : SSet.{u})) ≫ d.left.hom :=
+  (d.faceParameter_fst _).trans d.first
+
+/-- The long face retains exactly the mixed homotopy. -/
+theorem MixedDiagram.faceParameter_long :
+    d.faceParameter 1 ≫ pullback.fst (mixedProjection g) (mixedBaseFace 1) = d.hom :=
+  d.faceParameter_fst _
+
+/-- The short face at the target retains the originally supplied transformation. -/
+theorem MixedDiagram.faceParameter_last :
+    d.faceParameter 0 ≫ pullback.fst (mixedProjection g) (mixedBaseFace 0) =
+      h.h ≫ (CartesianIntervalCorrespondence.correspondence g).targetInclusion :=
+  (d.faceParameter_fst _).trans d.last
+
+/-- The actual ambient map from a mixed face to the mixed triangle. -/
+def mixedFaceInclusion (g : D ⟶ C) (i : Fin 3) :
+    pullback (mixedProjection g) (mixedBaseFace i) ⟶
+      pullback (mixedProjection g) mixedBaseTriangle :=
+  pullback.lift (pullback.fst _ _) (pullback.snd _ _ ≫ stdSimplex.δ i) (by
+    rw [Category.assoc]
+    exact pullback.condition)
+
+private theorem mixedFaceInclusion_over (g : D ⟶ C) (i : Fin 3) :
+    mixedFaceInclusion g i ≫ pullback.snd _ mixedBaseTriangle =
+      pullback.snd _ (mixedBaseFace i) ≫ stdSimplex.δ i :=
+  pullback.lift_snd ..
+
+private theorem isPullback_mixedFaceInclusion (g : D ⟶ C) (i : Fin 3) :
+    IsPullback (mixedFaceInclusion g i) (pullback.snd _ (mixedBaseFace i))
+      (pullback.snd _ mixedBaseTriangle) (stdSimplex.δ i) := by
+  apply IsPullback.of_right _ (mixedFaceInclusion_over g i)
+    (IsPullback.of_hasPullback (mixedProjection g) mixedBaseTriangle)
+  change IsPullback (mixedFaceInclusion g i ≫ pullback.fst _ _)
+    (pullback.snd _ _) (mixedProjection g) (mixedBaseFace i)
+  rw [show mixedFaceInclusion g i ≫ pullback.fst _ _ = pullback.fst _ (mixedBaseFace i)
+    from pullback.lift_fst ..]
+  exact IsPullback.of_hasPullback _ _
+
+private theorem faceParameter_restrict (i : Fin 3) :
+    d.faceParameter i ≫ mixedFaceInclusion g i =
+      (K ◁ stdSimplex.δ i) ≫ d.triangleParameter := by
+  apply pullback.hom_ext
+  · rw [Category.assoc, Category.assoc, d.triangleParameter_fst,
+      show mixedFaceInclusion g i ≫ pullback.fst _ _ = pullback.fst _ (mixedBaseFace i)
+      from pullback.lift_fst .., d.faceParameter_fst]
+  · rw [Category.assoc, Category.assoc, d.triangleParameter_snd, mixedFaceInclusion_over,
+      d.faceParameter_snd_assoc, whiskerLeft_snd]
+
+open ParametrizedFatOvercategory in
+/-- The actual parametrized fat overcategory of a face maps to the actual
+fat overcategory over the triangle, without altering its parameter. -/
+def MixedDiagram.faceSliceMap (i : Fin 3) :
+    obj (pullback.snd _ (mixedBaseFace i)) (d.faceParameter i) ⟶
+      obj (pullback.snd _ mixedBaseTriangle) d.triangleParameter :=
+  changeBaseMap (mixedFaceInclusion_over g i) (faceParameter_restrict d i)
+
+open ParametrizedFatOvercategory in
+/-- The face comparison preserves the original free-vertex map into the ambient pullback. -/
+@[reassoc (attr := simp)]
+theorem MixedDiagram.faceSliceMap_projection (i : Fin 3) :
+    d.faceSliceMap i ≫ projection (pullback.snd _ mixedBaseTriangle) d.triangleParameter =
+      projection (pullback.snd _ (mixedBaseFace i)) (d.faceParameter i) ≫ mixedFaceInclusion g i :=
+  changeBaseMap_projection _ _
+
+open ParametrizedFatOvercategory in
+/-- Restricting the mixed triangle's actual fat slice to any actual face gives a
+pullback, using the original parameter on that face. -/
+theorem MixedDiagram.isPullback_faceSliceMap (i : Fin 3) :
+    IsPullback (d.faceSliceMap i)
+      (projection (pullback.snd _ (mixedBaseFace i)) (d.faceParameter i) ≫ pullback.snd _ _)
+      (projection (pullback.snd _ mixedBaseTriangle) d.triangleParameter ≫ pullback.snd _ _)
+      (stdSimplex.δ i) :=
+  isPullback_changeBaseMap_over (isPullback_mixedFaceInclusion g i)
+    (faceParameter_restrict d i) (d.faceParameter_snd i)
+
+
+open ParametrizedFatOvercategory in
+/-- The total fat overcategory of the actual mixed triangle is coCartesian
+over that original triangle of base changes. -/
+theorem MixedDiagram.isCocartesianFibration_triangleSlice
+    [C.Quasicategory] [D.Quasicategory] :
+    IsCocartesianFibration
+      (projection (pullback.snd _ mixedBaseTriangle) d.triangleParameter ≫
+        pullback.snd (mixedProjection g) mixedBaseTriangle) := by
+  let M := CartesianIntervalCorrespondence.correspondence g
+  let : InnerFibration M.projection :=
+    (CartesianIntervalCorrespondence.isCartesianFibration_correspondence g).innerFibration
+  have hM := M.isCocartesianFibration_of_associatedLeft ⟨d.left, d.left_cocartesian⟩
+  have hP := isCocartesianFibration_of_isPullback
+    (IsPullback.of_hasPullback (mixedProjection g) mixedBaseTriangle) hM
+  exact (CocartesianParametrizedOvercategories.isCocartesianFibration_projection hP
+    d.triangleParameter d.triangleParameter_snd).1
+
+open ParametrizedFatOvercategory in
+/-- A coCartesian edge in the actual slice of a face is detected by the
+same edge in the fat overcategory of the original mixed triangle. -/
+theorem MixedDiagram.isCocartesianEdge_faceSliceMap_iff
+    [C.Quasicategory] [D.Quasicategory] (i : Fin 3)
+    (e : (Δ[1] : SSet.{u}) ⟶ obj (pullback.snd _ (mixedBaseFace i)) (d.faceParameter i)) :
+    IsCocartesianEdge
+      (projection (pullback.snd _ (mixedBaseFace i)) (d.faceParameter i) ≫
+        pullback.snd (mixedProjection g) (mixedBaseFace i)) e ↔
+    IsCocartesianEdge
+      (projection (pullback.snd _ mixedBaseTriangle) d.triangleParameter ≫
+        pullback.snd (mixedProjection g) mixedBaseTriangle) (e ≫ d.faceSliceMap i) :=
+  CocartesianSliceExponentials.isCocartesianEdge_iff_of_isPullback
+    d.isCocartesianFibration_triangleSlice (d.isPullback_faceSliceMap i) e
+
+end MixedFaces
 
 end
 end HigherToposTheory.DiagramSliceAdjunction

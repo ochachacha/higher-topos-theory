@@ -1,6 +1,9 @@
 module
 
 import HigherToposTheory.Chapter5.DiagramSliceAdjunction
+import all HigherToposTheory.Chapter1.OppositeEdgeHomotopies
+import HigherToposTheory.Chapter5.AdjunctionMappingSpaceComposition
+import all LeanFormalizations.Quasicategories.KanPullbackHomotopyEquivalence
 import all LeanFormalizations.Quasicategories.SimplicialJoinQuasicategory
 import LeanFormalizations.Quasicategories.SimplicialJoinSubcomplexPushout
 import Mathlib.CategoryTheory.Limits.Shapes.Pullback.PullbackObjObj
@@ -280,6 +283,42 @@ example : ∃ (m : Mate identityUnit supplied) (B : PullbackAlong m.transformati
   refine ⟨m, B, SSet.yonedaEquiv z, mate_eq m, ?_, B.squares.isLimit _⟩
   rw [hB]
   exact chosenLimits_apex_nonconstant m
+
+private theorem identityUnit_isUnit : identityUnit.IsUnit := by
+  intro x y
+  have hx : identityUnit.component x = SSet.Edge.id x := by
+    apply SSet.Edge.ext
+    apply SSet.yonedaEquiv.symm.injective
+    rw [identityUnit.component_yoneda]
+    rw [show identityUnit.h = fst W I from rfl]
+    rw [intervalEdge, lift_fst, Edge.id_edge, ← stdSimplex.σ_comp_yonedaEquiv_symm,
+      SSet.yonedaEquiv_symm_zero, SSet.comp_const]
+  unfold AdjunctionUnitTransformation.mappingSpaceComparison
+  rw [hx, opEdge_id]
+  let : W.op.Quasicategory := LeanFormalizations.Quasicategories.quasicategory_op
+  change IsIso (LeanFormalizations.Quasicategories.toKanHomotopyCategory.map
+    (LeanFormalizations.Quasicategories.rightMappingSpaceMap (𝟙 W.op) (opObjEquiv.symm y)
+        (opObjEquiv.symm x) ≫
+      LeanFormalizations.Quasicategories.rightMappingSpacePostcompose
+        (opObjEquiv.symm y) (Edge.id (opObjEquiv.symm x))))
+  rw [LeanFormalizations.Quasicategories.rightMappingSpaceMap_id, Category.id_comp]
+  let h := @rightMappingSpacePostcompose_id_in_homotopyCategory W.op
+    (by infer_instance) (opObjEquiv.symm y) (opObjEquiv.symm x)
+  exact h.symm ▸ inferInstance
+
+/-- The genuinely nonconstant mixed diagram has a pullback comparison on its
+target face, with the parameter equal to the supplied transformation. -/
+example :
+    ∃ d : MixedDiagram identityUnit supplied,
+      (label 0 ≫ secondDiagram ≠ label 1 ≫ secondDiagram) ∧
+      IsPullback (d.faceSliceMap 0)
+        (ParametrizedFatOvercategory.projection _ (d.faceParameter 0) ≫ pullback.snd _ _)
+        (ParametrizedFatOvercategory.projection _ d.triangleParameter ≫ pullback.snd _ _)
+        (stdSimplex.δ (0 : Fin 3)) ∧
+      d.faceParameter 0 ≫ pullback.fst (mixedProjection (𝟙 W)) (mixedBaseFace 0) =
+        supplied.h ≫ (CartesianIntervalCorrespondence.correspondence (𝟙 W)).targetInclusion := by
+  obtain ⟨d⟩ := exists_mixedDiagram identityUnit identityUnit_isUnit supplied
+  exact ⟨d, second_edge_nonconstant, d.isPullback_faceSliceMap 0, d.faceParameter_last⟩
 
 end
 end DiagramSliceAdjunctionExamples
