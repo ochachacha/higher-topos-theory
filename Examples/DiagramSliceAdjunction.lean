@@ -1,6 +1,6 @@
 module
 
-import HigherToposTheory.Chapter5.DiagramSliceLimitComparisons
+import HigherToposTheory.Chapter5.DiagramSliceAdjunctionResult
 import all HigherToposTheory.Chapter1.OppositeEdgeHomotopies
 import HigherToposTheory.Chapter5.AdjunctionMappingSpaceComposition
 import all LeanFormalizations.Quasicategories.KanPullbackHomotopyEquivalence
@@ -272,7 +272,10 @@ example : ∃ (m : Mate identityUnit supplied) (B : PullbackAlong m.transformati
       label 0 ≫ B.limits.apexEdge ≠ label 1 ≫ B.limits.apexEdge ∧
       IsLimitDiagram (arrowCoherentSquare (intervalEdge y ≫ B.squares.squares)) ∧
       IsCartesianEdge (pullback.snd (arrowEndpoint W 1) B.limits.apexEdge)
-        (intervalEdge y ≫ B.apexArrowCylinder) := by
+        (intervalEdge y ≫ B.apexArrowCylinder) ∧
+      B.targetEndpointLift ≫ B.limits.apexSliceComparison ≫ (apexPointArrowIso B.limits.apexEdge).hom ≫
+          pullback.fst _ _ = B.targetComparison.functor ≫
+        eqToHom (congrArg SliceAdjunction.ArrowSlice (B.limits.endpoint_apex 1).symm) ≫ pullback.fst _ _ := by
   obtain ⟨m⟩ := exists_mate identityUnit supplied
   obtain ⟨B, hB⟩ := (chosenLimits m).exists_pullbackAlong pullbacks_walkIso
   let e := B.limits.apexEdge
@@ -283,7 +286,7 @@ example : ∃ (m : Mate identityUnit supplied) (B : PullbackAlong m.transformati
   let z : P ⟶ SliceAdjunction.ArrowSlice (label 1 ≫ e) := pullback.lift a (𝟙 P) (by
     rw [Category.id_comp, ha])
   refine ⟨m, B, SSet.yonedaEquiv z, mate_eq m, ?_, B.squares.isLimit _,
-    B.apexArrowCylinder_cartesian pullbacks_walkIso _⟩
+    B.apexArrowCylinder_cartesian pullbacks_walkIso _, B.targetEndpointLift_apex⟩
   rw [hB]
   exact chosenLimits_apex_nonconstant m
 
@@ -336,6 +339,20 @@ example : ∃ d : MixedDiagram identityUnit supplied,
   obtain ⟨d⟩ := exists_mixedDiagram identityUnit identityUnit_isUnit supplied
   refine ⟨d, mate_eq d.mate, ?_, d.upperTriangle.long⟩
   rw [d.upperTriangle.first, mate_eq]
+
+/-- Both original functors are associated to the same long relative slice
+on a nonconstant pair of diagrams, using the specified nonconstant apex edge. -/
+example : ∃ (d : MixedDiagram identityUnit supplied) (t : Postcomposition supplied)
+    (B : PullbackAlong d.mate.transformation),
+    label 0 ≫ B.limits.apexEdge ≠ label 1 ≫ B.limits.apexEdge ∧
+    d.joinCorrespondence.IsAssociatedLeft (simplicialOvercategoryPostcomp firstDiagram (𝟙 W) ≫ t.functor) ∧
+    d.joinCorrespondence.IsAssociatedRight (simplicialOvercategoryPostcomp secondDiagram (𝟙 W) ≫ B.functor) := by
+  obtain ⟨d⟩ := exists_mixedDiagram identityUnit identityUnit_isUnit supplied
+  obtain ⟨t⟩ := exists_postcomposition supplied
+  obtain ⟨B, hB⟩ := (chosenLimits d.mate).exists_pullbackAlong pullbacks_walkIso
+  refine ⟨d, t, B, ?_, d.isAssociatedLeft_postcomposition t, d.isAssociatedRight_pullback B pullbacks_walkIso⟩
+  rw [hB]
+  exact chosenLimits_apex_nonconstant d.mate
 
 /-- Fat cone restriction along the original shape and the apex gives
 equivalences for the two endpoints of a nonconstant limiting cylinder. -/

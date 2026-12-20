@@ -10,6 +10,8 @@ import all HigherToposTheory.Chapter5.CartesianIntervalCorrespondence
 import all HigherToposTheory.Chapter5.CartesianParametrizedOvercategories
 import all HigherToposTheory.Chapter5.SliceAdjunction
 import all HigherToposTheory.Chapter5.CocartesianParametrizedOvercategories
+import all HigherToposTheory.Chapter5.DiagramSliceAdjunction
+import all HigherToposTheory.Chapter5.AssociatedRelativeOvercategory
 import all HigherToposTheory.Chapter5.FactorizationSystems
 
 /-!
@@ -148,7 +150,7 @@ open CocartesianParametrizedOvercategories (productDiagram productFiberIso produ
 open Chapter5.ArrowLimits (sJoin sJoinInr sJoinInl)
 open IntervalCorrespondence (intervalFace)
 
-private theorem categoricalEquivalences_restrictShape_productDiagram {K L C : SSet.{u}}
+private theorem categoricalEquivalences_productDiagram_restrictShape {K L C : SSet.{u}}
     [C.Quasicategory] (i : K ⟶ L) (b : L ⊗ (Δ[1] : SSet.{u}) ⟶ C)
     (hf : ∀ j : Fin 2, (MorphismProperty.monomorphisms SSet.{u}).rlp
       (simplicialOvercategoryRestrict i (p := endpointDiagram (productDiagram b) (lift_snd _ _) j) rfl)) :
@@ -176,7 +178,7 @@ equivalence to the relative cone on the original diagram. -/
 theorem LimitingCylinder.categoricalEquivalences_restrictShape_diagram {K C : SSet.{u}}
     [C.Quasicategory] {b : K ⊗ (Δ[1] : SSet.{u}) ⟶ C} (l : LimitingCylinder b) :
     categoricalEquivalences (restrictShape (sJoinInr Δ[0] K) (snd C Δ[1]) (productDiagram l.cylinder)) := by
-  apply categoricalEquivalences_restrictShape_productDiagram
+  apply categoricalEquivalences_productDiagram_restrictShape
   intro j
   rw [← trivialKanFibrations_eq_rlp_monomorphisms]
   apply (Chapter5.ArrowLimits.isLimitDiagram_iff_trivialKanFibrations_restrict _).1
@@ -191,7 +193,7 @@ equivalence to the relative cone at the chosen limiting apex. -/
 theorem LimitingCylinder.categoricalEquivalences_restrictShape_apex {K C : SSet.{u}}
     [C.Quasicategory] {b : K ⊗ (Δ[1] : SSet.{u}) ⟶ C} (l : LimitingCylinder b) :
     categoricalEquivalences (restrictShape (sJoinInl Δ[0] K) (snd C Δ[1]) (productDiagram l.cylinder)) := by
-  apply categoricalEquivalences_restrictShape_productDiagram
+  apply categoricalEquivalences_productDiagram_restrictShape
   intro j
   let : (correspondenceFiber (snd C Δ[1]) j).Quasicategory := by
     let : InnerFibration (CocartesianParametrizedOvercategories.productFiberIso C j).hom := (innerFibration_iff _).2 (innerFibrations.of_isIso _)
@@ -202,7 +204,8 @@ theorem LimitingCylinder.categoricalEquivalences_restrictShape_apex {K C : SSet.
     (LeanFormalizations.Quasicategories.leftAnodyneExtensions_simplicialJoinInl_point K) rfl
 
 
-private theorem restrictShape_productDiagram {K L C : SSet.{u}}
+/-- The product presentation commutes with restriction of its indexing shape. -/
+theorem productDiagram_restrictShape {K L C : SSet.{u}}
     (i : K ⟶ L) (b : L ⊗ (Δ[1] : SSet.{u}) ⟶ C) :
     (i ▷ Δ[1]) ≫ productDiagram b = productDiagram ((i ▷ Δ[1]) ≫ b) := by
   apply CartesianMonoidalCategory.hom_ext
@@ -220,6 +223,112 @@ private theorem LimitingCylinder.apexParameter {K C : SSet.{u}}
     exact congrArg (· ≫ sJoinInl Δ[0] K) (stdSimplex.isTerminalObj₀.hom_ext _ _)
   · rw [whiskerRight_snd, lift_snd]
 
+section ProductEndpoints
+
+open IntervalCorrespondence (intervalFace)
+open CocartesianParametrizedOvercategories (productEndpointSliceIso)
+
+/-- Include the thin slice at a strict endpoint of an arbitrary product parameter. -/
+def productThinEndpoint {K C : SSet.{u}} (v : K ⊗ Δ[1] ⟶ C) (j : Fin 2) :
+    simplicialOvercategory (intervalFace K j ≫ v) ⟶
+      ParametrizedFatOvercategory.obj (snd C Δ[1]) (productDiagram v) :=
+  fatOvercategoryComparison _ ≫ (productEndpointSliceIso v j).inv ≫
+    (endpointIso (productDiagram v) (lift_snd _ _) j).inv ≫ pullback.fst _ _
+
+theorem productSliceEndpoint_eq_productThinEndpoint {K C : SSet.{u}} {p q x : K ⟶ C}
+    {b : SSet.Homotopy p q} (j : Fin 2) (h : intervalFace K j ≫ b.h = x) :
+    productSliceEndpoint (b := b) j h =
+      eqToHom (congrArg simplicialOvercategory h.symm) ≫ productThinEndpoint b.h j := by
+  subst x
+  simp only [productThinEndpoint, productSliceEndpoint, eqToHom_refl, Category.id_comp]
+
+private theorem productEndpointComparison_cone {K C Z : SSet.{u}} (v : K ⊗ Δ[1] ⟶ C) (j : Fin 2)
+    (a : Z ⟶ simplicialOvercategory (intervalFace K j ≫ v)) :
+    (fatOvercategoryHomEquiv _ Z
+      (a ≫ fatOvercategoryComparison _ ≫ (productEndpointSliceIso v j).inv)).val =
+    fatJoinComparison Z K ≫ (simplicialOvercategoryHomEquiv _ Z a).val ≫
+      (CocartesianParametrizedOvercategories.productFiberIso C j).inv := by
+  conv_lhs => rw [← Category.assoc a, productEndpointSliceIso, fatOvercategoryHomEquiv_change,
+    fatJoin.map_id, Category.id_comp, fatOvercategoryHomEquiv_comparison, Category.assoc]
+
+private theorem endpointIso_parameter_congr {L M Z : SSet.{u}} {q : M ⟶ Δ[1]}
+    {p p' : L ⊗ Δ[1] ⟶ M} (hp : p ≫ q = snd L Δ[1]) (hp' : p' ≫ q = snd L Δ[1])
+    (j : Fin 2) (h : p = p') (a : Z ⟶ fatOvercategory (endpointDiagram p hp j)) :
+    (a ≫ (endpointIso p hp j).inv ≫ pullback.fst _ _) ≫
+      eqToHom (congrArg (ParametrizedFatOvercategory.obj q) h) =
+    (a ≫ eqToHom (congrArg fatOvercategory (show
+      endpointDiagram p hp j = endpointDiagram p' hp' j by subst p'; rfl))) ≫
+      (endpointIso p' hp' j).inv ≫ pullback.fst _ _ := by
+  subst p'
+  simp only [eqToHom_refl, Category.comp_id]
+
+private theorem fatOvercategoryHomEquiv_transport {K C Z : SSet.{u}} {a b : K ⟶ C}
+    (h : a = b) (v : Z ⟶ fatOvercategory a) :
+    (fatOvercategoryHomEquiv b Z (v ≫ eqToHom (congrArg fatOvercategory h))).val =
+      (fatOvercategoryHomEquiv a Z v).val := by
+  subst b
+  rw [eqToHom_refl, Category.comp_id]
+
+/-- Restriction of a product slice commutes with the inclusions of the original
+thin endpoint slices. -/
+theorem productThinEndpoint_restrict {K L C : SSet.{u}}
+    (i : K ⟶ L) (v : L ⊗ Δ[1] ⟶ C) (j : Fin 2) :
+    let v' := (i ▷ (Δ[1] : SSet.{u})) ≫ v
+    let h : i ≫ (intervalFace L j ≫ v) = intervalFace K j ≫ v' := by
+      rw [← face_whiskerRight_assoc]
+    (productThinEndpoint v j ≫ restrictShape i (snd C Δ[1]) (productDiagram v)) ≫
+      eqToHom (congrArg (ParametrizedFatOvercategory.obj (snd C Δ[1])) (productDiagram_restrictShape i v)) =
+    simplicialOvercategoryRestrict i h ≫ productThinEndpoint v' j := by
+  let v' := (i ▷ (Δ[1] : SSet.{u})) ≫ v
+  have h : i ≫ (intervalFace L j ≫ v) = intervalFace K j ≫ v' := by rw [← face_whiskerRight_assoc]
+  let q := snd C (Δ[1] : SSet.{u})
+  let p := productDiagram v
+  let p₁ := (i ▷ (Δ[1] : SSet.{u})) ≫ p
+  let p₂ := productDiagram v'
+  have hp : p ≫ q = snd L Δ[1] := lift_snd _ _
+  have hp₁ : p₁ ≫ q = snd K Δ[1] := by rw [Category.assoc, hp, whiskerRight_snd]
+  have hp₂ : p₂ ≫ q = snd K Δ[1] := lift_snd _ _
+  let E := simplicialOvercategory (intervalFace L j ≫ v)
+  let a : E ⟶ fatOvercategory (endpointDiagram p hp j) :=
+    fatOvercategoryComparison _ ≫ (productEndpointSliceIso v j).inv
+  let b : E ⟶ fatOvercategory (endpointDiagram p₁ hp₁ j) :=
+    a ≫ fatOvercategoryChange (r := endpointDiagram p₁ hp₁ j) (endpointDiagram p hp j) i (𝟙 _)
+      ((Category.comp_id _).trans (endpointDiagram_restrictShape i p hp j))
+  have hp₁₂ : p₁ = p₂ := productDiagram_restrictShape i v
+  have hab : endpointDiagram p₁ hp₁ j = endpointDiagram p₂ hp₂ j := by
+    have hh : p₁ = p₂ := hp₁₂
+    cases hh
+    rfl
+  let c : E ⟶ fatOvercategory (endpointDiagram p₂ hp₂ j) :=
+    simplicialOvercategoryRestrict i h ≫ fatOvercategoryComparison _ ≫ (productEndpointSliceIso v' j).inv
+  have hc : b ≫ eqToHom (congrArg fatOvercategory hab) = c := by
+    apply (fatOvercategoryHomEquiv _ E).injective
+    apply Subtype.ext
+    rw [fatOvercategoryHomEquiv_transport hab]
+    change (fatOvercategoryHomEquiv _ E (a ≫ fatOvercategoryChange _ i (𝟙 _) _)).val = _
+    rw [fatOvercategoryHomEquiv_change, Category.comp_id]
+    have ha := productEndpointComparison_cone v j (𝟙 E)
+    simp only [Category.id_comp] at ha
+    rw [ha]
+    change _ = (fatOvercategoryHomEquiv _ E
+      (simplicialOvercategoryRestrict i h ≫ fatOvercategoryComparison _ ≫ (productEndpointSliceIso v' j).inv)).val
+    rw [productEndpointComparison_cone, ← Category.id_comp (simplicialOvercategoryRestrict i h),
+      simplicialOvercategoryHomEquiv_restrict]
+    simp only [Category.assoc, fatJoinComparison_naturality_assoc]
+    rfl
+  have hR := restrictShape_endpoint i p hp j a
+  change ((a ≫ (endpointIso p hp j).inv ≫ pullback.fst _ _) ≫ restrictShape i q p) ≫
+    eqToHom (congrArg (ParametrizedFatOvercategory.obj q) hp₁₂) =
+    simplicialOvercategoryRestrict i h ≫ productThinEndpoint v' j
+  rw [hR]
+  have he := endpointIso_parameter_congr hp₁ hp₂ j hp₁₂ b
+  rw [he, hc]
+  simp only [c, productThinEndpoint, Category.assoc]
+  rfl
+
+
+end ProductEndpoints
+
 /-- The first restriction sends the chosen extension to the actual mate parameter. -/
 def LimitingCylinder.diagramSliceComparison {K C : SSet.{u}}
     {b : K ⊗ (Δ[1] : SSet.{u}) ⟶ C} (l : LimitingCylinder b) :
@@ -227,7 +336,7 @@ def LimitingCylinder.diagramSliceComparison {K C : SSet.{u}}
       ParametrizedFatOvercategory.obj (snd C Δ[1]) (productDiagram b) :=
   restrictShape (sJoinInr Δ[0] K) (snd C Δ[1]) (productDiagram l.cylinder) ≫
     eqToHom (congrArg (ParametrizedFatOvercategory.obj (snd C Δ[1]))
-      ((restrictShape_productDiagram _ _).trans (congrArg productDiagram l.diagram)))
+      ((productDiagram_restrictShape _ _).trans (congrArg productDiagram l.diagram)))
 
 /-- The second restriction keeps the actual chosen apex edge. -/
 def LimitingCylinder.apexSliceComparison {K C : SSet.{u}}
@@ -236,7 +345,7 @@ def LimitingCylinder.apexSliceComparison {K C : SSet.{u}}
       ParametrizedFatOvercategory.obj (snd C Δ[1]) (productDiagram (snd Δ[0] Δ[1] ≫ l.apexEdge)) :=
   restrictShape (sJoinInl Δ[0] K) (snd C Δ[1]) (productDiagram l.cylinder) ≫
     eqToHom (congrArg (ParametrizedFatOvercategory.obj (snd C Δ[1]))
-      ((restrictShape_productDiagram _ _).trans (congrArg productDiagram l.apexParameter)))
+      ((productDiagram_restrictShape _ _).trans (congrArg productDiagram l.apexParameter)))
 
 /-- The relative comparison to the original mate parameter is a categorical equivalence. -/
 theorem LimitingCylinder.categoricalEquivalences_diagramSliceComparison {K C : SSet.{u}} [C.Quasicategory]
@@ -268,7 +377,7 @@ theorem LimitingCylinder.diagramSliceComparison_over {K C : SSet.{u}}
       AssociatedRelativeOvercategory.projection (snd C Δ[1]) (productDiagram b) =
     AssociatedRelativeOvercategory.projection (snd C Δ[1]) (productDiagram l.cylinder) := by
   have he := eqToHom_shapeProjection_assoc (snd C Δ[1])
-    ((restrictShape_productDiagram (sJoinInr Δ[0] K) l.cylinder).trans
+    ((productDiagram_restrictShape (sJoinInr Δ[0] K) l.cylinder).trans
       (congrArg productDiagram l.diagram)) (snd C Δ[1])
   simp only [diagramSliceComparison, AssociatedRelativeOvercategory.projection, Category.assoc, he,
     ParametrizedFatOvercategory.restrictShape_projection_assoc]
@@ -280,7 +389,7 @@ theorem LimitingCylinder.apexSliceComparison_over {K C : SSet.{u}}
       (productDiagram (snd Δ[0] Δ[1] ≫ l.apexEdge)) =
     AssociatedRelativeOvercategory.projection (snd C Δ[1]) (productDiagram l.cylinder) := by
   have he := eqToHom_shapeProjection_assoc (snd C Δ[1])
-    ((restrictShape_productDiagram (sJoinInl Δ[0] K) l.cylinder).trans
+    ((productDiagram_restrictShape (sJoinInl Δ[0] K) l.cylinder).trans
       (congrArg productDiagram l.apexParameter)) (snd C Δ[1])
   simp only [apexSliceComparison, AssociatedRelativeOvercategory.projection, Category.assoc, he,
     ParametrizedFatOvercategory.restrictShape_projection_assoc]
@@ -577,7 +686,225 @@ theorem PullbackAlong.apexArrowCylinder_cartesian {K C : SSet.{u}} [C.Quasicateg
   exact (isCartesianEdge_arrowTarget_iff_isLimitDiagram _).2 (B.squares.isLimit x)
 
 
+section ApexEndpoint
+
+open AssociatedRelativeOvercategory (endpointDiagram)
+open CocartesianParametrizedOvercategories (productEndpointSliceIso)
+open IntervalCorrespondence (intervalFace)
+open SliceAdjunction (toArrowSlice fatPointCylinder pointMap)
+open ParametrizedFatOvercategory (path)
+
+private theorem eqToHom_shapePath {K M S : SSet.{u}} (q : M ⟶ S) {p p' : K ⊗ S ⟶ M}
+    (h : p = p') :
+    eqToHom (congrArg (ParametrizedFatOvercategory.obj q) h) ≫ path q p' = path q p := by
+  subst p'
+  rw [eqToHom_refl, Category.id_comp]
+
+private theorem apexPointArrowIso_fst {C : SSet.{u}} (e : I ⟶ C) :
+    (apexPointArrowIso e).hom ≫ pullback.fst (arrowEndpoint C 1) e =
+      path (snd C I) (productDiagram (snd P I ≫ e)) ≫
+        (ihom I).map (evalAtVertex pt (C ⊗ I)) ≫ (ihom I).map (fst C I) := by
+  have h := reassoc_of% (eqToHom_shapePath (snd C I) (pointProductParameter e))
+  simp only [apexPointArrowIso, Iso.trans_hom, eqToIso.hom, relativePointAlongIso,
+    productAlongIso, productAlongToArrow, relativePointToAlong, Category.assoc,
+    pullback.lift_fst, pullback.lift_fst_assoc, h, pointExpIso]
+
+/-- The homotopy on a point with the original apex edge as its parameter. -/
+@[expose]
+def apexPointHomotopy {C : SSet.{u}} (e : (Δ[1] : SSet.{u}) ⟶ C) :
+    SSet.Homotopy (X := (Δ[0] : SSet.{u})) (SSet.const (stdSimplex.obj₀Equiv.symm (0 : Fin 2)) ≫ e)
+      (SSet.const (stdSimplex.obj₀Equiv.symm (1 : Fin 2)) ≫ e) where
+  h := snd (Δ[0] : SSet.{u}) Δ[1] ≫ e
+  h₀ := lift_snd_assoc ..
+  h₁ := lift_snd_assoc ..
+  rel := by
+    apply NatTrans.ext
+    funext d
+    apply ConcreteCategory.hom_ext
+    rintro ⟨x, _⟩
+    exact x.property.elim
+
+private theorem pointCylinderCoordinates (T : SSet.{u}) :
+    (lift (𝟙 T) (pointMap T) ▷ I) ≫ coneCylinderCoordinates T P =
+      (β_ T I).hom ≫ lift (const pt) (𝟙 _) := by
+  apply CartesianMonoidalCategory.hom_ext
+  · exact stdSimplex.isTerminalObj₀.hom_ext _ _
+  · apply CartesianMonoidalCategory.hom_ext
+    · simp only [coneCylinderCoordinates, Category.assoc, lift_snd_assoc, lift_fst,
+        whiskerRight_snd, Category.id_comp, braiding_hom_fst]
+    · simp only [coneCylinderCoordinates, Category.assoc, lift_snd,
+        whiskerRight_fst_assoc, lift_fst,
+        braiding_hom_snd, Category.comp_id]
+
+/-- On each strict endpoint the apex-arrow comparison restricts to the usual
+thin-slice arrow comparison into the specified apex. -/
+theorem apexPointArrowIso_endpoint {C : SSet.{u}} (e : (Δ[1] : SSet.{u}) ⟶ C) (j : Fin 2) :
+    productSliceEndpoint (b := apexPointHomotopy e) j
+      (show intervalFace (Δ[0] : SSet.{u}) j ≫ (apexPointHomotopy e).h =
+        SSet.const (stdSimplex.obj₀Equiv.symm j) ≫ e from lift_snd_assoc ..) ≫
+      (apexPointArrowIso e).hom ≫ pullback.fst _ _ =
+    toArrowSlice ((SSet.const (stdSimplex.obj₀Equiv.symm j) : (Δ[0] : SSet.{u}) ⟶ Δ[1]) ≫ e) ≫ pullback.fst _ _ := by
+  let c : P ⟶ C := SSet.const (stdSimplex.obj₀Equiv.symm j) ≫ e
+  let T := simplicialOvercategory c
+  let b := apexPointHomotopy e
+  have hc : intervalFace P j ≫ b.h = c := lift_snd_assoc ..
+  let a := fatOvercategoryComparison c ≫ eqToHom (congrArg fatOvercategory hc.symm) ≫ (productEndpointSliceIso b.h j).inv
+  let A := endpointConeMap (productDiagram b.h) (lift_snd _ _) j a
+  have ha : (fatOvercategoryHomEquiv _ T a).val =
+      fatJoinComparison T P ≫ (simplicialOvercategoryHomEquiv c T (𝟙 _)).val ≫
+        (CocartesianParametrizedOvercategories.productFiberIso C j).inv :=
+    productSliceEndpoint_extension (b := b) j hc
+  change A.left ≫ (apexPointArrowIso e).hom ≫ pullback.fst _ _ = toArrowSlice c ≫ pullback.fst _ _
+  have ht := SliceAdjunction.toArrowSlice_probe c (𝟙 T)
+  rw [Category.id_comp] at ht
+  rw [apexPointArrowIso_fst, ht]
+  apply (Function.LeftInverse.injective SliceAdjunction.toArrow_arrowCylinder)
+  rw [SliceAdjunction.arrowCylinder_toArrow]
+  let w := A.left ≫ path (snd C I) (productDiagram b.h)
+  let F := (fatOvercategoryHomEquiv _ T a).val
+  let i := pullback.fst (snd C I) (SSet.const (stdSimplex.obj₀Equiv.symm j) : P ⟶ I)
+  let k := lift (𝟙 T) (pointMap T) ▷ I
+  have hw : coneCylinderCoordinates T P ≫ uncurry (uncurry w) =
+      fatJoinCylinder T P ≫ F ≫ i :=
+    endpointConeMap_path (productDiagram b.h) (lift_snd _ _) j a
+  have hstep : (β_ T I).hom ≫ uncurry ((w ≫ (ihom I).map (evalAtVertex pt (C ⊗ I))) ≫
+      (ihom I).map (fst C I)) = k ≫ fatJoinCylinder T P ≫ F ≫ i ≫ fst C I := by
+    rw [uncurry_natural_right, uncurry_natural_right, comp_evalAtVertex]
+    calc
+      _ = ((β_ T I).hom ≫ lift (SSet.const pt) (𝟙 _)) ≫ uncurry (uncurry w) ≫ fst C I := by
+        simp only [Category.assoc]
+      _ = k ≫ (coneCylinderCoordinates T P ≫ uncurry (uncurry w)) ≫ fst C I := by
+        rw [← pointCylinderCoordinates T]
+        simp only [Category.assoc, k]
+      _ = _ := by rw [hw]; simp only [Category.assoc]
+  have htail : (CocartesianParametrizedOvercategories.productFiberIso C j).inv ≫ i ≫ fst C I = 𝟙 C := by
+    change (CocartesianParametrizedOvercategories.productFiberIso C j).inv ≫
+      (CocartesianParametrizedOvercategories.productFiberIso C j).hom = _
+    exact (CocartesianParametrizedOvercategories.productFiberIso C j).inv_hom_id
+  change (β_ T I).hom ≫ uncurry ((w ≫
+    (ihom I).map (evalAtVertex pt (C ⊗ I))) ≫ (ihom I).map (fst C I)) =
+    fatPointCylinder T ≫ fatJoinComparison T P ≫ (simplicialOvercategoryHomEquiv c T (𝟙 _)).val
+  rw [hstep]
+  change k ≫ fatJoinCylinder T P ≫ (fatOvercategoryHomEquiv _ T a).val ≫ i ≫ fst C I = _
+  rw [ha]
+  simp only [Category.assoc, htail, Category.comp_id, fatPointCylinder, k]
+
+
+end ApexEndpoint
+
 end ApexArrowComparison
+
+section LimitingEndpoints
+
+open IntervalCorrespondence (intervalFace)
+open SliceAdjunction (ArrowSlice toArrowSlice)
+
+private theorem productThinEndpoint_restrict_to {K L C : SSet.{u}}
+    (i : K ⟶ L) (v : L ⊗ Δ[1] ⟶ C) (j : Fin 2) {v' : K ⊗ Δ[1] ⟶ C}
+    (h : (i ▷ Δ[1]) ≫ v = v') :
+    (productThinEndpoint v j ≫ restrictShape i (snd C Δ[1]) (productDiagram v)) ≫
+      eqToHom (congrArg (ParametrizedFatOvercategory.obj (snd C Δ[1]))
+        ((productDiagram_restrictShape i v).trans (congrArg productDiagram h))) =
+    simplicialOvercategoryRestrict i
+      ((face_whiskerRight_assoc i j v).symm.trans (congrArg (intervalFace K j ≫ ·) h)) ≫
+      productThinEndpoint v' j := by
+  subst v'
+  exact productThinEndpoint_restrict i v j
+
+/-- Restriction to the original diagram commutes with the thin inclusions
+on the chosen limiting cone. -/
+theorem LimitingCylinder.diagramSliceComparison_endpoint {K C : SSet.{u}} {p q : K ⟶ C}
+    {b : SSet.Homotopy p q} (l : LimitingCylinder b.h) (j : Fin 2) {x : K ⟶ C}
+    (hx : intervalFace K j ≫ b.h = x) :
+    productThinEndpoint l.cylinder j ≫ l.diagramSliceComparison =
+      simplicialOvercategoryRestrict (sJoinInr Δ[0] K) ((l.endpoint_diagram j).trans hx) ≫
+        productSliceEndpoint (b := b) j hx := by
+  subst x
+  rw [diagramSliceComparison, ← Category.assoc, productThinEndpoint_restrict_to _ _ j l.diagram,
+    productSliceEndpoint_eq_productThinEndpoint, eqToHom_refl, Category.id_comp]
+
+/-- Restriction to the limiting apex commutes with the thin inclusions
+on the chosen limiting cone. -/
+theorem LimitingCylinder.apexSliceComparison_endpoint {K C : SSet.{u}}
+    {b : K ⊗ (Δ[1] : SSet.{u}) ⟶ C} (l : LimitingCylinder b) (j : Fin 2) :
+    productThinEndpoint l.cylinder j ≫ l.apexSliceComparison =
+      simplicialOvercategoryRestrict (sJoinInl Δ[0] K) (l.endpoint_apex j).symm ≫
+        productSliceEndpoint (b := apexPointHomotopy l.apexEdge) j
+          (show intervalFace (Δ[0] : SSet.{u}) j ≫ (apexPointHomotopy l.apexEdge).h =
+            SSet.const (stdSimplex.obj₀Equiv.symm j) ≫ l.apexEdge from lift_snd_assoc ..) := by
+  rw [apexSliceComparison, ← Category.assoc, productThinEndpoint_restrict_to _ _ j l.apexParameter,
+    productSliceEndpoint_eq_productThinEndpoint]
+  have h : intervalFace (Δ[0] : SSet.{u}) j ≫ (apexPointHomotopy l.apexEdge).h =
+    SSet.const (stdSimplex.obj₀Equiv.symm j) ≫ l.apexEdge := lift_snd_assoc ..
+  change _ = _ ≫ eqToHom (congrArg simplicialOvercategory h.symm) ≫ _
+  have he : eqToHom (congrArg simplicialOvercategory h.symm) = 𝟙 _ := by
+    rfl
+  rw [he, Category.id_comp]
+  rfl
+
+/-- The maps of the chosen limiting cones to the common parametrized slice. -/
+def PullbackAlong.sourceEndpointLift {K C : SSet.{u}} {p q : K ⟶ C}
+    {b : SSet.Homotopy p q} (B : PullbackAlong b) :
+    simplicialOvercategory p ⟶ ParametrizedFatOvercategory.obj (snd C Δ[1]) (productDiagram B.limits.cylinder) :=
+  B.sourceComparison.liftCone ≫ productThinEndpoint B.limits.cylinder 0
+
+/-- The map from the original target slice to the common parametrized slice. -/
+def PullbackAlong.targetEndpointLift {K C : SSet.{u}} {p q : K ⟶ C}
+    {b : SSet.Homotopy p q} (B : PullbackAlong b) :
+    simplicialOvercategory q ⟶ ParametrizedFatOvercategory.obj (snd C Δ[1]) (productDiagram B.limits.cylinder) :=
+  B.targetComparison.liftCone ≫ productThinEndpoint B.limits.cylinder 1
+
+theorem PullbackAlong.sourceEndpointLift_diagram {K C : SSet.{u}} {p q : K ⟶ C}
+    {b : SSet.Homotopy p q} (B : PullbackAlong b) :
+    B.sourceEndpointLift ≫ B.limits.diagramSliceComparison = productSliceEndpoint (b := b) 0 b.h₀ := by
+  rw [sourceEndpointLift, Category.assoc, B.limits.diagramSliceComparison_endpoint 0 b.h₀,
+    ← Category.assoc, B.sourceComparison.section_spec, Category.id_comp]
+
+theorem PullbackAlong.targetEndpointLift_diagram {K C : SSet.{u}} {p q : K ⟶ C}
+    {b : SSet.Homotopy p q} (B : PullbackAlong b) :
+    B.targetEndpointLift ≫ B.limits.diagramSliceComparison = productSliceEndpoint (b := b) 1 b.h₁ := by
+  rw [targetEndpointLift, Category.assoc, B.limits.diagramSliceComparison_endpoint 1 b.h₁,
+    ← Category.assoc, B.targetComparison.section_spec, Category.id_comp]
+
+private theorem restrict_toArrowSlice_eqToHom {K C : SSet.{u}} (i : (Δ[0] : SSet.{u}) ⟶ K)
+    (p : K ⟶ C) {q : (Δ[0] : SSet.{u}) ⟶ C} (h : i ≫ p = q) :
+    simplicialOvercategoryRestrict i h ≫ toArrowSlice q =
+      simplicialOvercategoryRestrict i (p := p) rfl ≫ toArrowSlice (i ≫ p) ≫
+        eqToHom (congrArg ArrowSlice h) := by
+  subst q
+  rw [eqToHom_refl, Category.comp_id]
+
+private theorem LimitingCylinder.apexSliceComparison_toArrow {K C : SSet.{u}}
+    {b : K ⊗ (Δ[1] : SSet.{u}) ⟶ C} (l : LimitingCylinder b) (j : Fin 2) :
+    productThinEndpoint l.cylinder j ≫ l.apexSliceComparison ≫ (apexPointArrowIso l.apexEdge).hom ≫
+      pullback.fst _ _ =
+    simplicialOvercategoryRestrict (sJoinInl Δ[0] K)
+        (p := intervalFace (sJoin Δ[0] K) j ≫ l.cylinder) rfl ≫
+      toArrowSlice _ ≫ eqToHom (congrArg ArrowSlice (l.endpoint_apex j).symm) ≫ pullback.fst _ _ := by
+  rw [← Category.assoc (productThinEndpoint l.cylinder j), l.apexSliceComparison_endpoint]
+  simp only [Category.assoc, apexPointArrowIso_endpoint]
+  rw [← Category.assoc (simplicialOvercategoryRestrict _ (l.endpoint_apex j).symm),
+    restrict_toArrowSlice_eqToHom, Category.assoc, Category.assoc]
+
+theorem PullbackAlong.sourceEndpointLift_apex {K C : SSet.{u}} {p q : K ⟶ C}
+    {b : SSet.Homotopy p q} (B : PullbackAlong b) :
+    B.sourceEndpointLift ≫ B.limits.apexSliceComparison ≫ (apexPointArrowIso B.limits.apexEdge).hom ≫
+      pullback.fst _ _ =
+    B.sourceComparison.functor ≫ eqToHom (congrArg ArrowSlice (B.limits.endpoint_apex 0).symm) ≫
+      pullback.fst _ _ := by
+  rw [sourceEndpointLift, Category.assoc, B.limits.apexSliceComparison_toArrow]
+  simp only [LimitSliceComparison.functor, Category.assoc]
+
+theorem PullbackAlong.targetEndpointLift_apex {K C : SSet.{u}} {p q : K ⟶ C}
+    {b : SSet.Homotopy p q} (B : PullbackAlong b) :
+    B.targetEndpointLift ≫ B.limits.apexSliceComparison ≫ (apexPointArrowIso B.limits.apexEdge).hom ≫
+      pullback.fst _ _ =
+    B.targetComparison.functor ≫ eqToHom (congrArg ArrowSlice (B.limits.endpoint_apex 1).symm) ≫
+      pullback.fst _ _ := by
+  rw [targetEndpointLift, Category.assoc, B.limits.apexSliceComparison_toArrow]
+  simp only [LimitSliceComparison.functor, Category.assoc]
+
+end LimitingEndpoints
 
 end
 end HigherToposTheory.DiagramSliceAdjunction
