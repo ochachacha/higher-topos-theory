@@ -824,3 +824,8 @@ example : List Lean.Name := [
   ``AdjunctionUnitTransformation.isEquivalenceCylinder_whisker_opCounit,
   ``IsQuasicategoryLeftAdjoint.localizationColimit,
   ``IsLocalizationFunctor.hasColimitsOfShape]
+
+-- IdempotentCompletionInitial
+example : List Lean.Name := [
+  ``isWeaklyContractible_of_fullyFaithful_of_edge_to_initial,
+  ``isWeaklyContractible_of_fullyFaithful_of_retractDense]
