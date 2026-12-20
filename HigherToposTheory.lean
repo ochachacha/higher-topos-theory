@@ -853,5 +853,6 @@ public import HigherToposTheory.Chapter5.CoherentCovariantYoneda
 public import HigherToposTheory.Chapter5.RealizationSingularYoneda
 public import HigherToposTheory.Chapter5.PrintedYoneda
 public import HigherToposTheory.Chapter5.YonedaValueUniverse
+public import HigherToposTheory.Chapter5.FilteredSpaceColimits
 public import HigherToposTheory.Chapter5.LocalizationColimits
 public import HigherToposTheory.Chapter5.IdempotentCompletionInitial
