@@ -6,6 +6,14 @@ import HigherToposTheory
 
 open CategoryTheory HigherToposTheory SSet
 
+-- InitialObjectsHomotopyPullbacks
+example : List Lean.Name := [
+  ``IsJoyalHomotopyCartesian.initialObjects,
+  ``isJoyalHomotopyCartesian_iff_of_fibrantCospan,
+  ``HigherToposTheory.isPullback_rightMappingSpaceMap,
+  ``joyalPullbackGap_fst,
+  ``joyalPullbackGap_snd]
+
 -- EffectiveIdempotentRestriction
 example : List Lean.Name := [
   ``Idempotent.IsEffective,
