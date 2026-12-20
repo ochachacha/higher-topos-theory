@@ -1,18 +1,17 @@
 module
 
 public import HigherToposTheory.Chapter2.HomotopicMorphisms
-public import HigherToposTheory.Chapter5.Localizations
+public import HigherToposTheory.Chapter5.LocalizationUnitCriterion
 import all HigherToposTheory.Chapter1.CoherentRealizationHoms
 import all HigherToposTheory.Chapter1.SimplicialGeometricOrdinaryAction
 import all HigherToposTheory.Chapter1.SimplicialOrdinaryAction
 import HigherToposTheory.Chapter2.EquivalenceCylinderBoundaryReduction
 import all HigherToposTheory.Chapter2.RightFibrationEquivalences
 import HigherToposTheory.Chapter5.AdjointColimitPreservation
-import HigherToposTheory.Chapter5.AdjunctionTriangleComponents
 import all HigherToposTheory.Chapter5.AdjunctionUnit
 import all HigherToposTheory.Chapter5.AdjunctionUnitCriterion
 import all HigherToposTheory.Chapter5.EnrichedHomotopyAdjunction
-import all HigherToposTheory.Chapter5.IntervalCorrespondenceOpposite
+import HigherToposTheory.Chapter5.LocalizationColimits
 import LeanFormalizations.Quasicategories.CategoricalInverses
 import all LeanFormalizations.Quasicategories.KanPullbackHomotopyEquivalence
 import Mathlib.AlgebraicTopology.SimplicialSet.FundamentalGroupoid.Homotopy
@@ -530,82 +529,6 @@ private theorem unit_inverted_by_localization {C D : SSet.{u}} [C.Quasicategory]
   rw [← ordinaryAdjunction_unit_app η hη]
   exact this
 
-set_option backward.isDefEq.respectTransparency false in
-private theorem fullyFaithful_op {A B : SSet.{u}} {f : A ⟶ B}
-    (hf : SimplicialMap.IsFullyFaithful f) :
-    SimplicialMap.IsFullyFaithful (opFunctor.map f) := by
-  rw [SimplicialMap.isFullyFaithful_iff QG] at hf ⊢
-  intro x y
-  obtain ⟨b, rfl⟩ := opObjEquiv.symm.surjective x
-  obtain ⟨a, rfl⟩ := opObjEquiv.symm.surjective y
-  change IsIso (homotopyHomMap (opFunctor.map f) (x := opObjEquiv.symm b)
-    (y := opObjEquiv.symm a) rfl rfl)
-  have : IsIso (homotopyHomMap f (x := a) (y := b) rfl rfl) := hf a b
-  have h := geometricHomOppositeIso_naturality f a b
-  have : IsIso (homotopyHomMap (opFunctor.map f) (x := opObjEquiv.symm b) (y := opObjEquiv.symm a)
-      rfl rfl ≫ (geometricHomOppositeIso (f.app _ a) (f.app _ b)).hom) := by
-    rw [h]
-    infer_instance
-  exact IsIso.of_isIso_comp_right _ (geometricHomOppositeIso (f.app _ a) (f.app _ b)).hom
-
-open IntervalCorrespondence in
-private theorem exists_equivalence_counit {C D : SSet.{u}} [C.Quasicategory] [D.Quasicategory]
-    {L : C ⟶ D} {R : D ⟶ C} (adj : IsQuasicategoryLeftAdjoint L R)
-    (hR : SimplicialMap.IsFullyFaithful R) :
-    ∃ ε : D ⊗ Δ[1] ⟶ D, ι₀ ≫ ε = R ≫ L ∧ ι₁ ≫ ε = 𝟙 D ∧ IsEquivalenceCylinder ε := by
-  let : C.op.Quasicategory := quasicategory_op
-  let : D.op.Quasicategory := quasicategory_op
-  obtain ⟨η, hη⟩ := (isQuasicategoryLeftAdjoint_iff_exists_unitTransformation _ _).1 adj.op
-  obtain ⟨ff⟩ := (fullyFaithful_op hR).ordinary
-  let := ff.full
-  let := ff.faithful
-  let a := ordinaryAdjunction η hη
-  have : IsIso a.unit := Adjunction.unit_isIso_of_L_fully_faithful a
-  have hcomp (x : D.op _⦋0⦌) : IsIso (homMk (η.component x)) := by
-    rw [← ordinaryAdjunction_unit_app η hη]
-    exact inferInstanceAs (IsIso (a.unit.app (mk x)))
-  let E := oppositePrismIso D
-  let ε : D ⊗ Δ[1] ⟶ D := opEquivalence.fullyFaithfulFunctor.preimage (E.inv ≫ η.h)
-  have hε : opFunctor.map ε = E.inv ≫ η.h :=
-    opEquivalence.fullyFaithfulFunctor.map_preimage _
-  have hεE : E.hom ≫ opFunctor.map ε = η.h := by rw [hε, Iso.hom_inv_id_assoc]
-  have h₀ : ι₀ ≫ ε = R ≫ L := by
-    apply opEquivalence.fullyFaithfulFunctor.map_injective
-    change opFunctor.map (ι₀ ≫ ε) = _
-    have hf : ι₁ ≫ E.hom = opFunctor.map (ι₀ : D ⟶ _) := oppositePrismIso_face D 1
-    rw [opFunctor.map_comp, ← hf]
-    rw [Category.assoc, hεE, η.h₁]
-    exact (opFunctor.map_comp _ _).symm
-  have h₁ : ι₁ ≫ ε = 𝟙 D := by
-    apply opEquivalence.fullyFaithfulFunctor.map_injective
-    change opFunctor.map (ι₁ ≫ ε) = _
-    have hf : ι₀ ≫ E.hom = opFunctor.map (ι₁ : D ⟶ _) := oppositePrismIso_face D 0
-    rw [opFunctor.map_comp, ← hf]
-    rw [Category.assoc, hεE, η.h₀]
-    exact (opFunctor.map_id _).symm
-  refine ⟨ε, h₀, h₁, (isEquivalenceCylinder_iff ε).2 fun x ↦ ?_⟩
-  let e := Edge.mk' (cylinderEdge ε x)
-  have he : (opEdge e).edge = (η.component (opObjEquiv.symm x)).edge := by
-    apply SSet.yonedaEquiv.symm.injective
-    rw [← oppositeIntervalEdge_eq_opEdge, yonedaEquiv_symm_oppositeIntervalEdge_edge,
-      Edge.mk'_edge, cylinderEdge, Equiv.symm_apply_apply, η.component_yoneda]
-    change opEdgeMap (intervalEdge x ≫ ε) = intervalEdge (opObjEquiv.symm x) ≫ η.h
-    have hp : intervalEdge (opObjEquiv.symm x) ≫ E.hom = opEdgeMap (intervalEdge x) :=
-      (oppositePrismIso_edge (opObjEquiv.symm x)).trans (by rw [Equiv.apply_symm_apply])
-    rw [opEdgeMap_comp, ← hp, Category.assoc, hεE]
-  have hi : IsIso (homMk (opEdge e)) :=
-    (isIso_homMk_iff_same_edge _).1 (by
-      rw [he]
-      exact (isIso_homMk_iff_same_edge _).2 (hcomp _))
-  obtain ⟨inv⟩ := (isIso_homMk_iff_nonempty_invStruct _).1 hi
-  have hr : IsIso (homMk (restoreEdge (opEdge e))) :=
-    (isIso_homMk_iff_nonempty_invStruct _).2 ⟨restoreInverse inv⟩
-  have he' : (restoreEdge (opEdge e)).edge = cylinderEdge ε x := by
-    change opObjEquiv (opObjEquiv.symm e.edge) = e.edge
-    exact Equiv.apply_symm_apply _ _
-  rw [← he']
-  exact (isIso_homMk_iff_same_edge _).2 hr
-
 /-- For the supplied localization adjunction, precomposition with the actual right adjoint
 is a coherent inverse on the full subcategory of inverting functors. -/
 theorem localizationPrecomposition_comparison
@@ -615,9 +538,14 @@ theorem localizationPrecomposition_comparison
     AreHomotopic (localizationPrecomposition L K ≫ localizationRestriction L R K) (𝟙 _) ∧
       AreHomotopic (localizationRestriction L R K ≫ localizationPrecomposition L K) (𝟙 _) := by
   obtain ⟨η, hη⟩ := (isQuasicategoryLeftAdjoint_iff_exists_unitTransformation _ _).1 adj
-  obtain ⟨ε, h₀, h₁, hε⟩ := exists_equivalence_counit adj hR
-  exact localizationPrecomposition_comparison_of_cylinders η ε h₀ h₁
-    (unit_inverted_by_localization η hη hR) hε
+  let : D.op.Quasicategory := quasicategory_op
+  let : C.op.Quasicategory := quasicategory_op
+  obtain ⟨ηop, hηop⟩ := (isQuasicategoryLeftAdjoint_iff_exists_unitTransformation _ _).1 adj.op
+  have hε : IsEquivalenceCylinder ηop.opCounit.h := by
+    simpa only [id_whiskerRight, Category.id_comp] using
+      ηop.isEquivalenceCylinder_whisker_opCounit hηop hR (𝟙 D)
+  exact localizationPrecomposition_comparison_of_cylinders η
+    ηop.opCounit.h ηop.opCounit.h₀ ηop.opCounit.h₁ (unit_inverted_by_localization η hη hR) hε
 
 /-- HTT Proposition 5.2.7.12. Precomposition with the specified localization is an
 equivalence onto the literal full subcategory of functors inverting its inverted edges. -/
@@ -753,26 +681,11 @@ theorem IsLocalizationFunctor.mem_essImage_precomposition_iff
         rfl
     exact eqToIso h.symm ≪≫ (mapHomotopyCategory T.ι).mapIso e
 
-/-- The literal full subcategory on the essential image of an endofunctor. -/
-def localizationEssentialImage {C : SSet.{u}} (L : C ⟶ C) : C.Subcomplex :=
-  fullSubcategory C (mapHomotopyCategory L).essImage
-
-/-- Corestriction of the original endofunctor to its essential image. -/
-def localizationCorestriction {C : SSet.{u}} (L : C ⟶ C) :
-    C ⟶ (localizationEssentialImage L : SSet.{u}) :=
-  Subcomplex.lift L (range_le_fullSubcategory_of_vertices _ _ fun x ↦
-    (mapHomotopyCategory L).obj_mem_essImage (mk x))
-
-@[reassoc (attr := simp)]
-theorem localizationCorestriction_ι {C : SSet.{u}} (L : C ⟶ C) :
-    localizationCorestriction L ≫ (localizationEssentialImage L).ι = L :=
-  Subcomplex.lift_ι _ _
-
 private theorem invertsLocalizationCorestriction_iff {C K : SSet.{u}} [C.Quasicategory]
     (L : C ⟶ C) (F : C ⟶ K) :
-    InvertsLocalizationEdges (localizationCorestriction L) F ↔ InvertsLocalizationEdges L F := by
-  let i := (localizationEssentialImage L).ι
-  let q := localizationCorestriction L
+    InvertsLocalizationEdges (toEssentialImage L) F ↔ InvertsLocalizationEdges L F := by
+  let i := (essentialImageSubcategory L).ι
+  let q := toEssentialImage L
   have hf : SimplicialMap.IsFullyFaithful i := isFullyFaithful_fullSubcategory_ι _
   obtain ⟨ff⟩ := hf.ordinary
   let := ff.full
@@ -780,7 +693,7 @@ private theorem invertsLocalizationCorestriction_iff {C K : SSet.{u}} [C.Quasica
   have h (x y : C _⦋0⦌) (e : C.Edge x y) :
       IsIso (homMk (e.map L)) ↔ IsIso (homMk (e.map q)) := by
     have hi : IsIso (homMk (e.map L)) ↔ IsIso (homMk (e.map (q ≫ i))) :=
-      Iff.of_eq (congrArg (fun f : C ⟶ C ↦ IsIso (homMk (e.map f))) (localizationCorestriction_ι L).symm)
+      Iff.of_eq (congrArg (fun f : C ⟶ C ↦ IsIso (homMk (e.map f))) (toEssentialImage_ι L).symm)
     refine hi.trans ?_
     change IsIso ((mapHomotopyCategory i).map (homMk (e.map q))) ↔ _
     exact ⟨fun h ↦ isIso_of_reflects_iso _ (mapHomotopyCategory i),
@@ -791,7 +704,7 @@ private theorem invertsLocalizationCorestriction_iff {C K : SSet.{u}} [C.Quasica
 subcategory of functors inverting its inverted edges. -/
 theorem localizationInvertingFunctors_corestriction {C : SSet.{u}} [C.Quasicategory]
     (L : C ⟶ C) (K : SSet.{u}) :
-    localizationInvertingFunctors (localizationCorestriction L) K =
+    localizationInvertingFunctors (toEssentialImage L) K =
       localizationInvertingFunctors L K := by
   unfold localizationInvertingFunctors
   congr 1
@@ -803,11 +716,11 @@ corestriction and the inclusion of the literal essential image supplies the
 localization data for the original endofunctor. -/
 theorem localizationEndofunctor_universalProperty
     {C K : SSet.{u}} [C.Quasicategory] [K.Quasicategory] (L : C ⟶ C)
-    (adj : IsQuasicategoryLeftAdjoint (localizationCorestriction L) (localizationEssentialImage L).ι) :
-    SimplicialMap.IsFullyFaithful ((pre (localizationCorestriction L)).app K) ∧
-      ∀ F : C ⟶ K, (mapHomotopyCategory ((pre (localizationCorestriction L)).app K)).essImage
+    (adj : IsQuasicategoryLeftAdjoint (toEssentialImage L) (essentialImageSubcategory L).ι) :
+    SimplicialMap.IsFullyFaithful ((pre (toEssentialImage L)).app K) ∧
+      ∀ F : C ⟶ K, (mapHomotopyCategory ((pre (toEssentialImage L)).app K)).essImage
         (mk (functionSpaceVertexEquiv C K F)) ↔ InvertsLocalizationEdges L F := by
-  let : (localizationEssentialImage L : SSet.{u}).Quasicategory := fullSubcategory_quasicategory _
+  let : (essentialImageSubcategory L : SSet.{u}).Quasicategory := fullSubcategory_quasicategory _
   have h := isLocalizationFunctor_of_leftAdjoint_fullSubcategory _ adj
   exact ⟨h.precomposition_isFullyFaithful K, fun F ↦
     (h.mem_essImage_precomposition_iff F).trans (invertsLocalizationCorestriction_iff L F)⟩
