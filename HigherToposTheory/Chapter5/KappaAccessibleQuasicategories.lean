@@ -178,20 +178,20 @@ set_option backward.isDefEq.respectTransparency false in
 /-- A given categorical equivalence restricts to the actual full
 subcategories of compact objects, over the original functor. -/
 theorem exists_equivalence_smallKappaCompactObjects
-    {B C : SSet.{b}} [B.Quasicategory] [C.Quasicategory] {τ : Cardinal.{v}}
-    (e : B ⟶ C) (he : categoricalEquivalences e) :
-    let P := smallKappaCompactObjects.{b, v, u} B τ
+    {D C : SSet.{b}} [D.Quasicategory] [C.Quasicategory] {τ : Cardinal.{v}}
+    (e : D ⟶ C) (he : categoricalEquivalences e) :
+    let P := smallKappaCompactObjects.{b, v, u} D τ
     let Q := smallKappaCompactObjects.{b, v, u} C τ
     ∃ m : (P : SSet.{b}) ⟶ (Q : SSet.{b}), categoricalEquivalences m ∧ m ≫ Q.ι = P.ι ≫ e := by
-  let P₀ : ObjectProperty B.HomotopyCategory := fun x ↦
+  let P₀ : ObjectProperty D.HomotopyCategory := fun x ↦
     IsSmallKappaCompact.{b, v, u} (SSet.const (HomotopyCategory.objEquiv x)) τ
   let Q₀ : ObjectProperty C.HomotopyCategory := fun x ↦
     IsSmallKappaCompact.{b, v, u} (SSet.const (HomotopyCategory.objEquiv x)) τ
-  let P := fullSubcategory B P₀
+  let P := fullSubcategory D P₀
   let Q := fullSubcategory C Q₀
   let he' := SimplicialMap.IsCategoricalEquivalence.of_categoricalEquivalences _ he
   obtain ⟨hff, hEss⟩ := (SimplicialMap.isGeometricEquivalence_iff e).1 he'
-  have hc (x : B _⦋0⦌) :
+  have hc (x : D _⦋0⦌) :
       P₀ (HomotopyCategory.mk x) ↔ Q₀ (HomotopyCategory.mk (e.app (op ⦋0⦌) x)) :=
     (isSmallKappaCompact_const_iff_isKappaCompactVertex x τ).trans
       ((compactVertex_iff_of_categoricalEquivalences he' x).trans
