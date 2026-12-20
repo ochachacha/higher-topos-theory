@@ -11,6 +11,8 @@ public import HigherToposTheory.Chapter1.ClosedSelfEnrichment
 public import HigherToposTheory.Chapter1.CartesianMonoidalChoices
 public import HigherToposTheory.Chapter1.FunctorCategory
 public import HigherToposTheory.Chapter1.DiagramModelMorphismClasses
+public import HigherToposTheory.Chapter1.InjectiveDiagramModel
+public import HigherToposTheory.Chapter1.ProjectiveDiagramModel
 public import HigherToposTheory.Chapter1.FundamentalComponents
 public import HigherToposTheory.Chapter1.PerfectIsomorphisms
 public import HigherToposTheory.Chapter1.PerfectModelRecognition
@@ -398,6 +400,10 @@ public import HigherToposTheory.Chapter1.RelativeCellTree
 public import HigherToposTheory.Chapter1.RebasedArrowColimits
 public import HigherToposTheory.Chapter1.CellTreeIdempotents
 public import HigherToposTheory.Chapter1.CellTreeTransfiniteRetracts
+public import HigherToposTheory.Chapter1.DiagramGoodCellDescent
+public import HigherToposTheory.Chapter1.DiagramGoodCellIntersections
+public import HigherToposTheory.Chapter1.DiagramCompactPushouts
+public import HigherToposTheory.Chapter1.DiagramModelStructures
 public import HigherToposTheory.Chapter1.CellTreeSingleVertexExtension
 public import HigherToposTheory.Chapter1.CellTreeOrderThinning
 public import HigherToposTheory.Chapter1.LowerStageDiagramAssembly
