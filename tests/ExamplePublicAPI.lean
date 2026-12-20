@@ -823,3 +823,6 @@ example : List Lean.Name := [
   ``HigherToposTheory.isPullback_rightMappingSpaceMap,
   ``joyalPullbackGap_fst,
   ``joyalPullbackGap_snd]
+
+-- ColimitsHomotopyPullbacks
+example : List Lean.Name := [``IsJoyalHomotopyCartesian.colimitDiagrams]
