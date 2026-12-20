@@ -23,6 +23,11 @@ import all HigherToposTheory.Chapter2.CoherentUnstraighteningFiber
 import all HigherToposTheory.Chapter2.TopologicalNerveCounit
 import all HigherToposTheory.Chapter5.CoherentCovariantYoneda
 import LeanFormalizations.Quasicategories.EnrichedJoinExtension
+import HigherToposTheory.Chapter4.CoherentNerveEdgeInvertibility
+import all HigherToposTheory.Chapter5.IntervalCorrespondenceOpposite
+import all LeanFormalizations.Quasicategories.KanHomotopyInverse
+import LeanFormalizations.Quasicategories.PointwiseIsomorphisms
+import all LeanFormalizations.Quasicategories.LastOuterHornFilling
 import Mathlib.Logic.Small.Set
 
 /-!
@@ -37,6 +42,9 @@ public section
 open CategoryTheory EnrichedCategory Limits MonoidalCategory MonoidalClosed Opposite SSet
 open LeanFormalizations.Quasicategories
 open HigherToposTheory.LeftKanExtension (zeroFiberInclusion)
+open HigherToposTheory.IntervalCorrespondence (intervalEdge intervalFace oppositePrismIso
+  oppositePrismIso_face oppositePrismIso_edge)
+open CartesianMonoidalCategory (lift)
 open scoped Simplicial
 
 universe u v
@@ -1132,20 +1140,25 @@ private theorem opOverMap_geometric {S : SSet.{u}} {P Q : Over S} (f : P ⟶ Q)
 private abbrev overPointedRight {A : SSet.{u}} (f : Lift.obj A.op ⟶ spaces.{u}) :=
   Over.mk (pullback.snd (opFunctor.map pointedSpacesProjection) (oppositeDiagram f))
 
+private theorem unop_oppositeDiagram {A : SSet.{u}} (f : Lift.obj A.op ⟶ spaces.{u}) :
+    opFunctor.map (oppositeDiagram f) ≫ (opFunctorCompOpFunctorIso.app spaces.{u}).hom = f := by
+  let O := opFunctor.{u+1}
+  let e := opFunctorCompOpFunctorIso.{u+1}
+  let k : Lift.obj A ⟶ O.obj (Lift.obj A.op) := Lift.map (opFunctorCompOpFunctorIso.app A).inv
+  change O.map (k ≫ O.map f) ≫ _ = _
+  rw [O.map_comp k (O.map f), Category.assoc]
+  have he := e.hom.naturality f
+  change (e.app (Lift.obj A.op)).hom ≫ f = O.map (O.map f) ≫ (e.app spaces.{u}).hom at he
+  rw [← he, ← Category.assoc]
+  rfl
+
 private def reversePointedIso {A : SSet.{u}} (f : Lift.obj A.op ⟶ spaces.{u}) :
     (Over.post opFunctor).obj (overPointedRight f) ≅
       Over.mk (pullback.snd pointedSpacesProjection f) := by
   let O := opFunctor.{u + 1}
   let : O.IsEquivalence := opEquivalence.isEquivalence_functor
   let e := opFunctorCompOpFunctorIso.{u + 1}
-  have hb : O.map (oppositeDiagram f) ≫ (e.app spaces.{u}).hom = f := by
-    let k : Lift.obj A ⟶ O.obj (Lift.obj A.op) := Lift.map (opFunctorCompOpFunctorIso.app A).inv
-    change O.map (k ≫ O.map f) ≫ _ = _
-    rw [O.map_comp k (O.map f), Category.assoc]
-    have he := e.hom.naturality f
-    change (e.app (Lift.obj A.op)).hom ≫ f = O.map (O.map f) ≫ (e.app spaces.{u}).hom at he
-    rw [← he, ← Category.assoc]
-    rfl
+  have hb := unop_oppositeDiagram f
   let sq := ((IsPullback.of_hasPullback (O.map pointedSpacesProjection) (oppositeDiagram f)).map O).of_iso
     (Iso.refl _) (e.app _) (Iso.refl _) (e.app _)
     (Category.id_comp _).symm (Category.id_comp _).symm
@@ -1300,8 +1313,203 @@ private theorem model_density_classifier_zigzag {A : SSet.{u}}
   exact Relation.EqvGen.trans _ _ _ (LeftFibrationCovariantZigzag.of_iso j.symm (transfer j hd))
     (Relation.EqvGen.trans _ _ _ (Relation.EqvGen.symm _ _ hz) (LeftFibrationCovariantZigzag.of_iso e hf))
 
+private theorem areHomotopic_of_pointwise_invertible_cylinder {K Z : SSet.{u}}
+    [Z.Quasicategory] {f g : K ⟶ Z} (H : K ⊗ (Δ[1] : SSet.{u}) ⟶ Z)
+    (h₀ : ι₀ ≫ H = f) (h₁ : ι₁ ≫ H = g)
+    (h : ∀ x : K _⦋0⦌, Nonempty (Edge.mk' (SSet.yonedaEquiv (intervalEdge x ≫ H))).InvStruct) :
+    AreHomotopic f g := by
+  let e := SSet.yonedaEquiv (curry H)
+  apply (areHomotopic_iff_exists_equivalenceEdge f g).2
+  refine ⟨e, ?_, ?_, (PointwiseIsomorphisms.isIso_homMk_iff (Edge.mk' e)).2 fun x ↦ ?_⟩
+  · rw [functorSimplicialSetVertexEquiv_symm_eq_functionSpaceVertexEquiv]
+    change ((ihom K).obj Z).δ 1 e = _
+    rw [← stdSimplex.yonedaEquiv_δ_comp]
+    change SSet.yonedaEquiv (stdSimplex.δ (1 : Fin 2) ≫ curry H) =
+      SSet.yonedaEquiv (functionSpaceDiagramPoint f)
+    apply congrArg SSet.yonedaEquiv
+    rw [← curry_natural_left, whiskerLeft_δ_source, Category.assoc, h₀, curry_fst]
+  · rw [functorSimplicialSetVertexEquiv_symm_eq_functionSpaceVertexEquiv]
+    change ((ihom K).obj Z).δ 0 e = _
+    rw [← stdSimplex.yonedaEquiv_δ_comp]
+    change SSet.yonedaEquiv (stdSimplex.δ (0 : Fin 2) ≫ curry H) =
+      SSet.yonedaEquiv (functionSpaceDiagramPoint g)
+    apply congrArg SSet.yonedaEquiv
+    rw [← curry_natural_left, whiskerLeft_δ_target, Category.assoc, h₁, curry_fst]
+  · apply (isIso_homMk_iff_nonempty_invStruct _).2
+    obtain ⟨i⟩ := h x
+    refine ⟨i.ofEq ?_⟩
+    have he : curry H ≫ PointwiseIsomorphisms.evaluation K Z x = intervalEdge x ≫ H := by
+      rw [PointwiseIsomorphisms.evaluation, ← Category.assoc, CartesianMonoidalCategory.comp_lift,
+        SSet.comp_const, Category.comp_id]
+      have he' : lift (SSet.const x) (curry H) = intervalEdge x ≫ (K ◁ curry H) := by
+        apply CartesianMonoidalCategory.hom_ext <;> simp [intervalEdge]
+      rw [he', Category.assoc, whiskerLeft_curry_ihom_ev_app]
+    change (PointwiseIsomorphisms.evaluation K Z x).app _ e =
+      SSet.yonedaEquiv (intervalEdge x ≫ H)
+    rw [← he, SSet.yonedaEquiv_comp]
+
+private theorem areHomotopic_opposite_of_pointwise_invertible_cylinder {K Z : SSet.{u}}
+    [Z.op.Quasicategory] {f g : K ⟶ Z} (H : K ⊗ (Δ[1] : SSet.{u}) ⟶ Z)
+    (h₀ : ι₀ ≫ H = f) (h₁ : ι₁ ≫ H = g)
+    (h : ∀ x : K _⦋0⦌, Nonempty (Edge.mk' (SSet.yonedaEquiv (intervalEdge x ≫ H))).InvStruct) :
+    AreHomotopic (opFunctor.map g) (opFunctor.map f) := by
+  let H' := (oppositePrismIso K).hom ≫ opFunctor.map H
+  apply areHomotopic_of_pointwise_invertible_cylinder H'
+  · change intervalFace K.op 0 ≫ ((oppositePrismIso K).hom ≫ opFunctor.map H) = _
+    rw [← Category.assoc, oppositePrismIso_face, ← Functor.map_comp]
+    exact opFunctor.congr_map h₁
+  · change intervalFace K.op 1 ≫ ((oppositePrismIso K).hom ≫ opFunctor.map H) = _
+    rw [← Category.assoc, oppositePrismIso_face, ← Functor.map_comp]
+    exact opFunctor.congr_map h₀
+  · intro x
+    change Nonempty (Edge.mk' (SSet.yonedaEquiv
+      (intervalEdge x ≫ (oppositePrismIso K).hom ≫ opFunctor.map H))).InvStruct
+    rw [← Category.assoc, oppositePrismIso_edge, ← opEdgeMap_comp, opEdgeMap, yonedaEquiv_opEdgeMap]
+    exact nonempty_invStruct_op _ (h (SSet.opObjEquiv x))
+
+open SimplicialPresheaf.Transformation (mapValue)
+
+private theorem label_map_transport {B : SmallSimplicialCategory.{u}}
+    (L : EnrichedFunctor SSet.{u} B (KanCat.{u}ᵒᵖ)) {a b x y : B}
+    (hx : a = x) (hy : b = y) :
+    L.map a b ≫ eqToHom (by rw [hx, hy]) =
+      eqToHom (by rw [hx, hy]) ≫ L.map x y := by
+  subst x
+  subst y
+  simp
+
+set_option backward.isDefEq.respectTransparency false in
+private theorem diagramLabelCylinder_vertical_invertible {B : SmallSimplicialCategory.{u}}
+    {P Q : SimplicialPresheaf B}
+    (hp : ∀ x, (P.value x).KanComplex) (hq : ∀ x, (Q.value x).KanComplex)
+    (α : P.Transformation Q) (x : B) (hα : simplicialGeometricWeakEquivalences (mapValue α x)) :
+    Nonempty (Edge.mk' (SSet.yonedaEquiv (intervalEdge
+      (ULift.up ((coherentNerveVertexEquiv B).symm x)) ≫ diagramLabelCylinder hp hq α))).InvStruct := by
+  let b := coherentCollageBridge (𝟙 B) x
+  let L := diagramCollageLabel hp hq α
+  let F := SSet.yonedaEquiv b.val
+  let σ := F.comp SSet.{u} L
+  have hσ : SSet.yonedaEquiv
+      (intervalEdge (ULift.up ((coherentNerveVertexEquiv B).symm x)) ≫ diagramLabelCylinder hp hq α) = σ := by
+    rw [diagramLabelCylinder_vertical]
+    rfl
+  let s := SimplicialEnrichedCollage.source (𝟙 B) x
+  let t := SimplicialEnrichedCollage.target (𝟙 B) x
+  have hs : F.obj coherentIntervalSource.{u} = s :=
+    (coherentNerveEdge_source b.val).symm.trans b.property.1
+  have ht : F.obj coherentIntervalTarget.{u} = t :=
+    (coherentNerveEdge_target b.val).symm.trans b.property.2
+  let X : KanCat.{u} := ⟨P.value x, hp x⟩
+  let Y : KanCat.{u} := ⟨Q.value x, hq x⟩
+  have hs' : σ.obj coherentIntervalSource.{u} = op Y := congrArg L.obj hs
+  have ht' : σ.obj coherentIntervalTarget.{u} = op X := congrArg L.obj ht
+  have hPoint : coherentIntervalPathIso.{u}.hom ≫ RightMappingComparison.homMap F hs ht =
+      SimplicialEnrichedCollage.mixedEdge (𝟙 B) x := by
+    apply (SSet.unitHomEquiv _).injective
+    exact (coherentNerveEdgeEquiv_apply b).symm.trans
+      (coherentNerveEdgeEquiv_coherentCollageBridge (𝟙 B) x)
+  have hcomp : coherentIntervalPathIso.{u}.hom ≫ (σ.map _ _ ≫ eqToHom (show
+      (σ.obj coherentIntervalSource.{u} ⟶[SSet.{u}] σ.obj coherentIntervalTarget.{u}) =
+      (op Y ⟶[SSet.{u}] op X) by rw [hs', ht'])) = curry' (mapValue α x) := by
+    change coherentIntervalPathIso.{u}.hom ≫ (F.map _ _ ≫ L.map _ _) ≫ eqToHom _ = _
+    rw [Category.assoc, label_map_transport L hs ht, ← Category.assoc (F.map _ _),
+      ← Category.assoc, show (F.map _ _ ≫ eqToHom _) = RightMappingComparison.homMap F hs ht from rfl,
+      hPoint]
+    exact (SimplicialEnrichedCollage.mixedEdge_desc (𝟙 B) (coherentKanPresheafLabel Q hq)
+      (coherentKanPresheafLabel P hp) (oppositeLabelTransformation hp hq α) x).trans
+      (curry'_uncurry' _).symm
+  rw [hσ]
+  apply invStruct_oppositeKanNerveEdge_of_geometricWeakEquivalence σ hs' ht' (mapValue α x) hα
+  exact congrArg (SSet.unitHomEquiv _) hcomp
+
+set_option backward.isDefEq.respectTransparency false in
+private theorem originalDiagramComparisonCylinder_vertical_invertible {A : SSet.{u}}
+    (f : Lift.obj A.op ⟶ spaces.{u}) (x : (Lift.obj A) _⦋0⦌) :
+    Nonempty (Edge.mk' (SSet.yonedaEquiv (intervalEdge x ≫
+      originalDiagramComparisonCylinder f))).InvStruct := by
+  let g := Lift.map (coherentRealizationAdjunction.unit.app A)
+  have hl : intervalEdge x ≫ (g ▷ (Δ[1] : SSet.{u+1})) =
+      intervalEdge (g.app (op ⦋0⦌) x) := by
+    apply CartesianMonoidalCategory.hom_ext <;> simp [intervalEdge, SSet.const_comp]
+  rw [originalDiagramComparisonCylinder, ← Category.assoc, ← Category.assoc, hl, Category.assoc,
+    SSet.yonedaEquiv_comp]
+  let P := originalDiagram f
+  let z := (g.app (op ⦋0⦌) x).down
+  let a := coherentNerveVertexEquiv (Real.obj A) z
+  have hz : ULift.up ((coherentNerveVertexEquiv (Real.obj A)).symm a) = g.app (op ⦋0⦌) x := by
+    exact congrArg ULift.up ((coherentNerveVertexEquiv (Real.obj A)).symm_apply_apply z)
+  rw [← hz]
+  obtain ⟨i⟩ := diagramLabelCylinder_vertical_invertible (presheafOfLabel_kan (originalLabel f))
+    (expandedDiagram_kan P) (expandedDiagramUnit P) a (expandedDiagramUnit_weakEquivalence P a)
+  exact ⟨(i.map (simplicialNerveOppositeIso KanCat.{u}).inv).ofEq rfl⟩
+
+private theorem originalDiagramComparison_areHomotopic {A : SSet.{u}}
+    (f : Lift.obj A.op ⟶ spaces.{u}) :
+    AreHomotopic (printedPresheafMap A (modelPresheaf (originalDiagram f))) f := by
+  let : spaces.{u}.op.Quasicategory := quasicategory_op
+  let : spaces.{u}.op.op.Quasicategory := quasicategory_op
+  have h := areHomotopic_opposite_of_pointwise_invertible_cylinder
+    (originalDiagramComparisonCylinder f) (originalDiagramComparisonCylinder_zero f)
+    (originalDiagramComparisonCylinder_one f) (originalDiagramComparisonCylinder_vertical_invertible f)
+  have h' := h.symm.comp_right (opFunctorCompOpFunctorIso.app spaces.{u}).hom
+  rwa [unop_oppositeDiagram, unop_oppositeDiagram] at h'
+
+/-- The opposite of the literal Yoneda density projection is related over the
+lifted original opposite base to the pointed-space classifier of the given
+presheaf. -/
+theorem printedYonedaDensity_classifierComparison {A : SSet.{u}}
+    (F : (printedPresheaves A) _⦋0⦌) :
+    LeftFibrationCovariantZigzag
+      (Over.mk (opFunctor.map (printedYonedaDensityProjection A F)))
+      (Over.mk (pullback.snd pointedSpacesProjection (printedPresheafMap A F))) := by
+  let h := originalDiagramComparison_areHomotopic (printedPresheafMap A F)
+  exact Relation.EqvGen.trans _ _ _ (densityIndex_op_apex_equivalence h.symm)
+    (Relation.EqvGen.trans _ _ _
+      (model_density_classifier_zigzag (originalDiagram (printedPresheafMap A F)))
+      (pointedSpacesPullback_zigzag_of_areHomotopic h))
+
 end SliceComparison
 
 end
 
 end HigherToposTheory.IndDensityClassifierComparison
+
+namespace HigherToposTheory
+
+/-- The literal Yoneda density index is κ-filtered exactly for the Ind-objects
+of the original presheaf quasicategory. -/
+theorem isKappaFiltered_printedYonedaDensityIndex_iff_isIndObject
+    {C : SSet.{u}} [C.Quasicategory] {κ : Cardinal.{v}}
+    {F : (printedPresheaves C) _⦋0⦌} :
+    IsKappaFiltered (printedYonedaDensityIndex C F) κ ↔ IsIndObject C κ F :=
+  isKappaFiltered_densityIndex_iff_of_classifierComparison
+    (IndDensityClassifierComparison.printedYonedaDensity_classifierComparison F)
+
+/-- An Ind-object has a filtered literal Yoneda density index. -/
+theorem IsIndObject.isKappaFiltered_printedYonedaDensityIndex
+    {C : SSet.{u}} [C.Quasicategory] {κ : Cardinal.{v}}
+    {F : (printedPresheaves C) _⦋0⦌} (h : IsIndObject C κ F) :
+    IsKappaFiltered (printedYonedaDensityIndex C F) κ :=
+  isKappaFiltered_printedYonedaDensityIndex_iff_isIndObject.2 h
+
+/-- HTT Corollary 5.3.5.4, (2) ↔ (1). An Ind-object is a small κ-filtered
+colimit of literal Yoneda representables. Its own Yoneda density cone gives
+the presentation. -/
+theorem isIndObject_iff_hasFilteredYonedaPresentation
+    {C : SSet.{u}} [C.Quasicategory] {κ : Cardinal.{v}}
+    {F : (printedPresheaves C) _⦋0⦌} :
+    IsIndObject C κ F ↔ HasFilteredYonedaPresentation C κ F :=
+  ⟨fun h ↦ hasFilteredYonedaPresentation_of_densityIndex
+    h.isKappaFiltered_printedYonedaDensityIndex, HasFilteredYonedaPresentation.isIndObject⟩
+
+/-- HTT Corollary 5.3.5.4, (2) ↔ (3). If the original source admits κ-small
+colimits, Ind membership is equivalent to preservation of κ-small limits
+by the original presheaf. -/
+theorem isIndObject_iff_preservesPrintedPresheafKappaSmallLimits
+    {C : SSet.{u}} {κ : Cardinal.{v}} {F : (printedPresheaves C) _⦋0⦌}
+    (hC : IsKappaClosed C κ) :
+    IsIndObject C κ F ↔ PreservesPrintedPresheafKappaSmallLimits C κ F :=
+  isIndObject_iff_preservesPrintedPresheafKappaSmallLimits_of_classifierComparison
+    hC (IndDensityClassifierComparison.printedYonedaDensity_classifierComparison F)
+
+end HigherToposTheory

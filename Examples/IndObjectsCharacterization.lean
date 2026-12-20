@@ -1,6 +1,6 @@
 module
 
-import HigherToposTheory.Chapter5.IndObjectsCharacterization
+import HigherToposTheory.Chapter5.IndDensityClassifierComparison
 import HigherToposTheory.Chapter4.CategoricalEquivalenceConverse
 import HigherToposTheory.Chapter4.FiniteColimits
 import HigherToposTheory.Chapter4.OppositeLimitDiagrams
@@ -104,6 +104,23 @@ theorem densityClassifier_originalProjection (F : (printedPresheaves C) _⦋0⦌
       (smallOppositePrintedYonedaDensityIndexIso C F).hom ≫
         SSet.opFunctor.map (printedYonedaDensityProjection C F) :=
   (smallLeftFibrationComparison_over _).trans (smallOppositePrintedYonedaDensityProjection_lift C F)
+
+/-- The colimit of the nonconstant Yoneda diagram on the walking arrow
+has a filtered original density index. Its opposite projection compares
+to the pointed-space pullback of the actual colimit presheaf. -/
+theorem nonconstantFilteredYonedaDensity :
+    ∃ c : simplicialRightCone I ⟶ printedPresheaves C,
+      simplicialRightConeDiagram.app I ≫ c = p ≫ j ∧ IsColimitDiagram c ∧
+      (simplicialRightConeDiagram.app I ≫ c).app (op ⦋0⦌) (point 0) ≠
+        (simplicialRightConeDiagram.app I ≫ c).app (op ⦋0⦌) (point 1) ∧
+      let F := SSet.yonedaEquiv (simplicialRightConePoint.app I ≫ c)
+      IsKappaFiltered (printedYonedaDensityIndex C F) Cardinal.aleph0.{2} ∧
+        LeftFibrationCovariantZigzag
+          (Over.mk (opFunctor.map (printedYonedaDensityProjection C F)))
+          (Over.mk (pullback.snd pointedSpacesProjection (printedPresheafMap C F))) := by
+  obtain ⟨c, hc, hcolim, hne, _, _, _, _, hInd, _⟩ := nonconstantFilteredYonedaLimit
+  exact ⟨c, hc, hcolim, hne, hInd.isKappaFiltered_printedYonedaDensityIndex,
+    IndDensityClassifierComparison.printedYonedaDensity_classifierComparison _⟩
 
 end
 
