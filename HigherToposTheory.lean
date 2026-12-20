@@ -816,3 +816,11 @@ public import HigherToposTheory.Chapter5.PrintedYonedaSections
 public import HigherToposTheory.Chapter5.PrintedYonedaFullFaithfulness
 public import HigherToposTheory.Chapter5.PrintedYonedaLimits
 public import HigherToposTheory.Chapter5.YonedaValueUniverse
+public import HigherToposTheory.Chapter1.CellTreePairDescent
+public import HigherToposTheory.Chapter1.LowerSubtreeUnion
+public import HigherToposTheory.Chapter1.SplitIdempotentColimits
+public import HigherToposTheory.Chapter1.RelativeCellAttachmentDiagram
+public import HigherToposTheory.Chapter1.RelativeCellTree
+public import HigherToposTheory.Chapter1.RebasedArrowColimits
+public import HigherToposTheory.Chapter1.CellTreeIdempotents
+public import HigherToposTheory.Chapter1.CellTreeTransfiniteRetracts
