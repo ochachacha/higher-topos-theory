@@ -933,3 +933,11 @@ example : List Lean.Name := [
   ``intoBase, ``intoTop, ``baseInclusion, ``topInclusion, ``glued, ``comparison,
   ``inl_comparison, ``inr_comparison, ``unionIso, ``unionIso_hom_ι, ``mem_range_comparison_iff,
   ``innerAnodyne_comparison, ``isCategoricalEquivalence_comparison]
+-- KappaCofinalUndercategoryMap
+example : List Lean.Name := [
+  ``kappaCofinal_simplicialUndercategoryPostcomp,
+  ``IsKappaCofinal.simplicialUndercategoryPostcomp,
+  ``simplicialUndercategoryIteratedPostcompIso,
+  ``simplicialUndercategoryIteratedIso_postcomp,
+  ``simplicialUndercategoryJoinRightRestrict_commSq,
+  ``exists_edge_lift_of_trivialKanFibrations]
