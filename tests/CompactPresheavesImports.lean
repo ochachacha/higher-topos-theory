@@ -9,4 +9,4 @@ example : List Lean.Name :=
     ``isSmallKappaCompact_printedPresheaf_iff, ``IsRetractOfSmallPrintedYonedaColimit,
     ``isSmallKappaCompact_printedYonedaVertex, ``isSmallKappaCompact_of_retract,
     ``exists_printedYonedaDensityStageRetract, ``exists_printedYonedaDensityStageColimit,
-    ``exists_factor_identity_of_isSmallKappaCompact, ``rightConeLeg, ``rightConeLeg_edge_eq]
+    ``exists_factor_identity_of_isSmallKappaCompact, ``rightConeLegEdge, ``rightConeLeg_edge_eq]

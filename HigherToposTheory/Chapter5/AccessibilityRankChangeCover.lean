@@ -346,7 +346,7 @@ theorem CompactStageColimits.exists_retract_apex {G C K : SSet.{u + 1}} [C.Quasi
       (simplicialRightConeDiagram.app J ≫ e).app (op ⦋0⦌) x := by
     rw [hbTip, SSet.yonedaEquiv_comp, SSet.yonedaEquiv_const]
   let r : Retract _ _ := ⟨SSet.HomotopyCategory.homMk f,
-    SSet.HomotopyCategory.homMk (rightConeLeg e x), hf⟩
+    SSet.HomotopyCategory.homMk (rightConeLegEdge e x), hf⟩
   refine ⟨s, ?_⟩
   rw [← htip]
   exact ⟨r.trans ((eqToIso (congrArg SSet.HomotopyCategory.mk hx.symm)) ≪≫ hs.symm).retract⟩

@@ -50,7 +50,7 @@ example : ∃ (q : simplicialRightCone K ⟶ printedPresheaves A),
     ∃ (a : K _⦋0⦌)
       (s : (printedPresheaves A).Edge (SSet.yonedaEquiv (simplicialRightConePoint.app K ≫ q))
         ((simplicialRightConeDiagram.app K ≫ q).app (op ⦋0⦌) a)),
-      HomotopyCategory.homMk s ≫ HomotopyCategory.homMk (rightConeLeg q a) = 𝟙 _ := by
+      HomotopyCategory.homMk s ≫ HomotopyCategory.homMk (rightConeLegEdge q a) = 𝟙 _ := by
   let : (printedPresheaves A).Quasicategory := functorSimplicialSet_quasicategory _ spaces.{0}
   let : FunctorToTypes.Small.{0} K := fun _ ↦ inferInstanceAs (Small.{0} (ULift.{1} _))
   obtain ⟨q, hb, hq⟩ := exists_colimitDiagram_functorSpaces (printedYonedaEmbedding A)

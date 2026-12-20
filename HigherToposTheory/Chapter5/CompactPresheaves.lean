@@ -444,7 +444,7 @@ private theorem const_edge {T C : SSet.{u}} {a b : T _⦋0⦌}
 
 set_option backward.isDefEq.respectTransparency false in
 /-- The actual cylinder edge from a diagram vertex to its specified cone apex. -/
-def rightConeLeg {K C : SSet.{u}} (c : simplicialRightCone K ⟶ C) (a : K _⦋0⦌) :
+def rightConeLegEdge {K C : SSet.{u}} (c : simplicialRightCone K ⟶ C) (a : K _⦋0⦌) :
     C.Edge ((simplicialRightConeDiagram.app K ≫ c).app (op ⦋0⦌) a)
       (SSet.yonedaEquiv (simplicialRightConePoint.app K ≫ c)) := by
   let x := SSet.yonedaEquiv (simplicialRightConePoint.app K ≫ c)
@@ -475,7 +475,7 @@ private theorem arrowAt_edge_curry {T C : SSet.{u}} (H : (Δ[1] : SSet.{u}) ⊗ 
 given vertex under the original cone cylinder. -/
 theorem rightConeLeg_edge_eq {K C : SSet.{u}} (c : simplicialRightCone K ⟶ C)
     (a : K _⦋0⦌) :
-    (rightConeLeg c a).edge = (coneCylinderCollapse K ≫ c).app (op ⦋1⦌)
+    (rightConeLegEdge c a).edge = (coneCylinderCollapse K ≫ c).app (op ⦋1⦌)
       (LeanFormalizations.Quasicategories.ArrowHomotopyComparison.intervalEdge.edge,
         (SSet.Edge.id a).edge) := by
   exact arrowAt_edge_curry (coneCylinderCollapse K ≫ c) rfl rfl a
@@ -483,7 +483,7 @@ theorem rightConeLeg_edge_eq {K C : SSet.{u}} (c : simplicialRightCone K ⟶ C)
 /-- The original leg is the image under the given cone of the leg in its shape. -/
 theorem rightConeLeg_edge {K C : SSet.{u}} (c : simplicialRightCone K ⟶ C)
     (a : K _⦋0⦌) :
-    (rightConeLeg c a).edge = c.app (op ⦋1⦌) (rightConeLeg (𝟙 _) a).edge := by
+    (rightConeLegEdge c a).edge = c.app (op ⦋1⦌) (rightConeLegEdge (𝟙 _) a).edge := by
   rfl
 
 private def fixedEndpointClasses {U C : SSet.{u}} {x y : C _⦋0⦌}
@@ -515,7 +515,7 @@ theorem exists_factor_identity_of_isSmallKappaCompact {K C : SSet.{u}} [C.Quasic
       (SSet.const (SSet.yonedaEquiv (simplicialRightConePoint.app K ≫ c))) κ) :
     let x := SSet.yonedaEquiv (simplicialRightConePoint.app K ≫ c)
     ∃ (a : K _⦋0⦌) (s : C.Edge x ((simplicialRightConeDiagram.app K ≫ c).app _ a)),
-      homMk s ≫ homMk (rightConeLeg c a) = 𝟙 (mk x) := by
+      homMk s ≫ homMk (rightConeLegEdge c a) = 𝟙 (mk x) := by
   let x := SSet.yonedaEquiv (simplicialRightConePoint.app K ≫ c)
   let j := simplicialRightConePoint.app K
   let i := simplicialRightConeDiagram.app K
@@ -591,7 +591,7 @@ theorem exists_factor_identity_of_isSmallKappaCompact {K C : SSet.{u}} [C.Quasic
   let w := (pullback.fst p i).app (op ⦋0⦌) b
   have hw : p.app (op ⦋0⦌) w = i.app (op ⦋0⦌) a :=
     congrArg (fun g : pullback p i ⟶ simplicialRightCone K ↦ g.app (op ⦋0⦌) b) pullback.condition
-  let leg := (rightConeLeg (𝟙 (simplicialRightCone K)) a).ofEq
+  let leg := (rightConeLegEdge (𝟙 (simplicialRightCone K)) a).ofEq
     (by simpa only [Category.comp_id] using hw.symm)
     (by rw [Category.comp_id])
   obtain ⟨z, e, hzp, hep⟩ := exists_edge_lift_of_sourceHorn p
@@ -621,7 +621,7 @@ theorem exists_factor_identity_of_isSmallKappaCompact {K C : SSet.{u}} [C.Quasic
     rw [NatTrans.comp_app, ConcreteCategory.comp_apply, hzp, ← SSet.yonedaEquiv_comp]
   have hsrc : (p ≫ c).app (op ⦋0⦌) w =
       (i ≫ c).app (op ⦋0⦌) a := congrArg (fun t ↦ c.app (op ⦋0⦌) t) hw
-  have heq : (e.map (p ≫ c)).ofEq hsrc htgt = rightConeLeg c a := by
+  have heq : (e.map (p ≫ c)).ofEq hsrc htgt = rightConeLegEdge c a := by
     apply SSet.Edge.ext
     rw [rightConeLeg_edge]
     exact congrArg (fun ed ↦ c.app (op ⦋1⦌) ed.edge) hep
@@ -671,7 +671,7 @@ theorem exists_printedYonedaDensityStageRetract (A : SSet.{u}) [A.Quasicategory]
       ∃ s : (printedPresheaves A).Edge
         (SSet.yonedaEquiv (simplicialRightConePoint.app _ ≫ c))
         ((simplicialRightConeDiagram.app _ ≫ c).app (op ⦋0⦌) a),
-        SSet.HomotopyCategory.homMk s ≫ SSet.HomotopyCategory.homMk (rightConeLeg c a) = 𝟙 _ := by
+        SSet.HomotopyCategory.homMk s ≫ SSet.HomotopyCategory.homMk (rightConeLegEdge c a) = 𝟙 _ := by
   let K := printedYonedaDensityIndex A X
   let F := smallSimplicialSubsetDiagram K κ
   let : FunctorToTypes.Small.{u} K := printedYonedaDensityIndex_degreewiseSmall A X
@@ -754,7 +754,7 @@ theorem isSmallKappaCompact_printedPresheaf_iff (A : SSet.{u}) [A.Quasicategory]
     refine ⟨S.val.toSSet, (fun d ↦ small_of_injective (f := fun x : S.val.toSSet.obj d ↦
       (x.val : K.obj d)) Subtype.val_injective), p, _, S.property, hq, ?_, ?_⟩
     · simpa only [p, Category.assoc] using hbase
-    · let r := rightConeLeg (simplicialRightConeFunctor.map
+    · let r := rightConeLegEdge (simplicialRightConeFunctor.map
           (nerveInclusion (smallSimplicialSubsetDiagram K κ)) ≫ Q) (nerveEquiv.symm S)
       have step {x y x' y' : (printedPresheaves A) _⦋0⦌} (ex : x = x') (ey : y = y')
           (a : (printedPresheaves A).Edge x y) (b : (printedPresheaves A).Edge y x)
