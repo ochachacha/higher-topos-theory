@@ -755,6 +755,7 @@ public import HigherToposTheory.Chapter5.TopologicalNerveFilteredness
 public import HigherToposTheory.Chapter5.AbelianRepresentability
 public import HigherToposTheory.Chapter5.CompactGroups
 public import HigherToposTheory.Chapter5.CofinalLinearOrderGluing
+public import HigherToposTheory.Chapter5.KappaCofinalCommonImage
 public import HigherToposTheory.Chapter3.MarkedOppositeFamily
 public import HigherToposTheory.Chapter3.MarkedOppositeMappingSpaces
 public import HigherToposTheory.Chapter3.CartesianInverseComparisonTriangles
