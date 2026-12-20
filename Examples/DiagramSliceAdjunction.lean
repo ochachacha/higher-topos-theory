@@ -334,5 +334,20 @@ example : ∃ d : MixedDiagram identityUnit supplied,
   refine ⟨d, mate_eq d.mate, ?_, d.upperTriangle.long⟩
   rw [d.upperTriangle.first, mate_eq]
 
+/-- Fat cone restriction along the original shape and the apex gives
+equivalences for the two endpoints of a nonconstant limiting cylinder. -/
+example : ∃ m : Mate identityUnit supplied,
+    label 0 ≫ (chosenLimits m).apexEdge ≠ label 1 ≫ (chosenLimits m).apexEdge ∧
+    (∀ j : Fin 2,
+      let p := intervalFace (simplicialJoin P I) j ≫ (chosenLimits m).cylinder
+      categoricalEquivalences (fatOvercategoryChange
+        (r := simplicialJoinInr P I ≫ p) p (simplicialJoinInr P I) (𝟙 W) (by rw [Category.comp_id])) ∧
+      categoricalEquivalences (fatOvercategoryChange
+        (r := simplicialJoinInl P I ≫ p) p (simplicialJoinInl P I) (𝟙 W) (by rw [Category.comp_id]))) := by
+  obtain ⟨m⟩ := exists_mate identityUnit supplied
+  exact ⟨m, chosenLimits_apex_nonconstant m, fun j ↦
+    ⟨(chosenLimits m).categoricalEquivalences_restrictFat_diagram j,
+      (chosenLimits m).categoricalEquivalences_restrictFat_apex j⟩⟩
+
 end
 end DiagramSliceAdjunctionExamples

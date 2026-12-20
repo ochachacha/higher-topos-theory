@@ -380,23 +380,71 @@ theorem exists_pullbackAlong {K C : SSet.{u}} [C.Quasicategory] {p q : K ⟶ C}
   obtain ⟨B, _⟩ := l.exists_pullbackAlong hPB
   exact ⟨B⟩
 
+/-- The thin-to-fat comparison commutes with restricting a cone to a smaller
+diagram shape. -/
+theorem restrictShape_fatOvercategoryComparison {K L C : SSet.{u}}
+    (i : K ⟶ L) (p : L ⟶ C) :
+    simplicialOvercategoryRestrict i (p := p) rfl ≫ fatOvercategoryComparison (i ≫ p) =
+      fatOvercategoryComparison p ≫ fatOvercategoryChange p i (𝟙 C) (by rw [Category.comp_id]) := by
+  let T := simplicialOvercategory p
+  apply (fatOvercategoryHomEquiv _ T).injective
+  apply Subtype.ext
+  rw [fatOvercategoryHomEquiv_comparison, fatOvercategoryHomEquiv_change, Category.comp_id]
+  have hc := fatOvercategoryHomEquiv_comparison p (𝟙 T)
+  rw [Category.id_comp] at hc
+  have hr := simplicialOvercategoryHomEquiv_restrict i (p := p) rfl (𝟙 T)
+  rw [Category.id_comp] at hr
+  rw [hr, hc, fatJoinComparison_naturality_assoc]
+
+/-- Thin and fat cone restriction detect the same categorical equivalence. -/
+theorem categoricalEquivalences_fatOvercategoryRestrict_iff {K L C : SSet.{u}} [C.Quasicategory]
+    (i : K ⟶ L) (p : L ⟶ C) :
+    categoricalEquivalences (fatOvercategoryChange (r := i ≫ p) p i (𝟙 C) (by rw [Category.comp_id])) ↔
+      categoricalEquivalences (simplicialOvercategoryRestrict i (p := p) rfl) := by
+  constructor
+  · intro h
+    apply categoricalEquivalences.of_postcomp _ _ (categoricalEquivalences_fatOvercategoryComparison _)
+    rw [restrictShape_fatOvercategoryComparison]
+    exact categoricalEquivalences.comp_mem _ _ (categoricalEquivalences_fatOvercategoryComparison p) h
+  · intro h
+    apply categoricalEquivalences.of_precomp _ _ (categoricalEquivalences_fatOvercategoryComparison p)
+    rw [← restrictShape_fatOvercategoryComparison]
+    exact categoricalEquivalences.comp_mem _ _ h (categoricalEquivalences_fatOvercategoryComparison _)
+
+/-- Restriction from each chosen limiting cone to the original diagram is a
+categorical equivalence on fat slices. -/
+theorem LimitingCylinder.categoricalEquivalences_restrictFat_diagram {K C : SSet.{u}} [C.Quasicategory]
+    {b : K ⊗ (Δ[1] : SSet.{u}) ⟶ C} (l : LimitingCylinder b) (j : Fin 2) :
+    let p := intervalFace (sJoin Δ[0] K) j ≫ l.cylinder
+    categoricalEquivalences (fatOvercategoryChange
+      (r := sJoinInr Δ[0] K ≫ p) p (sJoinInr Δ[0] K) (𝟙 C) (by rw [Category.comp_id])) := by
+  dsimp only
+  apply (categoricalEquivalences_fatOvercategoryRestrict_iff _ _).2
+  apply categoricalEquivalence_of_rlp_monomorphisms
+  rw [← trivialKanFibrations_eq_rlp_monomorphisms]
+  exact (Chapter5.ArrowLimits.isLimitDiagram_iff_trivialKanFibrations_restrict _).1 (l.isLimit j)
+
+/-- Restriction from each chosen limiting cone to its actual apex is a
+categorical equivalence on fat slices. -/
+theorem LimitingCylinder.categoricalEquivalences_restrictFat_apex {K C : SSet.{u}} [C.Quasicategory]
+    {b : K ⊗ (Δ[1] : SSet.{u}) ⟶ C} (l : LimitingCylinder b) (j : Fin 2) :
+    let p := intervalFace (sJoin Δ[0] K) j ≫ l.cylinder
+    categoricalEquivalences (fatOvercategoryChange
+      (r := sJoinInl Δ[0] K ≫ p) p (sJoinInl Δ[0] K) (𝟙 C) (by rw [Category.comp_id])) := by
+  dsimp only
+  apply (categoricalEquivalences_fatOvercategoryRestrict_iff _ _).2
+  apply categoricalEquivalence_of_rlp_monomorphisms
+  rw [← trivialKanFibrations_eq_rlp_monomorphisms]
+  exact Chapter5.ArrowLimits.trivialKanFibrations_simplicialOvercategoryRestrict_of_leftAnodyne
+    (sJoinInl Δ[0] K) (leftAnodyneExtensions_simplicialJoinInl_point K) rfl
+
 /-- The fat-join comparison commutes with restricting the given diagram
 homotopy at either endpoint. -/
 theorem postcomposition_restrict_comparison {K C : SSet.{u}}
     (b : K ⊗ (Δ[1] : SSet.{u}) ⟶ C) (i : Fin 2) :
     simplicialOvercategoryRestrict (intervalFace K i) (p := b) rfl ≫ fatOvercategoryComparison _ =
-      fatOvercategoryComparison b ≫ CocartesianParametrizedOvercategories.productRestriction b i := by
-  let T := simplicialOvercategory b
-  apply (fatOvercategoryHomEquiv _ T).injective
-  apply Subtype.ext
-  rw [fatOvercategoryHomEquiv_comparison,
-    CocartesianParametrizedOvercategories.productRestriction_cone]
-  have hc := fatOvercategoryHomEquiv_comparison b (𝟙 T)
-  rw [Category.id_comp] at hc
-  have hr := simplicialOvercategoryHomEquiv_restrict (intervalFace K i)
-    (p := b) rfl (𝟙 T)
-  rw [Category.id_comp] at hr
-  rw [hr, hc, fatJoinComparison_naturality_assoc]
+      fatOvercategoryComparison b ≫ CocartesianParametrizedOvercategories.productRestriction b i :=
+  restrictShape_fatOvercategoryComparison _ _
 
 section ProductTransport
 
@@ -937,11 +985,12 @@ end FirstTransport
 section EndpointCompatibility
 
 open AssociatedRelativeOvercategory (absoluteExtension_fst constantColor cylinder_endpointJoin_assoc
-  endpointDiagram endpointHomEquiv endpointHomEquiv_precomp endpointIso endpointJoin fiberPairsIso
+  endpointDiagram endpointHomEquiv endpointHomEquiv_precomp endpointIso endpointJoin endpointDiagram_fst fiberPairsIso
   fiberPairsIso_inv_first_assoc fiberPairsIso_inv_second_assoc inl_endpointJoin_assoc overProbeEquiv)
 open ParametrizedFatOvercategory (changeBaseMap changeBaseMap_path changeBaseMap_projection cylinderIso
   cylinderIso_fst cylinderIso_snd_fst cylinderIso_snd_snd homEquiv homEquiv_inl homEquiv_middle_left
-  obj_hom_ext overObj path pathCylinderEquiv projection)
+  obj_hom_ext overObj path pathCylinderEquiv projection restrictShape restrictShape_path
+  restrictShape_projection)
 
 private def coneCylinderCoordinates (Z K : SSet.{u}) :
     (Z ⊗ K) ⊗ Δ[1] ⟶ K ⊗ ((Δ[1] : SSet.{u}) ⊗ Z) :=
@@ -1031,6 +1080,64 @@ private theorem changeBaseMap_endpoint_eq {L M M' Z X S : SSet.{u}}
     simp only [ParametrizedFatOvercategory.paths, Functor.comp_map, uncurry_natural_right,
       ← Category.assoc, endpointConeMap_path]
     simpa only [Category.assoc] using congrArg (fatJoinCylinder Z L ≫ ·) w
+
+/-- Restricting a parametrized diagram and taking its endpoint commute. -/
+theorem endpointDiagram_restrictShape {K L M : SSet.{u}} {q : M ⟶ Δ[1]}
+    (i : K ⟶ L) (p : L ⊗ Δ[1] ⟶ M) (hp : p ≫ q = snd L Δ[1]) (j : Fin 2) :
+    i ≫ endpointDiagram p hp j =
+      endpointDiagram ((i ▷ Δ[1]) ≫ p) (by rw [Category.assoc, hp, whiskerRight_snd]) j := by
+  apply pullback.hom_ext
+  · rw [Category.assoc, endpointDiagram_fst, endpointDiagram_fst,
+      ← Category.assoc, face_whiskerRight_assoc, Category.assoc]
+  · exact stdSimplex.isTerminalObj₀.hom_ext _ _
+
+private theorem coneCylinderCoordinates_restrictShape {K L Z : SSet.{u}} (i : K ⟶ L) :
+    coneCylinderCoordinates Z K ≫ (i ▷ ((Δ[1] : SSet.{u}) ⊗ Z)) =
+      ((Z ◁ i) ▷ Δ[1]) ≫ coneCylinderCoordinates Z L := by
+  apply CartesianMonoidalCategory.hom_ext
+  · simp only [coneCylinderCoordinates, Category.assoc, whiskerRight_fst, lift_fst_assoc, lift_fst,
+      whiskerRight_fst_assoc]
+    rw [whiskerLeft_snd]
+  · apply CartesianMonoidalCategory.hom_ext
+    · simp only [coneCylinderCoordinates, Category.assoc,
+        lift_snd_assoc, lift_fst, whiskerRight_snd]
+    · simp only [coneCylinderCoordinates, Category.assoc, whiskerRight_snd_assoc,
+        lift_snd_assoc, lift_snd, whiskerRight_fst_assoc, whiskerLeft_fst]
+
+/-- Restricting the diagram shape commutes with the strict endpoint inclusions. -/
+theorem restrictShape_endpoint {K L M Z : SSet.{u}} {q : M ⟶ Δ[1]}
+    (i : K ⟶ L) (p : L ⊗ Δ[1] ⟶ M) (hp : p ≫ q = snd L Δ[1]) (j : Fin 2)
+    (a : Z ⟶ fatOvercategory (endpointDiagram p hp j)) :
+    let p' := (i ▷ (Δ[1] : SSet.{u})) ≫ p
+    let hp' : p' ≫ q = snd K Δ[1] := by rw [Category.assoc, hp, whiskerRight_snd]
+    let b := a ≫ fatOvercategoryChange (r := endpointDiagram p' hp' j) (endpointDiagram p hp j) i (𝟙 _)
+      ((Category.comp_id _).trans (endpointDiagram_restrictShape i p hp j))
+    (a ≫ (endpointIso p hp j).inv ≫ pullback.fst _ _) ≫ restrictShape i q p =
+      b ≫ (endpointIso p' hp' j).inv ≫ pullback.fst _ _ := by
+  let p' := (i ▷ (Δ[1] : SSet.{u})) ≫ p
+  have hp' : p' ≫ q = snd K Δ[1] := by rw [Category.assoc, hp, whiskerRight_snd]
+  let b := a ≫ fatOvercategoryChange (r := endpointDiagram p' hp' j) (endpointDiagram p hp j) i (𝟙 _)
+    ((Category.comp_id _).trans (endpointDiagram_restrictShape i p hp j))
+  have hb : (fatOvercategoryHomEquiv (endpointDiagram p' hp' j) Z b).val =
+      fatJoin.map (𝟙 Z) i ≫ (fatOvercategoryHomEquiv (endpointDiagram p hp j) Z a).val := by
+    rw [fatOvercategoryHomEquiv_change, Category.comp_id]
+  change (endpointConeMap p hp j a).left ≫ restrictShape i q p = (endpointConeMap p' hp' j b).left
+  apply obj_hom_ext
+  · rw [Category.assoc, restrictShape_projection, endpointConeMap_projection, endpointConeMap_projection,
+      hb, ← Category.assoc, ← Category.assoc, fatJoin.inl_map_assoc, Category.id_comp]
+  · rw [Category.assoc, restrictShape_path, ← Category.assoc (endpointConeMap p hp j a).left]
+    apply uncurry_injective
+    apply uncurry_injective
+    have : IsIso (coneCylinderCoordinates Z K) := by
+      rw [← endpointCylinder_coordinates Z K j]
+      infer_instance
+    rw [← cancel_epi (coneCylinderCoordinates Z K), uncurry_natural_right, uncurry_pre_app,
+      ← Category.assoc]
+    change (coneCylinderCoordinates Z K ≫ (i ▷ ((Δ[1] : SSet.{u}) ⊗ Z))) ≫ _ =
+      coneCylinderCoordinates Z K ≫ uncurry (uncurry ((endpointConeMap p' hp' j b).left ≫ path q p'))
+    rw [coneCylinderCoordinates_restrictShape, Category.assoc, endpointConeMap_path, endpointConeMap_path, hb]
+    simp only [Category.assoc, fatJoin.cylinder_map_assoc, id_tensorHom]
+
 
 end EndpointCompatibility
 
