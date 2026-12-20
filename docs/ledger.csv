@@ -746,7 +746,7 @@ ref,kind,subsection,pdf_page,printed_page,status,lean_declarations,notes
 5.3.4.14,Corollary,5.3.4,419,401,planned,,
 5.3.4.15,Corollary,5.3.4,419,401,planned,,
 5.3.4.16,Remark,5.3.4,419,401,planned,,
-5.3.4.17,Proposition,5.3.4,420,402,planned,,
+5.3.4.17,Proposition,5.3.4,420,402,proved,HigherToposTheory.isSmallKappaCompact_printedPresheaf_iff_exists_small_diagram | HigherToposTheory.exists_printedYonedaDensityStageRetract,"Full printed scope. The literal Yoneda diagram is the lift of a diagram in the small quasicategory and its colimit is taken in the printed presheaf quasicategory. Compactness is tested on colimits indexed in the value universe and the regular cardinal has a separate universe. The forward witness retains a small simplicial subset of the original Yoneda slice and gives the factorization of the identity through its actual density-stage leg. The converse uses literal evaluation and compactness under small colimits and retracts."
 5.3.4.18,Proposition,5.3.4,420,402,planned,,
 5.3.5.1,Definition,5.3.5,421,403,planned,,
 5.3.5.2,Remark,5.3.5,421,403,planned,,
