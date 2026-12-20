@@ -919,6 +919,7 @@ public import HigherToposTheory.Chapter5.CorepresentableColimits
 public import HigherToposTheory.Chapter5.CoherentCovariantYoneda
 public import HigherToposTheory.Chapter5.RealizationSingularYoneda
 public import HigherToposTheory.Chapter5.ColimitConeRetracts
+public import HigherToposTheory.Chapter5.CompletelyCompactPresheaves
 public import HigherToposTheory.Chapter5.PrintedYoneda
 public import HigherToposTheory.Chapter5.PrintedYonedaMapping
 public import HigherToposTheory.Chapter5.PrintedYonedaSections
