@@ -922,3 +922,12 @@ example : List Lean.Name := [
   ``isHFinal_iff_contravariantHEquivalences_rightFibrationPointInclusion,
   ``rightFibrationClassifierRepresentingMap_eq_action,
   ``rightFibrationClassifierValuePoint_comp_fiberComparison]
+
+-- IdempotentCompletion
+example : List Lean.Name :=
+  [ ``HigherToposTheory.IsIdempotentCompletion,
+    ``HigherToposTheory.idempotentCompletion,
+    ``HigherToposTheory.printedYonedaToIdempotentCompletion,
+    ``HigherToposTheory.printedYonedaToIdempotentCompletion_ι,
+    ``HigherToposTheory.printedYonedaToIdempotentCompletion_isIdempotentCompletion,
+    ``HigherToposTheory.exists_idempotentCompletion]
