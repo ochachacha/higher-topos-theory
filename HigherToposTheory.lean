@@ -374,6 +374,10 @@ public import HigherToposTheory.Chapter3.CoherentUnstraighteningPullback
 public import HigherToposTheory.Chapter3.PointedSpacesClassifier
 public import HigherToposTheory.Chapter2.RepresentableCoherentUnstraightening
 public import HigherToposTheory.Chapter3.CoherentPointedSpacesClassifier
+public import HigherToposTheory.Chapter3.UniversalRightFibrationFinality
+public import HigherToposTheory.Chapter3.UniversalRightFibrationAmbient
+public import HigherToposTheory.Chapter3.UniversalRightFibrationRepresentability
+public import HigherToposTheory.Chapter3.SmallLeftFibrationClassification
 public import HigherToposTheory.Chapter3.PointedSpacesComparisonIso
 public import HigherToposTheory.Chapter3.MappingRightFibration
 public import HigherToposTheory.Chapter3.MarkedCartesianRecognition
@@ -739,6 +743,8 @@ public import HigherToposTheory.Chapter4.NecklaceIntervals
 public import HigherToposTheory.Chapter4.NecklaceNormalForm
 public import HigherToposTheory.Chapter4.RightMappingComparisonConsequences
 public import HigherToposTheory.Chapter4.RightFibrationConeComparison
+public import HigherToposTheory.Chapter4.ArbitraryBaseFirstFiber
+public import HigherToposTheory.Chapter4.FirstFiberWeakEquivalence
 public import HigherToposTheory.Chapter4.HFinalVertexSubcategory
 public import HigherToposTheory.Chapter4.CofinalUndercategoryEquivalence
 public import HigherToposTheory.Chapter5.SmallFunctorCoreColimits
@@ -746,6 +752,7 @@ public import HigherToposTheory.Chapter5.FilteredHFinal
 public import HigherToposTheory.Chapter5.CompatibleKanFibrationReplacement
 public import HigherToposTheory.Chapter5.EnrichedFilteredness
 public import HigherToposTheory.Chapter5.FilteredStageUnion
+public import HigherToposTheory.Chapter5.WeaklyContractibleJoinGluing
 public import HigherToposTheory.Chapter5.ConeCylinderComparison
 public import HigherToposTheory.Chapter5.NonsingularRealizationComparison
 public import HigherToposTheory.Chapter4.InfinityColimitComparison
