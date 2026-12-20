@@ -832,3 +832,11 @@ example : List Lean.Name := [
 example : List Lean.Name := [
   ``isWeaklyContractible_of_fullyFaithful_of_edge_to_initial,
   ``isWeaklyContractible_of_fullyFaithful_of_retractDense]
+
+-- Representable right fibrations (HTT 4.4.4.5)
+example : List Lean.Name := [
+  ``representableRightFibration_ambient_tfae,
+  ``representableRightFibration_tfae,
+  ``isHFinal_iff_contravariantHEquivalences_rightFibrationPointInclusion,
+  ``rightFibrationClassifierRepresentingMap_eq_action,
+  ``rightFibrationClassifierValuePoint_comp_fiberComparison]
