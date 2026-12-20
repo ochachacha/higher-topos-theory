@@ -850,7 +850,7 @@ ref,kind,subsection,pdf_page,printed_page,status,lean_declarations,notes
 5.4.7.15,Lemma,5.4.7,471,453,planned,,
 5.4.7.16,Remark,5.4.7,472,454,planned,,
 5.4.7.17,Corollary,5.4.7,474,456,planned,,
-5.5.0.1,Definition,5.5.0,474,456,planned,,
+5.5.0.1,Definition,5.5.0,474,456,proved,HigherToposTheory.IsPresentableQuasicategory | HigherToposTheory.isPresentableQuasicategory_iff_accessible_and_smallColimits,Presentability combines a regular small accessibility rank with the existence of colimits for all small diagrams at the same bound.
 5.5.0.2,Remark,5.5.0,475,457,planned,,
 5.5.1.1,Theorem,5.5.1,475,457,planned,,
 5.5.1.2,Proposition,5.5.1,476,458,planned,,
@@ -876,7 +876,7 @@ ref,kind,subsection,pdf_page,printed_page,status,lean_declarations,notes
 5.5.3.3,Proposition,5.5.3,485,467,planned,,
 5.5.3.4,Corollary,5.5.3,485,467,planned,,
 5.5.3.5,Proposition,5.5.3,485,467,planned,,
-5.5.3.6,Proposition,5.5.3,485,467,planned,,
+5.5.3.6,Proposition,5.5.3,485,467,proved,HigherToposTheory.isPresentableQuasicategory_functor | HigherToposTheory.isPresentableQuasicategory_functor_of_liftedIndPresentation,The original functor quasicategory is accessible and admits pointwise colimits of the original small diagrams at the fixed bound in any larger ambient universe.
 5.5.3.7,Remark,5.5.3,486,468,planned,,
 5.5.3.8,Proposition,5.5.3,486,468,planned,,
 5.5.3.9,Remark,5.5.3,487,469,planned,,

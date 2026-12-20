@@ -991,3 +991,4 @@ public import HigherToposTheory.Chapter5.CompactGeneratorCofinality
 public import HigherToposTheory.Chapter5.AccessibleFunctorFiberTransport
 public import HigherToposTheory.Chapter5.AccessibleFunctorPresentations
 public import HigherToposTheory.Chapter5.AccessibleFunctorIndExtension
+public import HigherToposTheory.Chapter5.PresentableFunctorQuasicategories
