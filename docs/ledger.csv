@@ -755,9 +755,9 @@ ref,kind,subsection,pdf_page,printed_page,status,lean_declarations,notes
 5.3.5.5,Proposition,5.3.5,422,404,proved,HigherToposTheory.printedIndYoneda | HigherToposTheory.printedIndYoneda_ι | HigherToposTheory.printedIndYoneda_isKappaCompact,"The original printed Yoneda embedding factors through the literal full subcategory of Ind-objects. Its actual space-valued corepresentables preserve all colimits of original small filtered shapes for the given regular cardinal, which may lie in an independent universe."
 5.3.5.6,Remark,5.3.5,423,405,planned,,
 5.3.5.7,Lemma,5.3.5,423,405,planned,,
-5.3.5.8,Lemma,5.3.5,423,405,planned,,
+5.3.5.8,Lemma,5.3.5,423,405,proved,HigherToposTheory.IndAmbient.exists_isPointwiseLeftKan | HigherToposTheory.IndAmbient.isPointwiseLeftKan_iff_preservesColimits,"A functor on the full essential image of the original Yoneda corestriction extends strictly to a pointwise left Kan extension. Such extensions are exactly the functors preserving small κ-filtered colimits. The original Yoneda comma colimits, small and κ-filtered by Corollary 5.3.5.4, retain their projection and apex under ambient lift."
 5.3.5.9,Remark,5.3.5,424,406,planned,,
-5.3.5.10,Proposition,5.3.5,424,406,planned,,
+5.3.5.10,Proposition,5.3.5,424,406,proved,HigherToposTheory.IndAmbient.categoricalEquivalences_yonedaRestriction | HigherToposTheory.IndAmbient.yonedaRestriction_eq | HigherToposTheory.IndAmbient.yonedaRestriction_naturality,"Literal precomposition with the original Yoneda corestriction gives a categorical equivalence from the full subcategory of κ-continuous functors to the original functor quasicategory. The target may live in a larger ambient universe. The source bound on colimit shapes and the independent regular cardinal universe are fixed."
 5.3.5.11,Proposition,5.3.5,425,407,planned,,
 5.3.5.12,Proposition,5.3.5,426,408,planned,,
 5.3.5.13,Proposition,5.3.5,427,409,planned,,
