@@ -881,3 +881,4 @@ public import HigherToposTheory.Chapter5.LocalizationColimits
 public import HigherToposTheory.Chapter5.IdempotentCompletionInitial
 public import HigherToposTheory.Chapter6.GroupoidObjects
 public import HigherToposTheory.Chapter5.ProductJoinPushout
+public import HigherToposTheory.Chapter5.SquareExtensionSpace
