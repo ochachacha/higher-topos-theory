@@ -472,6 +472,7 @@ public import HigherToposTheory.Chapter4.GeneralLeftKanExtension
 public import HigherToposTheory.Chapter4.LeftKanFactorizationCocartesian
 public import HigherToposTheory.Chapter4.GeneralLeftKanFactorizationChoice
 public import HigherToposTheory.Chapter4.FullInclusionKanExtension
+public import HigherToposTheory.Chapter4.FiberwiseLeftKanExtension
 public import HigherToposTheory.Chapter4.PointwiseKanExtensionColimits
 public import HigherToposTheory.Chapter4.PointwiseKanExtensionProduct
 public import HigherToposTheory.Chapter4.StrongRetractionColimit
