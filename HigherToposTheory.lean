@@ -130,6 +130,7 @@ public import HigherToposTheory.Chapter1.SimplicialExponentialHomotopy
 public import HigherToposTheory.Chapter1.RelativeKanHomotopy
 public import HigherToposTheory.Chapter1.CofibrantPushoutWeakEquivalence
 public import HigherToposTheory.Chapter1.HomotopyPushout
+public import HigherToposTheory.Chapter1.HomotopyPullback
 public import HigherToposTheory.Chapter1.CubicalBoundaryLifting
 public import HigherToposTheory.Chapter1.CubeBoundarySphere
 public import HigherToposTheory.Chapter1.CubeBoundaryExtension
@@ -378,6 +379,7 @@ public import HigherToposTheory.Chapter2.FiberInitialSubcomplex
 public import HigherToposTheory.Chapter2.FiberInitialSections
 public import HigherToposTheory.Chapter5.InitialSections
 public import HigherToposTheory.Chapter5.InitialObjectsHomotopyPullbacks
+public import HigherToposTheory.Chapter5.JoyalHomotopyPullbacks
 public import HigherToposTheory.Chapter3.MarkedSimplicialSets
 public import HigherToposTheory.Chapter3.MarkedSliceAdjunctions
 public import HigherToposTheory.Chapter3.ContravariantKanSliceComparison
@@ -729,6 +731,7 @@ public import HigherToposTheory.Chapter4.CategoricalEquivalenceApplications
 public import HigherToposTheory.Chapter4.CategoricalEquivalenceConverse
 public import HigherToposTheory.Chapter4.FunctorSimplicialSetEquivalences
 public import HigherToposTheory.Chapter2.JoyalFibrancy
+public import HigherToposTheory.Chapter2.JoyalModelCategory
 public import HigherToposTheory.Chapter2.CategoricalFibrationInnerFibration
 public import HigherToposTheory.Chapter2.LeftMappingSpaceFullFaithfulness
 public import HigherToposTheory.Chapter4.EquivalenceCoreAdjunction
