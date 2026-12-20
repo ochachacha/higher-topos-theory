@@ -80,6 +80,7 @@ public import HigherToposTheory.Chapter1.CoherentPosetHom
 public import HigherToposTheory.Chapter1.TopologicalNerve
 public import HigherToposTheory.Chapter1.NerveJoin
 public import HigherToposTheory.Chapter1.OrderedSimplex
+public import HigherToposTheory.Chapter1.IntervalEndomorphisms
 public import HigherToposTheory.Chapter1.StrictOvercategory
 public import HigherToposTheory.Chapter1.CoherentRealizationJoin
 public import HigherToposTheory.Chapter1.TopologicalNerveQuasicategory
@@ -811,3 +812,5 @@ public import HigherToposTheory.Chapter5.UndercategoryCategoricalFibration
 public import HigherToposTheory.Chapter5.SiftedSimplicialSets
 public import HigherToposTheory.Chapter5.SiftedSimplexCategory
 public import HigherToposTheory.Chapter4.NerveProductComparison
+public import HigherToposTheory.Chapter5.FilteredFiberLifting
+public import HigherToposTheory.Chapter3.CylinderLifting
