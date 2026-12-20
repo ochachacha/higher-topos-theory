@@ -951,3 +951,5 @@ public import HigherToposTheory.Chapter5.IndAmbientEquivalenceCriterion
 public import HigherToposTheory.Chapter5.FilteredFiberLifting
 public import HigherToposTheory.Chapter5.FilteredSections
 public import HigherToposTheory.Chapter3.CylinderLifting
+public import HigherToposTheory.Chapter5.AccessibilityRankChange
+public import HigherToposTheory.Chapter5.AccessibilityRankRecognition
