@@ -848,6 +848,7 @@ public import HigherToposTheory.Chapter5.SiftedSimplicialSets
 public import HigherToposTheory.Chapter5.SiftedSimplexCategory
 public import HigherToposTheory.Chapter4.NerveProductComparison
 public import HigherToposTheory.Chapter5.FilteredFiberLifting
+public import HigherToposTheory.Chapter5.FilteredSections
 public import HigherToposTheory.Chapter3.CylinderLifting
 public import HigherToposTheory.Chapter5.LocalizationUnitCriterion
 public import HigherToposTheory.Chapter5.CorepresentableDiagramComparison
