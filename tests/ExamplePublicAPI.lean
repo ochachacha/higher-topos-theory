@@ -11,6 +11,9 @@ example : List Lean.Name := [
   ``IsKappaAccessibleSubcategory.eventually_containsSmallFilteredSubcolimits,
   ``isKappaAccessibleSubcategory_iff_eventually_containsSmallFilteredSubcolimits]
 
+-- ArbitraryBaseFirstFiber
+example : Lean.Name := ``simplicialGeometricWeakEquivalences_coherentFirstFiberComparison
+
 -- SourceWeakSaturation
 example : List Lean.Name := [
   ``IsSourceWeaklySaturated.of_isIso,
