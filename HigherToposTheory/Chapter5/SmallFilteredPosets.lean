@@ -43,14 +43,13 @@ theorem HasSharpCardinalBound.lift {κ τ : Cardinal.{u}}
   rw [← Cardinal.lift_power, Cardinal.lift_lt]
   exact h a' ha' b' hb'
 
-/-- The strict case of the HTT power bound implies Mathlib's sharp inequality.
-Every small subset is the range of a map whose domain represents its cardinal. -/
-theorem HasSharpCardinalBound.sharplyLT {κ τ : Cardinal.{u}} [Fact κ.IsRegular]
-    [Fact τ.IsRegular] (h : HasSharpCardinalBound κ τ) (hlt : κ < τ) :
-    Cardinal.SharplyLT κ τ := by
+/-- Under the strict HTT power bound, all the subsets of size below `κ` of a
+type of size below `τ` form a family of size below `τ`. -/
+theorem HasSharpCardinalBound.hasCardinalLT_setCardinalLT {κ τ : Cardinal.{u}}
+    [Fact τ.IsRegular] (h : HasSharpCardinalBound κ τ) (hlt : κ < τ)
+    {X : Type u} (hX : HasCardinalLT X τ) :
+    HasCardinalLT (CardinalDirectedPoset.SetCardinalLT κ X) τ := by
   classical
-  apply Cardinal.SharplyLT.of_exists_cofinal hlt
-  intro X hX
   have hIndex : HasCardinalLT (Iio κ) τ :=
     by
       change Cardinal.lift.{u} (Cardinal.mk (Iio κ)) < Cardinal.lift.{u+1} τ
@@ -71,10 +70,15 @@ theorem HasSharpCardinalBound.sharplyLT {κ τ : Cardinal.{u}} [Fact κ.IsRegula
       fun x ↦ (f x).1⟩, ?_⟩
     apply Subtype.ext
     exact (f.surjective.range_comp Subtype.val).trans Subtype.range_coe
-  exact ⟨univ, (hasCardinalLT_sigma _ _ hIndex hMaps).of_surjective
-    (fun f ↦ ⟨toSubset f, mem_univ _⟩) (fun A ↦ by
-      obtain ⟨f, hf⟩ := hs A.1
-      exact ⟨f, Subtype.ext hf⟩), fun A ↦ ⟨A, mem_univ _, le_rfl⟩⟩
+  exact (hasCardinalLT_sigma _ _ hIndex hMaps).of_surjective toSubset hs
+
+/-- The strict case of the HTT power bound implies Mathlib's sharp inequality. -/
+theorem HasSharpCardinalBound.sharplyLT {κ τ : Cardinal.{u}} [Fact κ.IsRegular]
+    [Fact τ.IsRegular] (h : HasSharpCardinalBound κ τ) (hlt : κ < τ) :
+    Cardinal.SharplyLT κ τ :=
+  Cardinal.SharplyLT.of_exists_cofinal hlt fun _ hX ↦
+    ⟨univ, (h.hasCardinalLT_setCardinalLT hlt hX).of_injective Subtype.val Subtype.val_injective,
+      fun A ↦ ⟨A, mem_univ _, le_rfl⟩⟩
 
 private theorem isCardinalFiltered_of_upperBounds {I : Type v} [Preorder I]
     {κ : Cardinal.{u}} [Fact κ.IsRegular]
