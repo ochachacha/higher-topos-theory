@@ -42,6 +42,13 @@ example : List Lean.Name := [
   ``IsFactorizationSystem.rightClassLocalization_of_orthogonalPrecomp,
   ``arrowOvercategoryIso_hom_projection]
 
+-- Skeletal diagram categories
+example : List Lean.Name := [
+  ``diagramPoint_pre,
+  ``diagramSkeletonLimit,
+  ``categoricalFibrations_diagramSkeletonMap,
+  ``diagramShape_induction_of_skeleton]
+
 -- SourceWeakSaturation
 example : List Lean.Name := [
   ``IsSourceWeaklySaturated.of_isIso,
