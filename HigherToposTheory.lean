@@ -347,6 +347,7 @@ public import HigherToposTheory.Chapter2.CoherentStraighteningChangeOfBase
 public import HigherToposTheory.Chapter2.OrdinalStraighteningEquivalence
 public import HigherToposTheory.Chapter2.TopologicalNerveCounit
 public import HigherToposTheory.Chapter4.CoherentNerveCounitEquivalence
+public import HigherToposTheory.Chapter4.CoherentNerveEdgeInvertibility
 public import HigherToposTheory.Chapter4.CoherentNerveUnitEquivalence
 public import HigherToposTheory.Chapter2.CartesianEdges
 public import HigherToposTheory.Chapter2.CartesianFibrations
@@ -923,3 +924,5 @@ public import HigherToposTheory.Chapter5.CompactYonedaInInd
 public import HigherToposTheory.Chapter5.FilteredSpaceColimits
 public import HigherToposTheory.Chapter5.FilteredSpaceLimitPreservation
 public import HigherToposTheory.Chapter5.FilteredSpaceLimitConverse
+public import HigherToposTheory.Chapter5.IndObjectsCharacterization
+public import HigherToposTheory.Chapter5.IndDensityClassifierComparison
