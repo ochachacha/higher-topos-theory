@@ -815,3 +815,11 @@ example : List Lean.Name := [
   ``TopologicalCategory.HomotopyFiberProduct.fromStrictCone_unique,
   ``TopologicalCategory.HomotopyFiberProduct.toHomotopyCategoryPullback_fst,
   ``TopologicalCategory.HomotopyFiberProduct.toHomotopyCategoryPullback_snd]
+
+-- InitialObjectsHomotopyPullbacks
+example : List Lean.Name := [
+  ``IsJoyalHomotopyCartesian.initialObjects,
+  ``isJoyalHomotopyCartesian_iff_of_fibrantCospan,
+  ``HigherToposTheory.isPullback_rightMappingSpaceMap,
+  ``joyalPullbackGap_fst,
+  ``joyalPullbackGap_snd]
