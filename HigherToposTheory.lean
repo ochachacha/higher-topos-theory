@@ -956,4 +956,5 @@ public import HigherToposTheory.Chapter7.CoveringNervePresheaf
 public import HigherToposTheory.Chapter1.KappaGoodCellTreePresentation
 public import HigherToposTheory.Chapter5.PresheafRestrictionAdjunction
 public import HigherToposTheory.Chapter5.PresheafRestrictionYoneda
+public import HigherToposTheory.Chapter5.PresheafYonedaKanExtensions
 public import HigherToposTheory.Chapter5.PresheafRepresentableExtension

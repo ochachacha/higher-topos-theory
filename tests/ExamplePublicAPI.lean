@@ -926,3 +926,9 @@ example : List Lean.Name := [
   ``RelativeNerve.strictFiberToLeftAdjointValueNatTrans,
   ``RelativeNerve.simplicialGeometricWeakEquivalences_strictFiberToLeftAdjointValue,
   ``RelativeNerve.simplicialGeometricWeakEquivalences_counit_app]
+
+-- PresheafYonedaSelfKan and AmbientPresheafRestrictionKan
+example : List Lean.Name := [
+  ``exists_rightAdjoint_literalRestrictedYoneda_and_selfLeftKan,
+  ``exists_ambientRestriction_leftKanExtension,
+  ``largeRestrictedYoneda_value_essentiallySmall]

@@ -656,9 +656,9 @@ ref,kind,subsection,pdf_page,printed_page,status,lean_declarations,notes
 5.2.6.2,Proposition,5.2.6,378,360,planned,,
 5.2.6.3,Proposition,5.2.6,379,361,proved,HigherToposTheory.presheaves.printedPresheafFunctor_adjunction,The chosen left adjoint to literal precomposition preserves colimits and satisfies the printed Yoneda square for the original functor. The prescribed cones on its actual commas pass the time-one tests in the chosen factorization using transport from the literal realization–singular identity.
 5.2.6.4,Remark,5.2.6,380,362,planned,,
-5.2.6.5,Corollary,5.2.6,381,363,planned,,
+5.2.6.5,Corollary,5.2.6,381,363,proved,HigherToposTheory.exists_rightAdjoint_literalRestrictedYoneda_and_selfLeftKan,The original right adjoint recovers the literal restricted Yoneda after the degreewise enlargement of Kan values. The same original unit induces the self left Kan extension with the fixed original smallness bound.
 5.2.6.6,Lemma,5.2.6,381,363,proved,HigherToposTheory.IsQuasicategoryLeftAdjoint.exists_leftKanExtension | HigherToposTheory.AdjunctionUnitTransformation.IsUnit.isLeftKanExtension,"For quasicategories in a common simplicial universe, the original adjunction supplies a unit whose postcomposition with any T exhibits g ≫ T as the left Kan extension along f. The chosen Cartesian edge is final in the actual comma simplicial set and maps to an identity. Proof continues on printed p. 364."
-5.2.6.7,Lemma,5.2.6,382,364,planned,,
+5.2.6.7,Lemma,5.2.6,382,364,proved,HigherToposTheory.exists_ambientRestriction_leftKanExtension,The target composite uses the target Yoneda as recorded in Hub #3062. The literal restriction and both Yoneda maps are checked for arbitrary common ambient with the original small-colimit bound.
 5.2.7.1,Example,5.2.7,383,365,planned,,
 5.2.7.2,Definition,5.2.7,383,365,proved,HigherToposTheory.IsLocalizationFunctor | HigherToposTheory.isLocalizationFunctor_of_leftAdjoint_fullSubcategory,"A functor f : C → D between quasicategories is a localization if it admits a fully faithful right adjoint g : D → C (IsLocalizationFunctor f). Every left adjoint to the inclusion of a full subcategory of a quasicategory is a localization functor (isLocalizationFunctor_of_leftAdjoint_fullSubcategory)."
 5.2.7.3,Warning,5.2.7,383,365,planned,,
