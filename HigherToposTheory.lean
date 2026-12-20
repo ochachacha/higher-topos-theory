@@ -489,6 +489,7 @@ public import HigherToposTheory.Chapter4.GeneralLeftKanExtension
 public import HigherToposTheory.Chapter4.LeftKanFactorizationCocartesian
 public import HigherToposTheory.Chapter4.GeneralLeftKanFactorizationChoice
 public import HigherToposTheory.Chapter4.FullInclusionKanExtension
+public import HigherToposTheory.Chapter4.FullInclusionKanExtensionFunctor
 public import HigherToposTheory.Chapter4.RelativeSectionFatUndercategory
 public import HigherToposTheory.Chapter4.RelativeColimitConeKan
 public import HigherToposTheory.Chapter4.OppositeRelativeKanExtensions
@@ -530,6 +531,7 @@ public import HigherToposTheory.Chapter5.CocartesianCylinderComposition
 public import HigherToposTheory.Chapter5.CartesianIntervalCorrespondence
 public import HigherToposTheory.Chapter5.AssociatedIntervalComposition
 public import HigherToposTheory.Chapter5.AdjunctionUnitCriterion
+public import HigherToposTheory.Chapter5.AdjointKanExtension
 public import HigherToposTheory.Chapter5.CartesianCorrespondenceRepresentability
 public import HigherToposTheory.Chapter5.EnrichedHomotopyAdjunction
 public import HigherToposTheory.Chapter5.DetectQuasicategoryAdjunction
@@ -540,6 +542,7 @@ public import HigherToposTheory.Chapter5.FilteredCofinalPoset.StagePointComma
 public import HigherToposTheory.Chapter5.FilteredCofinalPoset.StageCompatibleMap
 public import HigherToposTheory.Chapter5.CofinalPosetUniverseBound
 public import HigherToposTheory.Chapter5.FibrantSimplicialCorrespondence
+public import HigherToposTheory.Chapter5.EnrichedNerveAdjunction
 public import HigherToposTheory.Chapter5.FilteredInitialFiber
 public import HigherToposTheory.Chapter5.FilteredSimplicialSets
 public import HigherToposTheory.Chapter5.FilteredColimitQuasicategoryReplacement
@@ -607,6 +610,7 @@ public import HigherToposTheory.Chapter4.PointedColimitSectionCriterion
 public import HigherToposTheory.Chapter4.PointedSpacesSmallPullback
 public import HigherToposTheory.Chapter4.PointedColimitGeometricConverse
 public import HigherToposTheory.Chapter4.ClassifiedLeftFibrationColimits
+public import HigherToposTheory.Chapter4.NativeClassifiedLeftFibrationColimits
 public import HigherToposTheory.Chapter4.ColimitSpaceTotalHomotopyType
 public import HigherToposTheory.Chapter4.CofinalPointedColimits
 public import HigherToposTheory.Chapter4.SpacesColimitExistence
@@ -823,4 +827,7 @@ public import HigherToposTheory.Chapter5.CorepresentableColimits
 public import HigherToposTheory.Chapter5.CoherentCovariantYoneda
 public import HigherToposTheory.Chapter5.RealizationSingularYoneda
 public import HigherToposTheory.Chapter5.PrintedYoneda
+public import HigherToposTheory.Chapter5.PrintedYonedaMapping
+public import HigherToposTheory.Chapter5.PrintedYonedaSections
+public import HigherToposTheory.Chapter5.PrintedYonedaFullFaithfulness
 public import HigherToposTheory.Chapter5.YonedaValueUniverse
