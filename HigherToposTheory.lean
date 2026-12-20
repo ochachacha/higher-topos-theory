@@ -667,6 +667,7 @@ public import HigherToposTheory.Chapter5.CompactSets
 public import HigherToposTheory.Chapter5.CompactDiagramObjectsRelative
 public import HigherToposTheory.Chapter5.CompactColimits
 public import HigherToposTheory.Chapter5.CompactPresheaves
+public import HigherToposTheory.Chapter5.CompactPresheafInd
 public import HigherToposTheory.Chapter5.FilteredFibrationalPullbacks
 public import HigherToposTheory.Chapter5.CardinalFilteredColimitLimits
 public import HigherToposTheory.Chapter5.KanEnrichedProducts
