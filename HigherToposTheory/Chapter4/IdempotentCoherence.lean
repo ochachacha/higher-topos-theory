@@ -17,7 +17,8 @@ public import Mathlib.AlgebraicTopology.SimplicialSet.FundamentalGroupoid.Basic
 public import Mathlib.AlgebraicTopology.SimplicialSet.HoFunctorMonoidal
 public import LeanFormalizations.Quasicategories.SimplicialSquareGluing
 import LeanFormalizations.Quasicategories.ArrowHomotopyFull
-import LeanFormalizations.Quasicategories.CategoricalAnodyneRestriction
+public import HigherToposTheory.Chapter2.LeftAnodynePrism
+import LeanFormalizations.Quasicategories.CoherentRelativeRetraction
 import Mathlib.AlgebraicTopology.SimplicialSet.AnodyneExtensions.Basic
 
 /-!
@@ -37,7 +38,14 @@ of this square in the fundamental groupoid of its endpoint mapping space.
 The square uses the two triangles from the pinned
 `LeanFormalizations.Quasicategories.SimplicialSquareGluing` construction.
 
-The source proof uses this criterion for the four faces `σ'`, `σₙ`, `τₙ`,
+A prescribed mapping-space class gives an actual triangle in the coherent nerve.
+Boundary-relative descent along the realization unit supplies a source triangle
+with all three edges fixed and a prism from its image to the chosen representative.
+The prism supplies three tetrahedra whose side faces are degeneracies of the
+prescribed edges. The remaining comparison uses identity whiskering on these
+three tetrahedra to identify the source triangle's class with the chosen class.
+
+The source proof uses its tetrahedron criterion for the four faces `σ'`, `σₙ`, `τₙ`,
 and `τₙ₊₁` in faces 3, 2, 1, and 0. The two-cone argument continues on
 printed p. 313 (PDF p. 331).
 -/
@@ -690,32 +698,47 @@ theorem exists_mappingSpaceSquare_of_coherentIdempotentTriangle {x : D}
   exact ⟨t, s, hs⟩
 
 
-open MorphismProperty in
-/-- A simplex that fills a prescribed boundary after a categorical equivalence
-gives a simplex filling that same boundary in the source quasicategory. In
-particular, the coherent realization unit can be used with all four faces of
-a tetrahedron fixed. -/
-private theorem exists_simplex_filling_boundary_of_isCategoricalEquivalence
-    {C Q : SSet.{u}} [C.Quasicategory] {f : C ⟶ Q} (hf : SimplicialMap.IsCategoricalEquivalence f)
+open MorphismProperty CartesianMonoidalCategory in
+/-- A full boundary can be lifted across a categorical equivalence of
+quasicategories, together with a coherent homotopy to the specified target
+simplex that is constant on the prescribed boundary. -/
+theorem exists_simplex_filling_boundary_with_coherentHomotopy
+    {C Q : SSet.{u}} [C.Quasicategory] [Q.Quasicategory]
+    {f : C ⟶ Q} (hf : SimplicialMap.IsCategoricalEquivalence f)
     {n : ℕ} (b : (∂Δ[n] : SSet.{u}) ⟶ C) (t : (Δ[n] : SSet.{u}) ⟶ Q)
     (ht : (boundary n).ι ≫ t = b ≫ f) :
-    ∃ s : (Δ[n] : SSet.{u}) ⟶ C, (boundary n).ι ≫ s = b := by
+    ∃ s : (Δ[n] : SSet.{u}) ⟶ C, (boundary n).ι ≫ s = b ∧
+      ∃ H : (Δ[n] : SSet.{u}) ⊗ coherentIso.{u} ⟶ Q,
+        lift (𝟙 (Δ[n] : SSet.{u})) (SSet.const coherentIso.x₀) ≫ H = s ≫ f ∧
+        lift (𝟙 (Δ[n] : SSet.{u})) (SSet.const coherentIso.x₁) ≫ H = t ∧
+        ((boundary n).ι ▷ coherentIso.{u}) ≫ H = fst _ _ ≫ b ≫ f := by
   let F := factorizationData (monomorphisms SSet.{u}) trivialKanFibrations f
   have hp : (monomorphisms SSet.{u}).rlp F.p := by
     rw [SSet.rlp_monomorphisms]
     exact F.hp
+  let : InnerFibration F.p := ⟨fun _ _ j hj ↦ hp j (innerHornInclusions_le_monomorphisms j hj)⟩
+  let : F.Z.Quasicategory := quasicategory_of_innerFibration F.p
   have hcomp : SimplicialMap.IsCategoricalEquivalence (F.i ≫ F.p) := by
     rw [F.fac]
     exact hf
   have hi := (SimplicialMap.IsCategoricalEquivalence.of_rlp_monomorphisms hp).of_postcomp hcomp
-  let : Mono F.i := F.hi
-  obtain ⟨r, hr⟩ := extends_of_mono_categoricalEquivalence F.i
-    ((SimplicialMap.isCategoricalEquivalence_iff_categoricalEquivalences _).1 hi) (𝟙 C)
+  obtain ⟨r, hr, H, h₀, h₁, hH⟩ := exists_coherentDeformationRetraction_of_categoricalAnodyneExtension
+    (show categoricalAnodyneExtensions F.i from ⟨F.hi, hi.categoricalEquivalences⟩)
   have sq : CommSq (b ≫ F.i) (boundary n).ι F.p t := by
     constructor
     rw [Category.assoc, F.fac, ht]
   obtain ⟨l⟩ := ((hp _ (inferInstance : Mono (boundary n).ι)).sq_hasLift sq).exists_lift
-  exact ⟨l.l ≫ r, by rw [← Category.assoc, l.fac_left, Category.assoc, hr, Category.comp_id]⟩
+  refine ⟨l.l ≫ r, by rw [← Category.assoc, l.fac_left, Category.assoc, hr, Category.comp_id],
+    (l.l ▷ coherentIso.{u}) ≫ H ≫ F.p, ?_, ?_, ?_⟩
+  · have h : lift l.l (SSet.const coherentIso.x₀) =
+        l.l ≫ lift (𝟙 F.Z) (SSet.const coherentIso.x₀) := by simp [SSet.comp_const]
+    rw [lift_whiskerRight_assoc, Category.id_comp, h, Category.assoc, reassoc_of% h₀,
+      Category.assoc, F.fac]
+  · have h : lift l.l (SSet.const coherentIso.x₁) =
+        l.l ≫ lift (𝟙 F.Z) (SSet.const coherentIso.x₁) := by simp [SSet.comp_const]
+    rw [lift_whiskerRight_assoc, Category.id_comp, h, Category.assoc, reassoc_of% h₁, l.fac_right]
+  · rw [← comp_whiskerRight_assoc, l.fac_left, comp_whiskerRight_assoc,
+      reassoc_of% hH, whiskerRight_fst_assoc, F.fac]
 
 
 open CoherentNerveBoundaryFillers in
@@ -729,15 +752,232 @@ theorem exists_simplex_filling_boundary_iff_coherentRealization_cube
       Nonempty (CubeFillers (D := cgSingularEnrichmentFunctor.obj (topologicalCoherentRealization.obj C))
         (b ≫ topologicalCoherentRealizationAdjunction.unit.app C)) := by
   let η := topologicalCoherentRealizationAdjunction.unit.app C
+  let : ((topologicalCoherentRealization ⋙ topologicalNerveFunctor).obj C).Quasicategory :=
+    topologicalNerve_quasicategory _
   let E := fillerEquiv (D := cgSingularEnrichmentFunctor.obj (topologicalCoherentRealization.obj C))
     (b ≫ η)
   constructor
   · rintro ⟨s, hs⟩
     exact ⟨E ⟨s ≫ η, (Category.assoc _ _ _).symm.trans (congrArg (· ≫ η) hs)⟩⟩
   · rintro ⟨t⟩
-    exact exists_simplex_filling_boundary_of_isCategoricalEquivalence (C := C)
+    obtain ⟨s, hs, _⟩ := exists_simplex_filling_boundary_with_coherentHomotopy (C := C)
       (topologicalCoherentRealizationUnit_isCategoricalEquivalence C) b (E.symm t).val (E.symm t).prop
+    exact ⟨s, hs⟩
 
+
+section Triangle
+
+open CoherentNerveBoundaryFillers
+
+/-- An endpoint of the actual interval in the long Hom of a triangle.
+The face index `1` selects the direct edge and `0` selects the composite. -/
+@[no_expose] def coherentNerveTriangleEndpoint {D : SmallSimplicialCategory.{u}}
+    (b : (∂Δ[2] : SSet.{u}) ⟶ simplicialNerveFunctor.obj D) (i : Fin 2) :
+    (endpointHom b) _⦋0⦌ :=
+  SSet.yonedaEquiv (boundary.ι i ≫ simplicialIntervalCubeBoundaryIso.hom ≫ endpointBoundaryMap b)
+
+/-- The edge in the boundary's long Hom represented by a literal triangle. -/
+@[no_expose] def coherentNerveTriangleEdge {D : SmallSimplicialCategory.{u}}
+    (b : (∂Δ[2] : SSet.{u}) ⟶ simplicialNerveFunctor.obj D) (t : NerveFillers b) :
+    Edge (coherentNerveTriangleEndpoint b 1) (coherentNerveTriangleEndpoint b 0) := by
+  let p := simplicialIntervalCubeIso.hom ≫ (endpointFiller b t).val
+  have h (i : Fin 2) : stdSimplex.δ i ≫ p =
+      boundary.ι i ≫ simplicialIntervalCubeBoundaryIso.hom ≫ endpointBoundaryMap b := by
+    rw [← boundary.ι_ι, Category.assoc, ← Category.assoc (boundary 1).ι,
+      ← simplicialIntervalCubeBoundaryIso_ι, Category.assoc, (endpointFiller b t).prop]
+  refine ⟨SSet.yonedaEquiv p, ?_, ?_⟩
+  · change (endpointHom b).δ 1 (SSet.yonedaEquiv p) = coherentNerveTriangleEndpoint b 1
+    have hh := congrArg SSet.yonedaEquiv (h 1)
+    rw [← Equiv.symm_apply_apply SSet.yonedaEquiv p, stdSimplex.δ_comp_yonedaEquiv_symm,
+      Equiv.apply_symm_apply] at hh
+    simpa only [Equiv.symm_apply_apply, Equiv.apply_symm_apply, coherentNerveTriangleEndpoint] using hh
+  · change (endpointHom b).δ 0 (SSet.yonedaEquiv p) = coherentNerveTriangleEndpoint b 0
+    have hh := congrArg SSet.yonedaEquiv (h 0)
+    rw [← Equiv.symm_apply_apply SSet.yonedaEquiv p, stdSimplex.δ_comp_yonedaEquiv_symm,
+      Equiv.apply_symm_apply] at hh
+    simpa only [Equiv.symm_apply_apply, Equiv.apply_symm_apply, coherentNerveTriangleEndpoint] using hh
+
+private theorem exists_triangle_of_edge {D : SmallSimplicialCategory.{u}}
+    (b : (∂Δ[2] : SSet.{u}) ⟶ simplicialNerveFunctor.obj D)
+    (e : Edge (coherentNerveTriangleEndpoint b 1) (coherentNerveTriangleEndpoint b 0)) :
+    ∃ t : NerveFillers b, coherentNerveTriangleEdge b t = e := by
+  let p := SSet.yonedaEquiv.symm e.edge
+  have hp : (boundary 1).ι ≫ p = simplicialIntervalCubeBoundaryIso.hom ≫ endpointBoundaryMap b := by
+    apply boundary.hom_ext
+    intro i
+    rw [boundary.ι_ι_assoc]
+    apply SSet.yonedaEquiv.injective
+    rw [stdSimplex.δ_comp_yonedaEquiv_symm, Equiv.apply_symm_apply]
+    fin_cases i
+    · exact e.tgt_eq
+    · exact e.src_eq
+  let g : CubeFillers b := ⟨simplicialIntervalCubeIso.inv ≫ p, by
+    apply (cancel_epi simplicialIntervalCubeBoundaryIso.hom).1
+    rw [← Category.assoc, simplicialIntervalCubeBoundaryIso_ι, Category.assoc, Iso.hom_inv_id_assoc, hp]⟩
+  let t := (fillerEquiv b).symm g
+  refine ⟨t, ?_⟩
+  apply Edge.ext
+  change SSet.yonedaEquiv (simplicialIntervalCubeIso.hom ≫ (endpointFiller b t).val) = e.edge
+  have ht : endpointFiller b t = g := (fillerEquiv_apply b t).symm.trans
+    ((fillerEquiv b).apply_symm_apply g)
+  rw [ht]
+  change SSet.yonedaEquiv (simplicialIntervalCubeIso.hom ≫ simplicialIntervalCubeIso.inv ≫ p) = e.edge
+  rw [Iso.hom_inv_id_assoc, Equiv.apply_symm_apply]
+
+/-- Every class between the two prescribed long-Hom endpoints is represented
+by a triangle with the entire prescribed boundary in the coherent nerve. -/
+theorem exists_coherentNerveTriangle_of_class {D : SmallSimplicialCategory.{u}}
+    (b : (∂Δ[2] : SSet.{u}) ⟶ simplicialNerveFunctor.obj D) [(endpointHom b).KanComplex]
+    (h : SSet.FundamentalGroupoid.mk (coherentNerveTriangleEndpoint b 1) ⟶
+      SSet.FundamentalGroupoid.mk (coherentNerveTriangleEndpoint b 0)) :
+    ∃ t : NerveFillers b, SSet.FundamentalGroupoid.homMk (coherentNerveTriangleEdge b t) = h := by
+  obtain ⟨e, rfl⟩ := fundamentalGroupoid_homMk_surjective h
+  obtain ⟨t, ht⟩ := exists_triangle_of_edge b e
+  exact ⟨t, congrArg SSet.FundamentalGroupoid.homMk ht⟩
+
+/-- In the canonical model the boundary's long Hom is the enriched Hom
+between the images of its literal first and last vertices. -/
+theorem coherentRealizationTriangleEndpointHom_eq {C : SSet.{u}}
+    (b : (∂Δ[2] : SSet.{u}) ⟶ C) :
+    endpointHom (D := cgSingularEnrichmentFunctor.obj (topologicalCoherentRealization.obj C))
+      (b ≫ topologicalCoherentRealizationAdjunction.unit.app C) =
+    (coherentRealizationMappingObject (b.app (op ⦋0⦌) (boundaryPoint 1 0)) ⟶[SSet.{u}]
+      coherentRealizationMappingObject (b.app (op ⦋0⦌) (boundaryPoint 1 2))) := by
+  let D := cgSingularEnrichmentFunctor.obj (topologicalCoherentRealization.obj C)
+  let b' : (∂Δ[2] : SSet.{u}) ⟶ simplicialNerveFunctor.obj D :=
+    b ≫ topologicalCoherentRealizationAdjunction.unit.app C
+  exact congrArg₂ (fun x y : D ↦ x ⟶[SSet.{u}] y)
+    (boundaryAdjunct_obj b' 0) (boundaryAdjunct_obj b' (Fin.last 2))
+
+
+open CartesianMonoidalCategory in
+/-- A class with the prescribed endpoints in the canonical mapping Hom has a
+coherent-nerve triangle representative. The source has a triangle with the
+same prescribed three edges whose image is homotopic to that representative
+relative to the full boundary. -/
+theorem exists_triangle_with_coherentRealization_representative
+    {C : SSet.{u}} [C.Quasicategory] (b : (∂Δ[2] : SSet.{u}) ⟶ C)
+    (h : let b' := b ≫ topologicalCoherentRealizationAdjunction.unit.app C
+      SSet.FundamentalGroupoid.mk (coherentNerveTriangleEndpoint
+        (D := cgSingularEnrichmentFunctor.obj (topologicalCoherentRealization.obj C)) b' 1) ⟶
+      SSet.FundamentalGroupoid.mk (coherentNerveTriangleEndpoint
+        (D := cgSingularEnrichmentFunctor.obj (topologicalCoherentRealization.obj C)) b' 0)) :
+    let η := topologicalCoherentRealizationAdjunction.unit.app C
+    let b' := b ≫ η
+    ∃ (s : (Δ[2] : SSet.{u}) ⟶ C) (_ : (boundary 2).ι ≫ s = b)
+        (t : NerveFillers (D := cgSingularEnrichmentFunctor.obj
+          (topologicalCoherentRealization.obj C)) b'),
+      SSet.FundamentalGroupoid.homMk (coherentNerveTriangleEdge
+        (D := cgSingularEnrichmentFunctor.obj (topologicalCoherentRealization.obj C)) b' t) = h ∧
+      ∃ H : (Δ[2] : SSet.{u}) ⊗ Δ[1] ⟶ _,
+        SSet.ι₀ ≫ H = s ≫ η ∧ SSet.ι₁ ≫ H = t.val ∧
+        ((boundary 2).ι ▷ (Δ[1] : SSet.{u})) ≫ H = fst _ _ ≫ b' := by
+  let η := topologicalCoherentRealizationAdjunction.unit.app C
+  let D := cgSingularEnrichmentFunctor.obj (topologicalCoherentRealization.obj C)
+  let : ((topologicalCoherentRealization ⋙ topologicalNerveFunctor).obj C).Quasicategory :=
+    topologicalNerve_quasicategory _
+  let b' : (∂Δ[2] : SSet.{u}) ⟶ simplicialNerveFunctor.obj D := b ≫ η
+  let : (endpointHom b').KanComplex := singularEnrichmentHom_kanComplex _ _ _
+  obtain ⟨t, ht⟩ := exists_coherentNerveTriangle_of_class b' h
+  obtain ⟨s, hs, H, h₀, h₁, hbd⟩ := exists_simplex_filling_boundary_with_coherentHomotopy (C := C)
+    (topologicalCoherentRealizationUnit_isCategoricalEquivalence C) b t.val t.prop
+  let j : (Δ[1] : SSet.{u}) ⟶ coherentIso.{u} := SSet.yonedaEquiv.symm coherentIso.hom.edge
+  refine ⟨s, hs, t, ht, ((Δ[2] : SSet.{u}) ◁ j) ≫ H, ?_, ?_, ?_⟩
+  · rw [← Category.assoc]
+    exact h₀
+  · rw [← Category.assoc]
+    exact h₁
+  · rw [← whisker_exchange_assoc, hbd, whiskerLeft_fst_assoc]
+
+
+open CartesianMonoidalCategory in
+private theorem prism_comp_face_fst (k : Fin 3) (i : Fin 4) (a : (Δ[2] : SSet.{u}) ⟶ Δ[2])
+    (h : ∀ j : Fin 3, (prismWalk k (i.succAbove j)).1 = (SSet.yonedaEquiv a) j) :
+    stdSimplex.δ i ≫ prismSimplex k ≫ fst _ Δ[1] = a := by
+  apply SSet.yonedaEquiv.injective
+  apply stdSimplex.ext
+  intro j
+  exact h j
+
+private theorem prism_face_eq (k k' : Fin 3) (i i' : Fin 4)
+    (h : ∀ j : Fin 3, prismWalk k (i.succAbove j) = prismWalk k' (i'.succAbove j)) :
+    stdSimplex.δ i ≫ prismSimplex.{u} k = stdSimplex.δ i' ≫ prismSimplex k' := by
+  apply SSet.yonedaEquiv.injective
+  exact prodStdSimplex.objEquiv.injective (OrderHom.ext _ _ (funext h))
+
+private theorem trianglePrism_first : stdSimplex.δ (3 : Fin 4) ≫ prismSimplex.{u} (2 : Fin 3) =
+    (SSet.ι₀ : (Δ[2] : SSet.{u}) ⟶ Δ[2] ⊗ Δ[1]) := by
+  apply SSet.yonedaEquiv.injective
+  apply prodStdSimplex.objEquiv.injective
+  apply OrderHom.ext
+  funext i
+  fin_cases i <;> rfl
+
+private theorem trianglePrism_last : stdSimplex.δ (0 : Fin 4) ≫ prismSimplex.{u} (0 : Fin 3) =
+    (SSet.ι₁ : (Δ[2] : SSet.{u}) ⟶ Δ[2] ⊗ Δ[1]) := by
+  apply SSet.yonedaEquiv.injective
+  apply prodStdSimplex.objEquiv.injective
+  apply OrderHom.ext
+  funext i
+  fin_cases i <;> rfl
+
+open CartesianMonoidalCategory in
+private theorem trianglePrism_side (k : Fin 3) (i : Fin 4)
+    (hi : i ≠ k.castSucc) (hi' : i ≠ k.succ) :
+    ∃ (j : Fin 3) (l : Fin 2), stdSimplex.δ i ≫ prismSimplex.{u} k ≫ fst _ Δ[1] =
+      stdSimplex.σ l ≫ stdSimplex.δ j := by
+  fin_cases k <;> fin_cases i
+  · exact (hi rfl).elim
+  · exact (hi' rfl).elim
+  · exact ⟨1, 0, prism_comp_face_fst _ _ _ fun k ↦ by fin_cases k <;> rfl⟩
+  · exact ⟨2, 0, prism_comp_face_fst _ _ _ fun k ↦ by fin_cases k <;> rfl⟩
+  · exact ⟨0, 0, prism_comp_face_fst _ _ _ fun k ↦ by fin_cases k <;> rfl⟩
+  · exact (hi rfl).elim
+  · exact (hi' rfl).elim
+  · exact ⟨2, 1, prism_comp_face_fst _ _ _ fun k ↦ by fin_cases k <;> rfl⟩
+  · exact ⟨0, 1, prism_comp_face_fst _ _ _ fun k ↦ by fin_cases k <;> rfl⟩
+  · exact ⟨1, 1, prism_comp_face_fst _ _ _ fun k ↦ by fin_cases k <;> rfl⟩
+  · exact (hi rfl).elim
+  · exact (hi' rfl).elim
+
+open CartesianMonoidalCategory in
+/-- A prism constant on the triangle boundary gives three tetrahedra joining
+its initial and final triangles. Their two other faces are degeneracies of the
+prescribed boundary edges. -/
+theorem trianglePrism_tetrahedra {Q : SSet.{u}} (b : (∂Δ[2] : SSet.{u}) ⟶ Q)
+    (H : (Δ[2] : SSet.{u}) ⊗ Δ[1] ⟶ Q)
+    (hH : ((boundary 2).ι ▷ (Δ[1] : SSet.{u})) ≫ H = fst _ _ ≫ b) :
+    let T (k : Fin 3) := prismSimplex k ≫ H
+    stdSimplex.δ (3 : Fin 4) ≫ T 2 = SSet.ι₀ ≫ H ∧
+    stdSimplex.δ (2 : Fin 4) ≫ T 2 = stdSimplex.δ (2 : Fin 4) ≫ T 1 ∧
+    stdSimplex.δ (1 : Fin 4) ≫ T 1 = stdSimplex.δ (1 : Fin 4) ≫ T 0 ∧
+    stdSimplex.δ (0 : Fin 4) ≫ T 0 = SSet.ι₁ ≫ H ∧
+    ∀ (k : Fin 3) (i : Fin 4), i ≠ k.castSucc → i ≠ k.succ →
+      ∃ (j : Fin 3) (l : Fin 2),
+        stdSimplex.δ i ≫ T k = stdSimplex.σ l ≫ boundary.ι j ≫ b := by
+  dsimp only
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  · rw [← Category.assoc, trianglePrism_first]
+  · have h := prism_face_eq.{u} 2 1 2 2 (fun j ↦ by fin_cases j <;> rfl)
+    rw [← Category.assoc, h, Category.assoc]
+  · have h := prism_face_eq.{u} 1 0 1 1 (fun j ↦ by fin_cases j <;> rfl)
+    rw [← Category.assoc, h, Category.assoc]
+  · rw [← Category.assoc, trianglePrism_last]
+  · intro k i hi hi'
+    obtain ⟨j, l, h⟩ := trianglePrism_side.{u} k i hi hi'
+    let a := stdSimplex.δ i ≫ prismSimplex k
+    let s := lift (stdSimplex.σ l ≫ boundary.ι j) (a ≫ snd _ (Δ[1] : SSet.{u}))
+    have ha : s ≫ ((boundary 2).ι ▷ (Δ[1] : SSet.{u})) = a := by
+      apply CartesianMonoidalCategory.hom_ext
+      · rw [Category.assoc, whiskerRight_fst, lift_fst_assoc, Category.assoc,
+          boundary.ι_ι]
+        exact ((Category.assoc _ _ _).trans h).symm
+      · simp [s]
+    refine ⟨j, l, ?_⟩
+    rw [← Category.assoc, show stdSimplex.δ i ≫ prismSimplex k = a from rfl, ← ha,
+      Category.assoc, hH, lift_fst_assoc, Category.assoc]
+
+end Triangle
 
 section Tetrahedron
 
@@ -1155,6 +1395,86 @@ from the direct edge to the enriched composite of the other two edges. -/
         (SSet.yonedaEquiv t).obj ⟨ULift.up 2⟩) :=
   trianglePath ≫ (SSet.yonedaEquiv t).map (node 0) (node 2)
 
+set_option backward.isDefEq.respectTransparency false in
+/-- A degenerate triangular face contributes a constant long-Hom path. -/
+theorem coherentNerveTrianglePath_degenerate {D : SmallSimplicialCategory.{u}}
+    (t : (Δ[1] : SSet.{u}) ⟶ simplicialNerveFunctor.obj D) (i : Fin 2) :
+    ∃ a, coherentNerveTrianglePath (stdSimplex.σ i ≫ t) = SSet.const a := by
+  let F : cosimplicialThickening.{u}.obj ⦋1⦌ ⟶ D := SSet.yonedaEquiv t
+  let G := cosimplicialThickening.{u}.map (SimplexCategory.σ i)
+  have h : (SSet.yonedaEquiv (stdSimplex.σ i ≫ t) :
+      cosimplicialThickening.{u}.obj ⦋2⦌ ⟶ D) = G ≫ F :=
+    (SSet.yonedaEquiv_naturality (SimplexCategory.σ i) t).symm
+  unfold coherentNerveTrianglePath
+  rw [h]
+  let p := trianglePath ≫ G.map (node 0) (node 2)
+  let a := p.app (op ⦋0⦌) (stdSimplex.obj₀Equiv.symm 0)
+  have : Subsingleton (Path (G.obj (node 0)) (G.obj (node 2))) :=
+    SimplicialThickening.Path.subsingleton_of_forall_not_lt fun ⟨k⟩ hk h' ↦
+      (show ∀ x y z : Fin 2, x < y → ¬ y < z by decide) _ k _ hk h'
+  have hp : p = SSet.const a := SimplicialThickening.hom_ext_of_subsingleton _ _
+  refine ⟨(F.map _ _).app (op ⦋0⦌) a, ?_⟩
+  change p ≫ F.map _ _ = _
+  rw [hp, SSet.const_comp]
+
+private theorem trianglePath_cube : trianglePath.{u} ≫ (endpointCubeIso 1).hom =
+    simplicialIntervalCubeIso.hom := by
+  apply SSet.yonedaEquiv.injective
+  refine ComposableArrows.ext (fun i ↦ ?_) (fun _ _ ↦ Subsingleton.elim _ _)
+  ext j
+  obtain rfl : j = ULift.up (0 : Fin 1) := Subsingleton.elim ..
+  rw [SSet.yonedaEquiv_comp, endpointCubeIso_app_mem, trianglePath_set]
+  change _ ↔ ULift.up (0 : Fin 1) ∈ (simplicialIntervalCubeIso.hom.app _
+    (SSet.yonedaEquiv (𝟙 (Δ[1] : SSet.{u})))).obj i
+  rw [simplicialIntervalCubeIso_app_mem]
+  have hi : (SSet.yonedaEquiv (𝟙 (Δ[1] : SSet.{u}))) i = i := rfl
+  rw [hi]
+  fin_cases i <;> simp [interiorVertex]
+
+set_option backward.isDefEq.respectTransparency false in
+/-- The interval used to extract the class of a boundary filler is the long
+Hom path of its actual simplex, transported to the boundary's endpoint Hom. -/
+theorem coherentNerveTriangleEdge_path {D : SmallSimplicialCategory.{u}}
+    (b : (∂Δ[2] : SSet.{u}) ⟶ simplicialNerveFunctor.obj D) (t : NerveFillers b) :
+    ∃ h : ((SSet.yonedaEquiv t.val).obj ⟨ULift.up 0⟩ ⟶[SSet.{u}]
+        (SSet.yonedaEquiv t.val).obj ⟨ULift.up 2⟩) = endpointHom b,
+      SSet.yonedaEquiv.symm (coherentNerveTriangleEdge b t).edge =
+        coherentNerveTrianglePath t.val ≫ eqToHom h := by
+  let e := coherentRealizationStdSimplexIso.{u}.app ⦋2⦌
+  let F := (coherentRealizationAdjunction.homEquiv _ _).symm t.val
+  let G := e.inv ≫ F
+  have hModel := restrict_to_model (adjunct_restrict b t)
+  have hAdj : e.hom ≫ G = F := e.hom_inv_id_assoc F
+  have hYoneda : G = SSet.yonedaEquiv t.val := by
+    apply (cancel_epi e.hom).1
+    rw [hAdj]
+    apply (coherentRealizationAdjunction.homEquiv _ _).injective
+    rw [Equiv.apply_symm_apply, Adjunction.homEquiv_naturality_right, ordinal_adjunct 1]
+    apply SSet.yonedaEquiv.injective
+    rw [SSet.yonedaEquiv_comp, Equiv.apply_symm_apply]
+    exact (Category.id_comp (SSet.yonedaEquiv t.val : cosimplicialThickening.{u}.obj ⦋2⦌ ⟶ D)).symm
+  have hNormalize : (⟨e.hom ≫ G, restrict_of_model hModel⟩ :
+      RealizationFillers (boundaryAdjunct b)) = adjunctEquiv b t := Subtype.ext hAdj
+  have hEndpoint := realizationEndpointMap_model b hModel
+  rw [hNormalize] at hEndpoint
+  change (endpointFiller b t).val = _ at hEndpoint
+  have objEq (x : cosimplicialThickening.{u}.obj ⦋2⦌) :
+      G.obj x = (SSet.yonedaEquiv t.val).obj x := congrArg (fun f ↦ f.obj x) hYoneda
+  let k := congrArg₂ (fun x y : D ↦ x ⟶[SSet.{u}] y) (objEq (node 0)) (objEq (node 2))
+  let l := congrArg (fun T : pathModel.{u} 1 ⟶ D ↦ T.obj ⟨⊥⟩ ⟶[SSet.{u}] T.obj ⟨⊤⟩) hModel
+  refine ⟨k.symm.trans l, ?_⟩
+  change SSet.yonedaEquiv.symm (SSet.yonedaEquiv
+    (simplicialIntervalCubeIso.hom ≫ (endpointFiller b t).val)) = _
+  rw [Equiv.symm_apply_apply, hEndpoint, ← trianglePath_cube, Category.assoc, Iso.hom_inv_id_assoc]
+  have hm := RealizedCoherentBoundary.map_eq_of_eq hYoneda (node 0) (node 2)
+  change G.map (node 0) (node 2) ≫ eqToHom k = _ at hm
+  have hm' : G.map (node 0) (node 2) =
+      (SSet.yonedaEquiv t.val).map (node 0) (node 2) ≫ eqToHom k.symm := by
+    rw [← hm, Category.assoc, eqToHom_trans, eqToHom_refl, Category.comp_id]
+  change trianglePath ≫ G.map (node 0) (node 2) ≫ eqToHom l =
+    (trianglePath ≫ (SSet.yonedaEquiv t.val).map (node 0) (node 2)) ≫ eqToHom (k.symm.trans l)
+  simp only [hm', Category.assoc, eqToHom_trans]
+
 private theorem faceHom_action {D : SmallSimplicialCategory.{u}}
     (b : (∂Δ[3] : SSet.{u}) ⟶ simplicialNerveFunctor.obj D) (i : Fin 4) (j k : Fin 3) :
     let F := SSet.yonedaEquiv (boundary.ι i ≫ b)
@@ -1401,6 +1721,33 @@ with face 1 followed by the whiskering of face 3. -/
   FundamentalGroupoid.homMk f ≫ FundamentalGroupoid.homMk g =
     FundamentalGroupoid.homMk h ≫ FundamentalGroupoid.homMk k
 
+private theorem cubeFiller_iff_coherentNerveTetrahedronCommutes
+    {D : SmallSimplicialCategory.{u}}
+    (B : (∂Δ[3] : SSet.{u}) ⟶ simplicialNerveFunctor.obj D) [(endpointHom B).KanComplex] :
+    Nonempty (CubeFillers B) ↔ CoherentNerveTetrahedronCommutes B := by
+  unfold CoherentNerveTetrahedronCommutes
+  dsimp only
+  apply cubeFiller_iff_commutes B
+  all_goals exact (Equiv.symm_apply_apply _ _).symm
+
+/-- The tetrahedral extension criterion directly in a coherent nerve. -/
+theorem exists_nerveTetrahedron_iff_coherentNerveTetrahedronCommutes
+    {D : SmallSimplicialCategory.{u}}
+    (B : (∂Δ[3] : SSet.{u}) ⟶ simplicialNerveFunctor.obj D) [(endpointHom B).KanComplex] :
+    Nonempty (NerveFillers B) ↔ CoherentNerveTetrahedronCommutes B :=
+  (fillerEquiv B).nonempty_congr.trans (cubeFiller_iff_coherentNerveTetrahedronCommutes B)
+
+/-- Each actual tetrahedron in a triangle prism yields a commuting square
+in the same enrichment as the prism. -/
+theorem coherentNerveTrianglePrism_tetrahedron_commutes {D : SmallSimplicialCategory.{u}}
+    (H : (Δ[2] : SSet.{u}) ⊗ Δ[1] ⟶ simplicialNerveFunctor.obj D) (k : Fin 3)
+    (hKan : ∀ x y : D, (x ⟶[SSet.{u}] y).KanComplex) :
+    CoherentNerveTetrahedronCommutes ((boundary 3).ι ≫ prismSimplex k ≫ H) := by
+  let t := prismSimplex k ≫ H
+  let B := (boundary 3).ι ≫ t
+  let : (endpointHom B).KanComplex := hKan _ _
+  exact (exists_nerveTetrahedron_iff_coherentNerveTetrahedronCommutes B).1 ⟨⟨t, rfl⟩⟩
+
 /-- The tetrahedral extension criterion in the canonical coherent
 realization model of a quasicategory, with the entire boundary fixed. -/
 theorem exists_tetrahedron_iff_coherentNerveTetrahedronCommutes
@@ -1409,10 +1756,12 @@ theorem exists_tetrahedron_iff_coherentNerveTetrahedronCommutes
       CoherentNerveTetrahedronCommutes
         (D := cgSingularEnrichmentFunctor.obj (topologicalCoherentRealization.obj C))
         (B ≫ topologicalCoherentRealizationAdjunction.unit.app C) := by
-  unfold CoherentNerveTetrahedronCommutes
-  dsimp only
-  apply exists_tetrahedron_iff_endpointSquare_commutes B
-  all_goals exact (Equiv.symm_apply_apply _ _).symm
+  let E := cgSingularEnrichmentFunctor.obj (topologicalCoherentRealization.obj C)
+  let B' : (∂Δ[3] : SSet.{u}) ⟶ simplicialNerveFunctor.obj E :=
+    B ≫ topologicalCoherentRealizationAdjunction.unit.app C
+  let : (endpointHom B').KanComplex := singularEnrichmentHom_kanComplex _ _ _
+  exact (exists_simplex_filling_boundary_iff_coherentRealization_cube B).trans
+    (cubeFiller_iff_coherentNerveTetrahedronCommutes B')
 
 end Tetrahedron
 

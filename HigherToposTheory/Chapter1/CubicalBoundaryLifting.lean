@@ -498,6 +498,80 @@ private def subcomplexPreimageIso {X Y : SSet.{u}} (e : X ≅ Y) (B : Y.Subcompl
     simp only [Category.assoc, subcomplexComparison_ι, subcomplexComparison_ι_assoc, Iso.inv_hom_id, Category.comp_id,
       Category.id_comp]
 
+open scoped Classical in
+private def intervalCoordinates : ULift.{u} (Fin 2) ≃o Set (ULift.{u} (Fin 1)) where
+  toFun i := if i.down = 0 then ∅ else Set.univ
+  invFun a := if ULift.up (0 : Fin 1) ∈ a then ULift.up 1 else ULift.up 0
+  left_inv := by
+    rintro ⟨i⟩
+    fin_cases i <;> simp
+  right_inv := by
+    intro a
+    ext j
+    obtain rfl : j = ULift.up (0 : Fin 1) := Subsingleton.elim ..
+    by_cases h : ULift.up (0 : Fin 1) ∈ a <;> simp [h]
+  map_rel_iff' := by
+    rintro ⟨i⟩ ⟨j⟩
+    fin_cases i <;> fin_cases j <;> simp
+
+/-- The one-dimensional Boolean cube is the ordered simplicial interval. -/
+def simplicialIntervalCubeIso : (Δ[1] : SSet.{u}) ≅ simplicialCube 1 :=
+  stdSimplex.isoNerve 1 ≪≫ nerveFunctor.mapIso
+    (Cat.isoOfEquiv (C := Cat.of (ULift.{u} (Fin 2)))
+      (D := Cat.of (Set (ULift.{u} (Fin 1)))) (show (ULift.{u} (Fin 2)) ≌ (Set (ULift.{u} (Fin 1))) from
+        OrderIso.equivalence intervalCoordinates)
+      intervalCoordinates.left_inv intervalCoordinates.right_inv)
+
+private theorem simplicialIntervalCubeIso_app_mem {n : ℕ} (x : (Δ[1] : SSet.{u}) _⦋n⦌)
+    (j : Fin (n + 1)) :
+    ULift.up (0 : Fin 1) ∈ (simplicialIntervalCubeIso.hom.app _ x).obj j ↔ x j ≠ 0 := by
+  change ULift.up (0 : Fin 1) ∈ intervalCoordinates (ULift.up (x j)) ↔ x j ≠ 0
+  by_cases h : x j = 0 <;> simp [intervalCoordinates, h]
+
+private theorem intervalCube_boundary_preimage :
+    (boundary 1 : (Δ[1] : SSet.{u}).Subcomplex) =
+      (simplicialCubeBoundary 1).preimage simplicialIntervalCubeIso.hom := by
+  ext ⟨⟨n⟩⟩ x
+  rw [Subcomplex.preimage_obj, Set.mem_preimage, simplicialCubeBoundary, Subfunctor.max_obj,
+    Set.mem_union, Subfunctor.iSup_obj, Subfunctor.iSup_obj, Set.mem_iUnion, Set.mem_iUnion,
+    mem_boundary_iff_notMem_range]
+  simp only [(Subsingleton.elim · (0 : Fin 1)), exists_const]
+  change (∃ k : Fin 2, k ∉ Set.range x) ↔
+    (ULift.up (0 : Fin 1) ∈ (simplicialIntervalCubeIso.hom.app _ x).obj 0 ∨
+      ULift.up (0 : Fin 1) ∉ (simplicialIntervalCubeIso.hom.app _ x).obj (Fin.last n))
+  rw [simplicialIntervalCubeIso_app_mem, simplicialIntervalCubeIso_app_mem, not_ne_iff]
+  have hmono : Monotone x := (SSet.stdSimplex.asOrderHom x).monotone
+  constructor
+  · rintro ⟨k, hk⟩
+    fin_cases k
+    · exact Or.inl fun h ↦ hk ⟨0, h⟩
+    · refine Or.inr ?_
+      have h : x (Fin.last n) ≠ 1 := fun h ↦ hk ⟨Fin.last n, h⟩
+      revert h
+      generalize x (Fin.last n) = j
+      fin_cases j <;> simp
+  · rintro (h | h)
+    · exact ⟨0, fun ⟨j, hj⟩ ↦ h (le_antisymm (hj ▸ hmono (Fin.zero_le j)) (Fin.zero_le _))⟩
+    · refine ⟨1, ?_⟩
+      rintro ⟨j, hj⟩
+      have hj' := hmono (Fin.le_last j)
+      rw [hj, h] at hj'
+      exact (by decide : ¬(1 : Fin 2) ≤ 0) hj'
+
+/-- The same interval chart restricted to the two actual boundary vertices. -/
+def simplicialIntervalCubeBoundaryIso : (∂Δ[1] : SSet.{u}) ≅ (simplicialCubeBoundary 1 : SSet.{u}) :=
+  SSet.Subcomplex.eqToIso intervalCube_boundary_preimage ≪≫
+    subcomplexPreimageIso simplicialIntervalCubeIso _
+
+/-- The interval and boundary charts commute with the boundary inclusions. -/
+@[reassoc]
+theorem simplicialIntervalCubeBoundaryIso_ι :
+    simplicialIntervalCubeBoundaryIso.hom ≫ (simplicialCubeBoundary 1).ι =
+      (boundary 1).ι ≫ simplicialIntervalCubeIso.hom := by
+  rw [simplicialIntervalCubeBoundaryIso, Iso.trans_hom, Category.assoc]
+  change _ ≫ subcomplexComparison simplicialIntervalCubeIso.hom le_rfl ≫ _ = _
+  rw [subcomplexComparison_ι, Subcomplex.eqToIso_hom, Subcomplex.homOfLE_ι_assoc]
+
 private def simplexBoundaryCover {d : ℕ} (i : Fin (d + 1)) : (Δ[d] : SSet.{u}).Subcomplex :=
   SSet.stdSimplex.face {i}ᶜ
 

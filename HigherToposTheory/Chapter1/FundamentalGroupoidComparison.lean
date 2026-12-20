@@ -3,6 +3,8 @@ module
 public import HigherToposTheory.Chapter1.HomotopyGroupoids
 public import Mathlib.AlgebraicTopology.SimplicialSet.FundamentalGroupoid.Basic
 
+import HigherToposTheory.Chapter1.EdgeHomotopyCategoryComparison
+
 /-!
 
 # The homotopy category and the fundamental groupoid
@@ -104,5 +106,23 @@ noncomputable def homotopyCategoryIsoFundamentalGroupoid (X : SSet.{u}) [X.KanCo
     rw [fromFundamentalGroupoid_map_homMk]
     exact (toFundamentalGroupoid_map_homMk e).trans (by
       rw [Category.id_comp, Category.comp_id])
+
+set_option backward.isDefEq.respectTransparency false in
+/-- Every morphism of the fundamental groupoid of a Kan complex has a single
+edge representative with the specified source and target. -/
+theorem fundamentalGroupoid_homMk_surjective {M : SSet.{u}} [M.KanComplex]
+    {a b : M _⦋0⦌} : Function.Surjective
+      (SSet.FundamentalGroupoid.homMk : Edge a b → _) := by
+  intro h
+  let F := (Cat.equivOfIso (homotopyCategoryIsoFundamentalGroupoid M)).inverse
+  let G := (Cat.equivOfIso (homotopyCategoryIsoEdgeHomotopyCategory M)).functor
+  obtain ⟨e, he⟩ := SSet.Truncated.HomotopyCategory₂.homMk_surjective (G.map (F.map h))
+  refine ⟨Edge.ofTruncated e, (F ⋙ G).map_injective ?_⟩
+  change G.map ((fromFundamentalGroupoid M).map
+    (SSet.FundamentalGroupoid.homMk (Edge.ofTruncated e))) = _
+  rw [fromFundamentalGroupoid_map_homMk]
+  change (homotopyCategoryIsoEdgeHomotopyCategory M).hom.toFunctor.map _ = _
+  rw [homotopyCategoryIsoEdgeHomotopyCategory_hom_map]
+  exact he
 
 end HigherToposTheory

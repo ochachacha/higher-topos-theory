@@ -1,11 +1,14 @@
 module
 
 public import HigherToposTheory.Chapter1.CategoricalEquivalenceClosure
+public import HigherToposTheory.Chapter1.SimplicialJoin
+public import HigherToposTheory.Chapter2.InfinityColimits
 public import HigherToposTheory.Chapter4.Cofinality
 public import Mathlib.AlgebraicTopology.SimplicialSet.Dimension
 public import Mathlib.SetTheory.Cardinal.HasCardinalLT
 import HigherToposTheory.Chapter3.CountableKanGenerators
 import HigherToposTheory.Chapter4.Necklaces
+import HigherToposTheory.Chapter4.CofinalUndercategories
 import Mathlib.AlgebraicTopology.SimplicialSet.NerveNondegenerate
 
 /-!
@@ -255,6 +258,27 @@ theorem isRightAnodyne_natSpine_ι : IsRightAnodyne natSpine.{u}.ι :=
 /-- The inclusion of the spine `L ⊆ N(ℤ≥0)` is cofinal. -/
 theorem isCofinal_natSpine_ι : IsCofinal natSpine.{u}.ι :=
   isCofinal_of_isRightAnodyne isRightAnodyne_natSpine_ι
+
+/-- Sequential colimits give colimit cones on the literal countable spine.
+The inner-anodyne inclusion extends the prescribed diagram to `N(ℕ)` and
+cofinal restriction of its colimit cone retains the original spine diagram. -/
+theorem exists_colimitDiagram_natSpine_of_sequential_colimits
+    {C : SSet.{u}} [C.Quasicategory]
+    (hseq : ∀ p : nerve (ULift.{u} ℕ) ⟶ C,
+      ∃ c : simplicialJoin (nerve (ULift.{u} ℕ)) (Δ[0] : SSet.{u}) ⟶ C,
+        simplicialJoinInl _ _ ≫ c = p ∧ IsColimitDiagram c)
+    (f : (natSpine.{u} : SSet.{u}) ⟶ C) :
+    ∃ c : simplicialJoin (natSpine.{u} : SSet.{u}) (Δ[0] : SSet.{u}) ⟶ C,
+      simplicialJoinInl _ _ ≫ c = f ∧ IsColimitDiagram c := by
+  let q := terminal.from C
+  have hq : innerFibrations q :=
+    (innerFibration_iff _).1 ((quasicategory_iff_innerFibration C).1 inferInstance)
+  have sq : CommSq f natSpine.{u}.ι q (terminal.from _) := ⟨terminal.hom_ext _ _⟩
+  obtain ⟨l⟩ := ((innerAnodyneExtensions_natSpine_ι q hq).sq_hasLift sq).exists_lift
+  obtain ⟨c, hc, hcolim⟩ := hseq l.l
+  refine ⟨simplicialJoinBifunctor.map (Prod.mkHom natSpine.{u}.ι (𝟙 (Δ[0] : SSet.{u}))) ≫ c, ?_,
+    (isColimitDiagram_restrict_iff isCofinal_natSpine_ι c).1 hcolim⟩
+  rw [← Category.assoc, simplicialJoinInl_naturality, Category.assoc, hc, l.fac_left]
 
 /-! ### Size -/
 
