@@ -929,3 +929,6 @@ public import HigherToposTheory.Chapter5.IndDensityClassifierComparison
 public import HigherToposTheory.Chapter5.IndUniversalProperty
 public import HigherToposTheory.Chapter5.IndEquivalenceCriterion
 public import HigherToposTheory.Chapter5.IndAmbientEquivalenceCriterion
+public import HigherToposTheory.Chapter5.FilteredFiberLifting
+public import HigherToposTheory.Chapter5.FilteredSections
+public import HigherToposTheory.Chapter3.CylinderLifting
