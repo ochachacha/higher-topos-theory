@@ -9,6 +9,13 @@ open CategoryTheory HigherToposTheory SSet
 -- ColimitsHomotopyPullbacks
 example : List Lean.Name := [``IsJoyalHomotopyCartesian.colimitDiagrams]
 
+-- CompactObjectsHomotopyPullbacks
+example : List Lean.Name := [
+  ``IsJoyalHomotopyCartesian.smallKappaFilteredColimits_and_compactObjects,
+  ``corepresentingSpaces_classifies,
+  ``isColimitDiagram_iff_geometric_liftedCorepresentingCone,
+  ``isSmallKappaCompact_iff_isKappaCompact]
+
 -- InitialObjectsHomotopyPullbacks
 example : List Lean.Name := [
   ``IsJoyalHomotopyCartesian.initialObjects,

@@ -6,7 +6,12 @@ public import HigherToposTheory.Chapter5.JoyalHomotopyPullbacks
 public import HigherToposTheory.Chapter5.KappaContinuity
 public import HigherToposTheory.Chapter2.UndercategoryLeftFibration
 public import HigherToposTheory.Chapter4.ClassifiedLeftFibrationColimits
+public import HigherToposTheory.Chapter5.PrintedYoneda
 import HigherToposTheory.Chapter1.GeometricKanComparison
+import all HigherToposTheory.Chapter2.CovariantSimplicialModel
+import HigherToposTheory.Chapter2.UndercategoryFiberPushouts
+import all HigherToposTheory.Chapter4.CoproductColimits
+import HigherToposTheory.Chapter4.GeometricUniverseLift
 import HigherToposTheory.Chapter2.InitialFinalObjects
 import HigherToposTheory.Chapter3.MappingRightFibration
 import HigherToposTheory.Chapter4.QuillenTheoremA
@@ -23,6 +28,10 @@ import HigherToposTheory.Chapter2.SliceEquivalences
 import LeanFormalizations.Quasicategories.CoherentSourceLeftAnodyne
 import LeanFormalizations.Quasicategories.KanCategoricalEquivalences
 import LeanFormalizations.Quasicategories.OneSidedFibrationKanFibers
+import LeanFormalizations.Quasicategories.FilteredUniverseTransfer
+import LeanFormalizations.Quasicategories.SimplicialJoinQuasicategory
+import Mathlib.CategoryTheory.Limits.Preserves.FunctorCategory
+import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Pullbacks
 
 /-!
 # Filtered colimits and compact objects in Joyal homotopy pullbacks
@@ -33,7 +42,9 @@ from the corresponding assertions on the original undercategories. For
 compactness, pull back each of the four original left fibrations to the
 principal lower ideals of the cofinal poset and apply functorial Kan
 replacement to the resulting strict square. The stage colimit and its
-comparison to the apex are formed over the given cone.
+comparison to the apex are formed over the given cone. The printed Yoneda
+functor then compares the original point slice with its space-valued
+classifier and recovers the source compactness test in large spaces.
 -/
 
 @[expose] public noncomputable section
@@ -1402,5 +1413,282 @@ theorem IsJoyalHomotopyCartesian.isColimitDiagram_corepresentingClassifiers
 
 end Compactness
 
+section SpaceValuedCompactness
+
+universe shape
+
+open LeanFormalizations.Quasicategories (uliftStdIso uliftJoinStdIso uliftJoinStdIso_inl
+  uliftJoinExtensionsIso uliftJoinIso uliftJoinIso_inr joinExtensionsProjection quasicategory_ulift_iff)
+open scoped CategoryTheory.Prod
+
+private abbrev spaceUniverseLift := SSet.uliftFunctor.{u + 1, u}
+
+-- The projection calculation generalizes the corresponding comparison for
+-- spacesValueUniverseLift to a lift from any simplicial universe.
+set_option backward.isDefEq.respectTransparency false in
+private theorem liftedJoinProjection {J C : SSet.{u}} (p : J ⟶ C) :
+    (uliftJoinExtensionsIso.{u, u + 1} p).hom ≫ joinExtensionsProjection (spaceUniverseLift.map p) =
+      spaceUniverseLift.map (joinExtensionsProjection p) := by
+  apply SSet.hom_ext
+  intro d
+  apply ConcreteCategory.hom_ext
+  intro s
+  let e := uliftJoinStdIso.{u, u + 1} J d.unop
+  let T := SSet.stdSimplex.{u}.obj d.unop
+  let δ := uliftStdIso.{u, u + 1} d.unop
+  have h : spaceUniverseLift.map (LeanFormalizations.Quasicategories.simplicialJoinInr J T) ≫ e.hom =
+      δ.hom ≫ LeanFormalizations.Quasicategories.simplicialJoinInr
+        (spaceUniverseLift.obj J) (SSet.stdSimplex.obj d.unop) := by
+    change spaceUniverseLift.map (LeanFormalizations.Quasicategories.simplicialJoinInr J T) ≫
+      ((uliftJoinIso.{u, u + 1} J T).hom ≫ simplicialJoinBifunctor.map ((𝟙 _) ×ₘ δ.hom)) = _
+    rw [← Category.assoc]
+    exact (congrArg (fun f ↦ f ≫ simplicialJoinBifunctor.map (𝟙 _ ×ₘ δ.hom))
+      (uliftJoinIso_inr.{u, u + 1} J T)).trans
+      (LeanFormalizations.Quasicategories.simplicialJoinInr_naturality (𝟙 _) δ.hom)
+  change SSet.yonedaEquiv (LeanFormalizations.Quasicategories.simplicialJoinInr _ _ ≫
+    e.inv ≫ spaceUniverseLift.map s.down.right) = _
+  have h' : LeanFormalizations.Quasicategories.simplicialJoinInr _ _ ≫ e.inv =
+      δ.inv ≫ spaceUniverseLift.map (LeanFormalizations.Quasicategories.simplicialJoinInr J T) := by
+    rw [← cancel_mono e.hom, Category.assoc, Iso.inv_hom_id, Category.comp_id,
+      Category.assoc, h, Iso.inv_hom_id_assoc]
+  rw [← Category.assoc, h', Category.assoc, ← spaceUniverseLift.map_comp]
+  rfl
+
+/-- The original point, viewed in the larger simplicial universe. -/
+abbrev liftCorepresentingPoint {C : SSet.{u}} (x : (Δ[0] : SSet.{u}) ⟶ C) :
+    (Δ[0] : SSet.{u + 1}) ⟶ (SSet.uliftFunctor.{u + 1, u}).obj C :=
+  (uliftStdIso.{u, u + 1} ⦋0⦌).inv ≫ (SSet.uliftFunctor.{u + 1, u}).map x
+
+private def liftedPointSliceIso {C : SSet.{u}} (x : (Δ[0] : SSet.{u}) ⟶ C) :
+    spaceUniverseLift.obj (simplicialUndercategory x) ≅ simplicialUndercategory (liftCorepresentingPoint x) :=
+  spaceUniverseLift.mapIso (simplicialUndercategoryIsoShared x) ≪≫ uliftJoinExtensionsIso x ≪≫
+    (simplicialUndercategoryIsoShared (spaceUniverseLift.map x)).symm ≪≫
+    simplicialUndercategoryIsoOfIso (uliftStdIso.{u, u + 1} ⦋0⦌).symm (spaceUniverseLift.map x)
+
+set_option backward.isDefEq.respectTransparency false in
+private theorem liftedPointSliceIso_projection {C : SSet.{u}} (x : (Δ[0] : SSet.{u}) ⟶ C) :
+    (liftedPointSliceIso x).hom ≫ simplicialUndercategoryProjection (liftCorepresentingPoint x) =
+      spaceUniverseLift.map (simplicialUndercategoryProjection x) := by
+  have h := simplicialUndercategoryIsoShared_projection (spaceUniverseLift.map x)
+  rw [← Iso.eq_inv_comp] at h
+  have hr : (simplicialUndercategoryIsoOfIso (uliftStdIso.{u, u + 1} ⦋0⦌).symm (spaceUniverseLift.map x)).hom ≫
+        simplicialUndercategoryProjection (liftCorepresentingPoint x) =
+      simplicialUndercategoryProjection (spaceUniverseLift.map x) :=
+    simplicialUndercategoryIsoOfIso_projection _ _
+  simp only [liftedPointSliceIso, Iso.trans_hom, Iso.symm_hom, Category.assoc]
+  rw [hr, ← h, liftedJoinProjection]
+  change spaceUniverseLift.map (simplicialUndercategoryIsoShared x).hom ≫ spaceUniverseLift.map (joinExtensionsProjection x) = _
+  rw [← spaceUniverseLift.map_comp, simplicialUndercategoryIsoShared_projection]
+
+set_option backward.isDefEq.respectTransparency false in
+private theorem liftedCorepresentingSquare {C T : SSet.{u}} {V : SSet.{u + 1}}
+    (x : (Δ[0] : SSet.{u}) ⟶ C) (c : T ⟶ C) (e : spaceUniverseLift.obj T ≅ V) :
+    IsPullback (spaceUniverseLift.map (pullback.fst (simplicialUndercategoryProjection x) c) ≫
+        (liftedPointSliceIso x).hom)
+      (spaceUniverseLift.map (corepresentingLeftFibration x c).hom ≫ e.hom)
+      (simplicialUndercategoryProjection (liftCorepresentingPoint x)) (e.inv ≫ spaceUniverseLift.map c) := by
+  let : PreservesLimitsOfShape WalkingCospan spaceUniverseLift.{u} := by
+    unfold spaceUniverseLift SSet.uliftFunctor SimplicialObject.whiskering
+    infer_instance
+  let t := (IsPullback.of_hasPullback (simplicialUndercategoryProjection x) c).map spaceUniverseLift.{u}
+  exact (t.of_iso (Iso.refl _) (liftedPointSliceIso x) e (Iso.refl _)
+    (Category.id_comp _).symm (Category.id_comp _).symm
+    ((Category.comp_id _).trans (liftedPointSliceIso_projection x).symm)
+    ((Category.comp_id _).trans (e.hom_inv_id_assoc _).symm))
+
+/-- Lift the original cone to the universe of the space classifier. -/
+def liftCorepresentingCone {K C : SSet.{u}} (c : simplicialRightCone K ⟶ C) :
+    simplicialRightCone ((SSet.uliftFunctor.{u + 1, u}).obj K) ⟶
+      (SSet.uliftFunctor.{u + 1, u}).obj C :=
+  (uliftJoinStdIso.{u, u + 1} K ⦋0⦌).inv ≫ spaceUniverseLift.map c
+
+set_option backward.isDefEq.respectTransparency false in
+private theorem liftedConeBase_geometric_iff {K C : SSet.{u}}
+    (x : (Δ[0] : SSet.{u}) ⟶ C) (c : simplicialRightCone K ⟶ C) :
+    simplicialGeometricWeakEquivalences
+      (corepresentingConeComparison (liftCorepresentingPoint x) (liftCorepresentingCone c)).left ↔
+    simplicialGeometricWeakEquivalences (corepresentingConeComparison x c).left := by
+  let : PreservesLimitsOfShape WalkingCospan spaceUniverseLift.{u} := by
+    unfold spaceUniverseLift SSet.uliftFunctor SimplicialObject.whiskering
+    infer_instance
+  let e := uliftJoinStdIso.{u, u + 1} K ⦋0⦌
+  let i := simplicialRightConeDiagram.app K
+  let i' := simplicialRightConeDiagram.app (spaceUniverseLift.obj K)
+  let E := corepresentingLeftFibration x c
+  let E' := corepresentingLeftFibration (liftCorepresentingPoint x) (liftCorepresentingCone c)
+  let t := liftedCorepresentingSquare x c e
+  let j := t.isoPullback
+  have hj : j.hom ≫ E'.hom = spaceUniverseLift.map E.hom ≫ e.hom := t.isoPullback_hom_snd
+  have hi : spaceUniverseLift.map i ≫ e.hom = i' := uliftJoinStdIso_inl K ⦋0⦌
+  let s := (IsPullback.of_hasPullback E.hom i).map spaceUniverseLift.{u}
+  let s' := s.of_iso (Iso.refl _) j (Iso.refl _) e
+    (Category.id_comp _).symm (Category.id_comp _).symm hj.symm
+    (hi.trans (Category.id_comp _).symm)
+  have eq : s'.isoPullback.hom ≫ pullback.fst E'.hom i' =
+      spaceUniverseLift.map (pullback.fst E.hom i) ≫ j.hom := s'.isoPullback_hom_fst
+  change simplicialGeometricWeakEquivalences (pullback.fst E'.hom i') ↔
+    simplicialGeometricWeakEquivalences (pullback.fst E.hom i)
+  rw [← simplicialGeometricWeakEquivalences.cancel_left_of_respectsIso s'.isoPullback.hom,
+    eq, simplicialGeometricWeakEquivalences.cancel_right_of_respectsIso]
+  exact simplicialGeometricWeakEquivalences_uliftFunctor_map_iff _
+
+private def restrictedCorepresentingIso {C T U : SSet.{u}} (x : (Δ[0] : SSet.{u}) ⟶ C)
+    (c : T ⟶ C) (i : U ⟶ T) :
+    corepresentingLeftFibration x (i ≫ c) ≅
+      (Over.pullback i).obj (corepresentingLeftFibration x c) :=
+  (Over.pullbackComp i c).app (Over.mk (simplicialUndercategoryProjection x))
+
+/-- The covariant Yoneda functor of the original vertex in the universe of large spaces. -/
+def corepresentingSpaces {C : SSet.{u}} (x : (Δ[0] : SSet.{u}) ⟶ C) :
+    (SSet.uliftFunctor.{u + 1, u}).obj C ⟶ spaces.{u} :=
+  printedCovariantYonedaRestriction (SSet.yonedaEquiv x)
+
+set_option backward.isDefEq.respectTransparency false in
+/-- Restricting the actual Yoneda functor classifies the original point slice on every
+diagram of the lifted ambient quasicategory. -/
+theorem corepresentingSpaces_classifies {C : SSet.{u}} [C.Quasicategory] {T : SSet.{u + 1}}
+    [T.Quasicategory] (x : (Δ[0] : SSet.{u}) ⟶ C) (c : T ⟶ (SSet.uliftFunctor.{u + 1, u}).obj C) :
+    LeftFibrationCovariantZigzag (corepresentingLeftFibration (liftCorepresentingPoint x) c)
+      (Over.mk (pullback.snd pointedSpacesProjection (c ≫ corepresentingSpaces x))) := by
+  let v := SSet.yonedaEquiv x
+  let f := realizationSingularCovariantPresentation C
+  let y := SSet.const (f.app (Opposite.op ⦋0⦌) (ULift.up v)) (X := Δ[0])
+  have hx : liftCorepresentingPoint x ≫ f = y := by
+    have hv : SSet.yonedaEquiv (liftCorepresentingPoint x) = ULift.up v := by
+      have ex : SSet.const v = x := SSet.yonedaEquiv.injective (SSet.yonedaEquiv_const v)
+      change SSet.yonedaEquiv (liftCorepresentingPoint x) = ULift.up (SSet.yonedaEquiv x)
+      rw [← ex, SSet.yonedaEquiv_const]
+      have h : (uliftStdIso.{u, u + 1} ⦋0⦌).inv ≫ spaceUniverseLift.map (SSet.const v) = SSet.const (ULift.up v) := by
+        apply SSet.yonedaEquiv.injective
+        rfl
+      rw [liftCorepresentingPoint, h, SSet.yonedaEquiv_const]
+    exact SSet.yonedaEquiv.injective (by rw [SSet.yonedaEquiv_comp, hv, SSet.yonedaEquiv_const])
+  let : (spaceUniverseLift.obj C).Quasicategory := (quasicategory_ulift_iff C).2 inferInstance
+  let B := realizationSingularCategory C.op
+  let hKan (a b : coherentYonedaLift B) : (a ⟶[SSet.{u + 1}] b).KanComplex :=
+    (LeanFormalizations.Quasicategories.kanComplex_ulift_iff _).2
+      (singularEnrichmentHom_kanComplex (topologicalCoherentRealization.obj C.op) a.down b.down)
+  let : (simplicialNerveFunctor.obj (coherentYonedaLift B)).Quasicategory :=
+    @SimplicialNerve.quasicategory
+      (ForgetEnrichment SSet.{u + 1} (coherentYonedaLift B)) _ _ hKan
+  let : (simplicialNerveFunctor.obj (coherentYonedaLift B)).op.Quasicategory :=
+    LeanFormalizations.Quasicategories.quasicategory_op
+  let m := corepresentingLeftFibrationMap f (c := c) hx rfl
+  have hM := categoricalEquivalences_corepresentingLeftFibrationMap
+    (realizationSingularCovariantPresentation_isCategoricalEquivalence C).categoricalEquivalences hx
+    (rfl : c ≫ f = c ≫ f)
+  have hl {D : SSet.{u + 1}} [D.Quasicategory] (z : Δ[0] ⟶ D) (d : T ⟶ D) :
+      LeanFormalizations.Quasicategories.leftFibrations (corepresentingLeftFibration z d).hom :=
+    (isLeftFibration_iff_leftFibrations _).1 (isLeftFibration_corepresentingLeftFibration z d)
+  let e := restrictedCorepresentingIso y f c ≪≫
+    (Over.pullback c).mapIso (realizationSingularCovariantYonedaPullbackIso v) ≪≫
+    ((Over.pullbackComp c (realizationSingularCovariantYoneda v)).app
+      (Over.mk pointedSpacesProjection)).symm
+  have he : (Over.mk (pullback.snd pointedSpacesProjection (c ≫ realizationSingularCovariantYoneda v)))
+      = (Over.mk (pullback.snd pointedSpacesProjection (c ≫ corepresentingSpaces x))) := by
+    rw [corepresentingSpaces, printedCovariantYonedaRestriction_eq]
+  rw [← he]
+  exact Relation.EqvGen.trans _ _ _
+    (Relation.EqvGen.rel _ _ ⟨hl _ _, hl _ _, m,
+      covariantHEquivalences_of_sliceUnderlyingCategoricalEquivalence m hM⟩)
+    (LeftFibrationCovariantZigzag.of_iso e (hl _ _))
+
+/-- The actual comparison for any space-valued classifier of the lifted point slice. -/
+theorem isColimitDiagram_iff_geometric_liftedCorepresentingCone {K C : SSet.{u}}
+    [C.Quasicategory] (x : (Δ[0] : SSet.{u}) ⟶ C) (c : simplicialRightCone K ⟶ C)
+    (d : simplicialRightCone ((SSet.uliftFunctor.{u + 1, u}).obj K) ⟶ spaces.{u})
+    (hd : LeftFibrationCovariantZigzag
+      (corepresentingLeftFibration (liftCorepresentingPoint x) (liftCorepresentingCone c))
+      (Over.mk (pullback.snd pointedSpacesProjection d))) :
+    IsColimitDiagram d ↔ simplicialGeometricWeakEquivalences (corepresentingConeComparison x c).left := by
+  let : (spaceUniverseLift.obj C).Quasicategory := (quasicategory_ulift_iff C).2 inferInstance
+  let : FunctorToTypes.Small.{u} (spaceUniverseLift.obj K) := fun _ ↦
+    inferInstanceAs (Small.{u} (ULift.{u + 1} _))
+  exact (isColimitDiagram_iff_geometric_corepresentingConeComparison _ _ d hd).trans
+    (liftedConeBase_geometric_iff x c)
+
+set_option backward.isDefEq.respectTransparency false in
+/-- A cone sent to large spaces by the printed corepresentable functor is a
+colimit precisely when the original total-space comparison is a weak equivalence. -/
+theorem isColimitDiagram_corepresentingSpaces_iff {K C : SSet.{u}}
+    [K.Quasicategory] [C.Quasicategory] (x : (Δ[0] : SSet.{u}) ⟶ C)
+    (c : simplicialRightCone K ⟶ C) :
+    IsColimitDiagram (liftCorepresentingCone c ≫ corepresentingSpaces x) ↔
+      simplicialGeometricWeakEquivalences (corepresentingConeComparison x c).left := by
+  let : (Δ[0] : SSet.{u + 1}).KanComplex :=
+    LeanFormalizations.Quasicategories.kanComplex_standardPoint
+  let : (Δ[0] : SSet.{u + 1}).Quasicategory := inferInstance
+  let : (spaceUniverseLift.obj K).Quasicategory := (quasicategory_ulift_iff K).2 inferInstance
+  let : (simplicialRightCone (spaceUniverseLift.obj K)).Quasicategory :=
+    LeanFormalizations.Quasicategories.quasicategory_simplicialJoin (spaceUniverseLift.obj K) (Δ[0] : SSet.{u + 1})
+  exact isColimitDiagram_iff_geometric_liftedCorepresentingCone x c _
+    (corepresentingSpaces_classifies x (liftCorepresentingCone c))
+
+/-- Small `κ`-filtered colimits with indexing shapes small in universe `shape`. -/
+@[expose] def HasSmallKappaFilteredColimits (C : SSet.{u}) (κ : Cardinal.{v}) : Prop :=
+  ∀ {K : SSet.{u}} [FunctorToTypes.Small.{shape} K], IsKappaFiltered K κ →
+    ∀ f : K ⟶ C, ∃ c : simplicialRightCone K ⟶ C,
+      simplicialRightConeDiagram.app K ≫ c = f ∧ IsColimitDiagram c
+
+/-- Preservation of the original small `κ`-filtered colimit cones. -/
+@[expose] def PreservesSmallKappaFilteredColimits {C D : SSet.{u}} (f : C ⟶ D) (κ : Cardinal.{v}) : Prop :=
+  ∀ {K : SSet.{u}} [FunctorToTypes.Small.{shape} K], IsKappaFiltered K κ →
+    ∀ c : simplicialRightCone K ⟶ C, IsColimitDiagram c → IsColimitDiagram (c ≫ f)
+
+/-- The space-valued compactness of HTT 5.3.4.5, tested on small `κ`-filtered
+colimit cones and using large spaces in the universe of the ambient category. -/
+@[expose] def IsSmallKappaCompact {C : SSet.{u}} (x : (Δ[0] : SSet.{u}) ⟶ C) (κ : Cardinal.{v}) : Prop :=
+  ∀ {K : SSet.{u}} [FunctorToTypes.Small.{shape} K], IsKappaFiltered K κ →
+    ∀ c : simplicialRightCone K ⟶ C, IsColimitDiagram c →
+      IsColimitDiagram (liftCorepresentingCone c ≫ corepresentingSpaces x)
+
+/-- In the ambient shape universe, the geometric Book criterion is
+equivalent to preservation by the actual space-valued corepresentable. -/
+theorem isSmallKappaCompact_iff_isKappaCompact {C : SSet.{u}} [C.Quasicategory]
+    (x : (Δ[0] : SSet.{u}) ⟶ C) (κ : Cardinal.{v}) :
+    IsSmallKappaCompact.{u, v, u} x κ ↔ IsKappaCompact x κ := by
+  constructor
+  · intro h K hK c hc
+    let : K.Quasicategory := hK.1
+    exact (isColimitDiagram_corepresentingSpaces_iff x c).1 (h hK c hc)
+  · intro h K _ hK c hc
+    let : K.Quasicategory := hK.1
+    exact (isColimitDiagram_corepresentingSpaces_iff x c).2 (h hK c hc)
+
+/-- HTT Lemma 5.4.5.7. In the original Joyal homotopy Cartesian square, the
+apex admits small `κ`-filtered colimits. An object of the apex is `κ`-compact
+if its two projections and their common image are `κ`-compact. Here `shape`
+bounds the indexing shapes and `u` bounds the ambient categories and the
+values of the corepresentable functors. The regular cardinal is independent
+of both bounds. Each `κ`-filtered shape includes its regularity witness. -/
+theorem IsJoyalHomotopyCartesian.smallKappaFilteredColimits_and_compactObjects
+    {P A B S : SSet.{u}} {a : P ⟶ A} {b : P ⟶ B} {p : A ⟶ S} {q : B ⟶ S}
+    [P.Quasicategory] [A.Quasicategory] [B.Quasicategory] [S.Quasicategory]
+    {κ : Cardinal.{v}} (h : IsJoyalHomotopyCartesian a b p q)
+    (_hκ : κ.IsRegular)
+    (hA : HasSmallKappaFilteredColimits.{u, v, shape} A κ)
+    (hB : HasSmallKappaFilteredColimits.{u, v, shape} B κ)
+    (hp : PreservesSmallKappaFilteredColimits.{u, v, shape} p κ)
+    (hq : PreservesSmallKappaFilteredColimits.{u, v, shape} q κ) :
+    HasSmallKappaFilteredColimits.{u, v, shape} P κ ∧
+      ∀ x : (Δ[0] : SSet.{u}) ⟶ P,
+        IsSmallKappaCompact.{u, v, shape} (x ≫ a) κ →
+        IsSmallKappaCompact.{u, v, shape} (x ≫ b) κ →
+        IsSmallKappaCompact.{u, v, shape} ((x ≫ b) ≫ q) κ →
+        IsSmallKappaCompact.{u, v, shape} x κ := by
+  have colimits {K : SSet.{u}} [FunctorToTypes.Small.{shape} K] (hK : IsKappaFiltered K κ)
+      (f : K ⟶ P) := h.colimitDiagrams (hA hK) (hB hK) (hp hK) (hq hK) f
+  refine ⟨fun hK f ↦ (colimits hK f).2, ?_⟩
+  intro x hxA hxB hxS K _ hK c hc
+  let : K.Quasicategory := hK.1
+  obtain ⟨hcA, hcB⟩ := ((colimits hK (simplicialRightConeDiagram.app K ≫ c)).1 c rfl).1 hc
+  have hcS := hq hK (c ≫ b) hcB
+  apply (isColimitDiagram_corepresentingSpaces_iff x c).2
+  exact h.corepresentingConeComparison_geometric x hK c
+    ((isColimitDiagram_corepresentingSpaces_iff _ _).1 (hxA hK _ hcA))
+    ((isColimitDiagram_corepresentingSpaces_iff _ _).1 (hxB hK _ hcB))
+    ((isColimitDiagram_corepresentingSpaces_iff _ _).1 (hxS hK _ hcS))
+
+end SpaceValuedCompactness
 
 end HigherToposTheory
