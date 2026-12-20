@@ -3,7 +3,7 @@ module
 public import HigherToposTheory.Chapter5.AccessibilityRankChangeCover
 public import HigherToposTheory.Chapter5.IndDensityClassifierComparison
 public import HigherToposTheory.Chapter5.IndUniversalProperty
-import all HigherToposTheory.Chapter5.IndUniversalProperty
+import all HigherToposTheory.Chapter5.IndUniversalPropertyFixedAmbient
 public import HigherToposTheory.Chapter5.IndEquivalenceCriterion
 import all HigherToposTheory.Chapter5.IndEquivalenceCriterion
 import HigherToposTheory.Chapter4.FullSubcategoryFactorization
@@ -75,10 +75,7 @@ theorem exists_printedInd_equivalence_of_small_compact_model
   obtain ⟨k, hkj, hjk⟩ := (SSet.categoricalEquivalences_iff_exists_inverse j).1 hj
   have hk := (SSet.categoricalEquivalences_iff_exists_inverse k).2 ⟨j, hjk, hkj⟩
   let f₀ := k ≫ g ≫ Q.ι
-  have hDensity : IndUniversalProperty.OriginalCommaIndicesFiltered A τ :=
-    fun _ h ↦ h.isKappaFiltered_printedYonedaDensityIndex
-  obtain ⟨F, hF, hKan⟩ := IndUniversalProperty.exists_isPointwiseLeftKan_of_originalCommaIndicesFiltered
-    hτ hC hDensity f₀
+  obtain ⟨F, hF, hKan⟩ := IndUniversalProperty.exists_isPointwiseLeftKan hτ hC f₀
   have hcont : PreservesSmallKappaFilteredColimits.{u + 1, v, u} F τ := by
     intro K _ hK c hc
     exact IndUniversalProperty.preservesSmallKappaFilteredColimits_of_isPointwiseLeftKan hτ hKan hK c hc
@@ -126,9 +123,7 @@ theorem exists_printedInd_equivalence_of_small_compact_model
     have h := (SSet.mapHomotopyCategory Q.ι).mapIso e
     exact hreplete ⟨(eqToIso (congrArg (fun t : B ⟶ C ↦
       SSet.HomotopyCategory.mk (t.app (op ⦋0⦌) z')) hf)) ≪≫ h⟩ (himage z')
-  have hPres (x : D _⦋0⦌) : HasIndYonedaPresentation hτ x :=
-    hasIndYonedaPresentation_of_filteredDensity hτ x (hDensity _ ((mem_indObjects_obj_zero _ _ _).1 x.property))
-  have he := (printedInd_equivalenceCriterion_of_presentations hτ F hC hcont hPres).2.2
+  have he := (printedInd_equivalenceCriterion hτ F hC hcont).2.2
     ⟨hff, fun x ↦ hvertices (ULift.up x), hgenerate⟩
   exact ⟨F, hcont, he.categoricalEquivalences⟩
 
