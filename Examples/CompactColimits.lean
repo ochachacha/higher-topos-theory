@@ -10,8 +10,8 @@ import LeanFormalizations.Quasicategories.SimplicialJoinQuasicategory
 /-!
 A cone on the actual walking arrow in the walking isomorphism. Its
 underlying diagram distinguishes the two vertices and its original apex is
-the target vertex. The simplicial universe is one and the filtering
-cardinal lies in universe two.
+the target vertex. The test uses indexing shapes small in universe zero,
+a simplicial universe of one, and a filtering cardinal in universe two.
 -/
 
 open CategoryTheory Limits MonoidalCategory MorphismProperty Opposite SSet HigherToposTheory
@@ -139,14 +139,25 @@ example : IsColimitDiagram originalCone ∧
     (stdSimplex.δ (1 : Fin 2) ≫ simplicialRightConeDiagram.app Arrow ≫ originalCone ≠
       stdSimplex.δ (0 : Fin 2) ≫ simplicialRightConeDiagram.app Arrow ≫ originalCone) ∧
     simplicialRightConePoint.app Arrow ≫ originalCone = (SSet.const coherentIso.x₁ : Point ⟶ I) ∧
-    IsKappaCompact (simplicialRightConePoint.app Arrow ≫ originalCone) Cardinal.aleph0.{2} := by
+    IsSmallKappaCompact.{1, 2, 0}
+      (simplicialRightConePoint.app Arrow ≫ originalCone) Cardinal.aleph0.{2} := by
   have hc := givenCone_colimit originalCone
   have hsize : IsKappaSmall Arrow Cardinal.aleph0.{2} :=
     hasCardinalLT_of_finite Arrow.N _ le_rfl
   refine ⟨hc, distinct_endpoints, apex_eq, ?_⟩
-  have h : IsKappaCompact (simplicialRightConePoint.app Arrow ≫ originalCone) Cardinal.aleph0.{2} :=
-    isKappaCompact_colimitConePoint walkingIso_filteredColimits hsize originalCone hc
-      (fun x ↦ walkingIso_vertex_compact (SSet.const x ≫ simplicialRightConeDiagram.app Arrow ≫ originalCone))
+  let p := simplicialRightConeDiagram.app Arrow ≫ originalCone
+  have hP : IsKappaCompact (diagramPoint p) Cardinal.aleph0.{2} :=
+    isKappaCompact_diagramPoint_of_vertexwise walkingIso_filteredColimits hsize p
+      (fun x ↦ walkingIso_vertex_compact (SSet.const x ≫ p))
+  have hP' : IsSmallKappaCompact.{1, 2, 0} (diagramPoint p) Cardinal.aleph0.{2} := by
+    intro L _ hL c hcolimit
+    let : L.Quasicategory := hL.1
+    exact (isColimitDiagram_corepresentingSpaces_iff _ _).2 (hP hL c hcolimit)
+  have hSmall : HasSmallKappaFilteredColimits.{1, 2, 0} I Cardinal.aleph0.{2} :=
+    fun hL p ↦ walkingIso_filteredColimits.exists_colimit hL p
+  have h : IsSmallKappaCompact.{1, 2, 0}
+      (simplicialRightConePoint.app Arrow ≫ originalCone) Cardinal.aleph0.{2} :=
+    isSmallKappaCompact_colimitConePoint_of_diagramPoint hSmall originalCone hc hP'
   exact @h
 
 end

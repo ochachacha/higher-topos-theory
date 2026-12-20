@@ -21,6 +21,8 @@ example : List Lean.Name := [
   ``fatDiagramDiagonalIso,
   ``colimitUndercategoryToDiagram,
   ``colimitUndercategoryToApex,
+  ``isSmallKappaCompactLeftFibration_point_iff,
+  ``isSmallKappaCompact_colimitConePoint_of_diagramPoint,
   ``isKappaCompact_colimitConePoint]
 
 -- InitialObjectsHomotopyPullbacks

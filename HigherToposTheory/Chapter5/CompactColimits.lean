@@ -24,7 +24,7 @@ open CategoryTheory Limits MonoidalCategory MonoidalClosed Opposite SSet
 open LeanFormalizations.Quasicategories
 open scoped Simplicial
 
-universe u v
+universe u v shape
 
 namespace HigherToposTheory
 
@@ -32,58 +32,53 @@ noncomputable section
 
 variable {K C : SSet.{u}}
 
-/-- The actual constant-diagram functor preserves the original
+/-- The actual constant-diagram functor preserves the original small
 filtered colimit cones. -/
-theorem HasKappaFilteredColimits.isKappaContinuous_functorDiagonal
-    {κ : Cardinal.{v}} (hC : HasKappaFilteredColimits C κ) (K : SSet.{u}) :
-    IsKappaContinuous (functorDiagonal K C) κ where
-  domain := hC
-  codomain := (hC.diagramCategory K).quasicategory
-  preserves_colimit hL c hc := by
-    let : C.Quasicategory := hC.quasicategory
-    apply (isColimitDiagram_functorSimplicialSet_iff (c ≫ functorDiagonal K C)
-      (fun x ↦ hC.exists_colimit hL _)).2
-    intro x
-    have he : functorDiagonal K C ≫ evalAtVertex x C = 𝟙 C := by
-      rw [comp_evalAtVertex, uncurry_functorDiagonal, CartesianMonoidalCategory.lift_snd]
-    have he' : (c ≫ functorDiagonal K C) ≫ evalAtVertex x C = c :=
-      (Category.assoc _ _ _).trans ((congrArg (c ≫ ·) he).trans (Category.comp_id c))
-    exact (congrArg IsColimitDiagram he').mpr hc
+theorem HasSmallKappaFilteredColimits.preserves_functorDiagonal [C.Quasicategory]
+    {κ : Cardinal.{v}} (hC : HasSmallKappaFilteredColimits.{u, v, shape} C κ) (K : SSet.{u}) :
+    PreservesSmallKappaFilteredColimits.{u, v, shape} (functorDiagonal K C) κ := by
+  intro L _ hL c hc
+  apply (isColimitDiagram_functorSimplicialSet_iff (c ≫ functorDiagonal K C)
+    (fun x ↦ hC hL _)).2
+  intro x
+  have he : functorDiagonal K C ≫ evalAtVertex x C = 𝟙 C := by
+    rw [comp_evalAtVertex, uncurry_functorDiagonal, CartesianMonoidalCategory.lift_snd]
+  have he' : (c ≫ functorDiagonal K C) ≫ evalAtVertex x C = c :=
+    (Category.assoc _ _ _).trans ((congrArg (c ≫ ·) he).trans (Category.comp_id c))
+  exact (congrArg IsColimitDiagram he').mpr hc
 
-/-- A diagram with compact values at every vertex has compact
-undercategory projection. The strict pullback of the diagram point's
-corepresenting fibration uses the original constant-diagram diagonal. -/
-theorem isKappaCompactLeftFibration_diagramUndercategory {κ : Cardinal.{v}}
-    (hC : HasKappaFilteredColimits C κ)
-    (hK : LeanFormalizations.Quasicategories.IsKappaSmall K κ)
-    (p : K ⟶ C) (hp : ∀ x : K _⦋0⦌, IsKappaCompact ((SSet.const x : Δ[0] ⟶ K) ≫ p) κ) :
-    IsKappaCompactLeftFibration (Over.mk (simplicialUndercategoryProjection p)) κ := by
-  let : C.Quasicategory := hC.quasicategory
+/-- Compactness of the original diagram point implies compactness of its
+undercategory projection. The corepresenting fibration is pulled back
+along the original constant-diagram diagonal. -/
+theorem isSmallKappaCompactLeftFibration_diagramUndercategory_of_diagramPoint [C.Quasicategory]
+    {κ : Cardinal.{v}} (hC : HasSmallKappaFilteredColimits.{u, v, shape} C κ)
+    (p : K ⟶ C) (hP : IsSmallKappaCompact.{u, v, shape} (diagramPoint p) κ) :
+    IsSmallKappaCompactLeftFibration.{u, v, shape} (Over.mk (simplicialUndercategoryProjection p)) κ := by
   let D := (ihom K).obj C
-  let : D.Quasicategory := (hC.diagramCategory K).quasicategory
+  let : D.Quasicategory := quasicategory_ihom _ _
   let P := diagramPoint p
   let x := SSet.yonedaEquiv P
-  have hP : P = SSet.const x :=
+  have hPconst : P = SSet.const x :=
     (SSet.yonedaEquiv.symm_apply_apply P).symm.trans (SSet.yonedaEquiv_symm_zero x)
   let E := Over.mk (simplicialUndercategoryProjection P)
   let E' := Over.mk (fixedSourceArrowsTarget x)
-  let m : E ⟶ E' := Over.homMk (undercategoryToFixedSource hP)
-    (undercategoryToFixedSource_projection hP)
-  have hE : IsKappaCompactLeftFibration E κ :=
-    (isKappaCompactLeftFibration_point_iff P κ).2 (isKappaCompact_diagramPoint_of_vertexwise hC hK p hp)
-  have hE' := (isKappaCompactLeftFibration_iff_of_categoricalEquivalence m hE.isLeftFibration
+  let m : E ⟶ E' := Over.homMk (undercategoryToFixedSource hPconst)
+    (undercategoryToFixedSource_projection hPconst)
+  have hE : IsSmallKappaCompactLeftFibration.{u, v, shape} E κ :=
+    (isSmallKappaCompactLeftFibration_point_iff P κ).2 hP
+  have hE' := (isSmallKappaCompactLeftFibration_iff_of_categoricalEquivalence m hE.isLeftFibration
     ((isLeftFibration_iff_leftFibrations _).2 (leftFibrations_fixedSourceArrowsTarget x))
-    (categoricalEquivalences_undercategoryToFixedSource hP) κ).1 hE
-  have hPull : IsKappaCompactLeftFibration (diagonalCylinder p) κ :=
-    hE'.pullback (hC.isKappaContinuous_functorDiagonal K)
+    (categoricalEquivalences_undercategoryToFixedSource hPconst) κ).1 hE
+  have hPull : IsSmallKappaCompactLeftFibration.{u, v, shape} (diagonalCylinder p) κ :=
+    hE'.pullback (hC.preserves_functorDiagonal K)
   let e := fatDiagramDiagonalIso p
   let : IsIso e.hom.left := inferInstanceAs (IsIso ((Over.forget C).map e.hom))
-  have hFat := (isKappaCompactLeftFibration_iff_of_categoricalEquivalence e.hom
+  have hFat := (isSmallKappaCompactLeftFibration_iff_of_categoricalEquivalence e.hom
     (isLeftFibration_fatUndercategoryProjection p) hPull.isLeftFibration
     (categoricalEquivalences.of_isIso _) κ).2 hPull
   let comparison : Over.mk (simplicialUndercategoryProjection p) ⟶ Over.mk (fatUndercategoryProjection p) :=
     Over.homMk (fatUndercategoryComparison p) (fatUndercategoryComparison_projection p)
-  exact (isKappaCompactLeftFibration_iff_of_categoricalEquivalence comparison
+  exact (isSmallKappaCompactLeftFibration_iff_of_categoricalEquivalence comparison
     (isLeftFibration_simplicialUndercategoryProjection p) hFat.isLeftFibration
     (categoricalEquivalences_fatUndercategoryComparison p) κ).2 hFat
 
@@ -129,8 +124,30 @@ private theorem categoricalEquivalence_of_trivialKanFibration {A B : SSet.{u}} {
   apply categoricalEquivalence_of_rlp_monomorphisms
   exact trivialKanFibrations_eq_rlp_monomorphisms ▸ hf
 
-/-- **HTT Corollary 5.3.4.15.** The original apex of an existing small
-colimit of compact objects is compact. -/
+/-- The original colimit apex is small compact whenever the original
+diagram point is small compact. -/
+theorem isSmallKappaCompact_colimitConePoint_of_diagramPoint [C.Quasicategory]
+    {κ : Cardinal.{v}} (hC : HasSmallKappaFilteredColimits.{u, v, shape} C κ)
+    (q : simplicialRightCone K ⟶ C) (hq : IsColimitDiagram q)
+    (hP : IsSmallKappaCompact.{u, v, shape} (diagramPoint (simplicialRightConeDiagram.app K ≫ q)) κ) :
+    IsSmallKappaCompact.{u, v, shape} (simplicialRightConePoint.app K ≫ q) κ := by
+  let p := simplicialRightConeDiagram.app K ≫ q
+  let z := simplicialRightConePoint.app K ≫ q
+  have h' := isSmallKappaCompactLeftFibration_diagramUndercategory_of_diagramPoint hC p hP
+  have hQ := (isSmallKappaCompactLeftFibration_iff_of_categoricalEquivalence (colimitUndercategoryToDiagram q)
+    (isLeftFibration_simplicialUndercategoryProjection q) h'.isLeftFibration
+    (categoricalEquivalence_of_trivialKanFibration (trivialKanFibrations_colimitUndercategoryToDiagram q hq))
+    κ).2 h'
+  have hZ : IsSmallKappaCompact.{u, v, shape} z κ :=
+    (isSmallKappaCompactLeftFibration_point_iff z κ).1
+      ((isSmallKappaCompactLeftFibration_iff_of_categoricalEquivalence (colimitUndercategoryToApex q)
+        hQ.isLeftFibration (isLeftFibration_simplicialUndercategoryProjection z)
+        (categoricalEquivalence_of_trivialKanFibration (trivialKanFibrations_colimitUndercategoryToApex q))
+        κ).1 hQ)
+  exact @hZ
+
+/-- HTT Corollary 5.3.4.15 with the filtering shapes bounded by the
+ambient simplicial universe. -/
 theorem isKappaCompact_colimitConePoint {κ : Cardinal.{v}} (hC : HasKappaFilteredColimits C κ)
     (hK : LeanFormalizations.Quasicategories.IsKappaSmall K κ)
     (q : simplicialRightCone K ⟶ C) (hq : IsColimitDiagram q)
@@ -138,20 +155,13 @@ theorem isKappaCompact_colimitConePoint {κ : Cardinal.{v}} (hC : HasKappaFilter
       simplicialRightConeDiagram.app K ≫ q) κ) :
     IsKappaCompact (simplicialRightConePoint.app K ≫ q) κ := by
   let : C.Quasicategory := hC.quasicategory
-  let p := simplicialRightConeDiagram.app K ≫ q
-  let z := simplicialRightConePoint.app K ≫ q
-  have hP := isKappaCompactLeftFibration_diagramUndercategory hC hK p hp
-  have hQ := (isKappaCompactLeftFibration_iff_of_categoricalEquivalence (colimitUndercategoryToDiagram q)
-    (isLeftFibration_simplicialUndercategoryProjection q) hP.isLeftFibration
-    (categoricalEquivalence_of_trivialKanFibration (trivialKanFibrations_colimitUndercategoryToDiagram q hq))
-    κ).2 hP
-  have hZ : IsKappaCompact z κ :=
-    (isKappaCompactLeftFibration_point_iff z κ).1
-      ((isKappaCompactLeftFibration_iff_of_categoricalEquivalence (colimitUndercategoryToApex q)
-        hQ.isLeftFibration (isLeftFibration_simplicialUndercategoryProjection z)
-        (categoricalEquivalence_of_trivialKanFibration (trivialKanFibrations_colimitUndercategoryToApex q))
-        κ).1 hQ)
-  exact @hZ
+  let : ((ihom K).obj C).Quasicategory := quasicategory_ihom _ _
+  have hC' : HasSmallKappaFilteredColimits.{u, v, u} C κ :=
+    fun hL f ↦ hC.exists_colimit hL f
+  apply (isSmallKappaCompact_iff_isKappaCompact _ κ).1
+  exact isSmallKappaCompact_colimitConePoint_of_diagramPoint hC' q hq
+    ((isSmallKappaCompact_iff_isKappaCompact _ κ).2
+      (isKappaCompact_diagramPoint_of_vertexwise hC hK _ hp))
 
 end
 
