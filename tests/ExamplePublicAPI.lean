@@ -916,3 +916,16 @@ example : List Lean.Name := [
   ``isHFinal_iff_contravariantHEquivalences_rightFibrationPointInclusion,
   ``rightFibrationClassifierRepresentingMap_eq_action,
   ``rightFibrationClassifierValuePoint_comp_fiberComparison]
+
+-- OrthogonalityAdjunction
+example : List Lean.Name :=
+  [ ``QuasicategoryAdjunction.isOrthogonal_iff
+  , ``IsQuasicategoryLeftAdjoint.isOrthogonal_iff
+  , ``isOrthogonal_iff_of_categoricalEquivalence
+  , ``orthogonalitySourceSliceMap_projection
+  , ``orthogonalitySourceSliceMap_vertex
+  , ``isIso_orthogonalityFiberMap_sourceCoordinate
+  , ``orthogonalityFiberMap_target
+  , ``orthogonalityLiftingSpaceIso_hom_fst
+  , ``orthogonalityLiftingSpace_contractible_iff
+  ]
