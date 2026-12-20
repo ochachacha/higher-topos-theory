@@ -2,6 +2,7 @@ module
 
 import HigherToposTheory.Chapter2.RelativeCones
 public import HigherToposTheory.Chapter2.CoherentFirstFiberComparison
+public import HigherToposTheory.Chapter1.GeometricKanComparison
 import HigherToposTheory.Chapter4.RightMappingComparisonConsequences
 import HigherToposTheory.Chapter4.ConcreteJoin
 import all LeanFormalizations.Quasicategories.SimplicialJoinQuasicategory
@@ -1124,11 +1125,31 @@ private theorem isIso_relativeRightConeFiberLift_toBox (p : X ⟶ C) (s : C _⦋
   have : IsIso (f ≫ eqToHom hxy) := h.symm ▸ isIso_boxRightMappingLift p s
   exact IsIso.of_isIso_comp_right f (eqToHom hxy)
 
-/-- For a right fibration over a quasicategory, the first-fiber map into the
-coherent straightening is monic in the Kan homotopy category. -/
-theorem mono_coherentFirstFiberComparison_of_rightFibrations [C.Quasicategory]
-    (p : X ⟶ C) (hp : rightFibrations p) (s : C _⦋0⦌) :
-    Mono (toKanHomotopyCategory.map (coherentFirstFiberComparison p (𝟙 (coherentRealization.obj C)) s)) := by
+/-- The rectangular relative right cone of the original simplicial map. -/
+def rectangularRightCone (p : X ⟶ C) : SSet.{u} :=
+  coneBoxSSet p
+
+/-- The original attached cone maps to the rectangular cone by taking families
+that are constant in the cone-point block. -/
+def relativeRightConeToRectangular (p : X ⟶ C) :
+    simplicialRelativeRightCone p ⟶ rectangularRightCone p :=
+  relativeRightConeToBox p
+
+/-- The map on the coherent Hom from the original label to the original apex,
+induced by the constant-family map to the rectangular cone. -/
+def relativeRightConeToRectangularHomMap (p : X ⟶ C) (s : C _⦋0⦌) :=
+  realizedHomMap coherentRealization coherentRealizationObjectsIso (relativeRightConeToRectangular p)
+    (x := simplicialRelativeRightConeLabel p s) (y := simplicialRelativeRightConeApex p) rfl rfl
+
+/-- Over a quasicategory, the original first-fiber map followed by the identity-cone
+isomorphism and the actual rectangular-cone Hom map is a geometric weak equivalence. -/
+theorem simplicialGeometricWeakEquivalences_coherentFirstFiberComparison_comp_rectangular
+    [C.Quasicategory] (p : X ⟶ C) (hp : rightFibrations p) (s : C _⦋0⦌) :
+    simplicialGeometricWeakEquivalences
+      (coherentFirstFiberComparison p (𝟙 (coherentRealization.obj C)) s ≫
+        homMap (coherentRelativeConeIdentityIso p).hom
+          (coherentRelativeConeIdentityIso_label p s) (coherentRelativeConeIdentityIso_apex p) ≫
+        relativeRightConeToRectangularHomMap p s) := by
   let : (coneBoxSSet p).Quasicategory := quasicategory_coneBox hp
   let x := simplicialRelativeRightConeLabel p s
   let y := simplicialRelativeRightConeApex p
@@ -1144,13 +1165,40 @@ theorem mono_coherentFirstFiberComparison_of_rightFibrations [C.Quasicategory]
     rw [← Category.assoc, coherentFirstFiberComparison_identity, Category.assoc,
       ← rightMappingComparison_naturality f x y, Functor.map_comp, Category.assoc]
   have h₁ := isIso_relativeRightConeFiberLift_toBox p s
-  have h₂ := isIso_toKanHomotopyCategory_map_of_simplicialGeometricWeakEquivalences _
-    (simplicialGeometricWeakEquivalences_rightMappingComparison (f.app (op ⦋0⦌) x) (f.app (op ⦋0⦌) y))
-  have : IsIso (toKanHomotopyCategory.map (coherentFirstFiberComparison p I s) ≫
-      toKanHomotopyCategory.map (j ≫ q)) := by
-    rw [← Functor.map_comp, he, Functor.map_comp]
-    infer_instance
-  exact mono_of_mono _ (toKanHomotopyCategory.map (j ≫ q))
+  change simplicialGeometricWeakEquivalences (coherentFirstFiberComparison p I s ≫ j ≫ q)
+  rw [he, simplicialGeometricWeakEquivalences_iff_isIso_toKanHomotopyCategory_map, Functor.map_comp]
+  let : IsIso (toKanHomotopyCategory.map (rightMappingComparison
+      (f.app (op ⦋0⦌) x) (f.app (op ⦋0⦌) y))) :=
+    isIso_toKanHomotopyCategory_map_of_simplicialGeometricWeakEquivalences _
+      (simplicialGeometricWeakEquivalences_rightMappingComparison
+        (f.app (op ⦋0⦌) x) (f.app (op ⦋0⦌) y))
+  infer_instance
+
+/-- For a right fibration over a quasicategory, the first-fiber map splits in the
+Kan homotopy category, using the map into the actual rectangular cone. -/
+theorem isSplitMono_coherentFirstFiberComparison_of_quasicategory [C.Quasicategory]
+    (p : X ⟶ C) (hp : rightFibrations p) (s : C _⦋0⦌) :
+    IsSplitMono
+      (toKanHomotopyCategory.map (coherentFirstFiberComparison p (𝟙 (coherentRealization.obj C)) s)) := by
+  let f := coherentFirstFiberComparison p (𝟙 (coherentRealization.obj C)) s
+  let g := homMap (coherentRelativeConeIdentityIso p).hom
+    (coherentRelativeConeIdentityIso_label p s) (coherentRelativeConeIdentityIso_apex p) ≫
+    relativeRightConeToRectangularHomMap p s
+  let : IsIso (toKanHomotopyCategory.map (f ≫ g)) :=
+    isIso_toKanHomotopyCategory_map_of_simplicialGeometricWeakEquivalences _
+      (simplicialGeometricWeakEquivalences_coherentFirstFiberComparison_comp_rectangular p hp s)
+  refine IsSplitMono.mk' ⟨toKanHomotopyCategory.map g ≫ inv (toKanHomotopyCategory.map (f ≫ g)), ?_⟩
+  change toKanHomotopyCategory.map f ≫ toKanHomotopyCategory.map g ≫
+    inv (toKanHomotopyCategory.map (f ≫ g)) = 𝟙 _
+  rw [← Functor.map_comp_assoc, IsIso.hom_inv_id]
+
+/-- For a right fibration over a quasicategory, the first-fiber map into the
+coherent straightening is monic in the Kan homotopy category. -/
+theorem mono_coherentFirstFiberComparison_of_rightFibrations [C.Quasicategory]
+    (p : X ⟶ C) (hp : rightFibrations p) (s : C _⦋0⦌) :
+    Mono (toKanHomotopyCategory.map (coherentFirstFiberComparison p (𝟙 (coherentRealization.obj C)) s)) := by
+  let := isSplitMono_coherentFirstFiberComparison_of_quasicategory p hp s
+  infer_instance
 
 private def coneBoxSliceAdjoint (p : X ⟶ C) :
     (simplicialJoinUnderRight Δ[0]).obj X ⟶ Under.mk (coneBoxTip p) :=
