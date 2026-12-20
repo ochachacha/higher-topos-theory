@@ -6,6 +6,22 @@ import HigherToposTheory
 
 open CategoryTheory HigherToposTheory SSet
 
+-- DerivedKanColimitComparison
+example : List Lean.Name := [
+  ``ProjectiveKanDiagram,
+  ``projectiveKanDerivedColimitComparison,
+  ``isLeftDerivedFunctor_projectiveKanDerivedColimit,
+  ``strictKanCoconeNerve_leg,
+  ``strictKanCoconeNerve_apex,
+  ``strictKanCoconeNerve_reindex,
+  ``isColimitDiagram_strictKanCoconeNerve_iff_of_weakEquivalence,
+  ``projectiveKanColimitConeComparison,
+  ``projectiveKanColimitCone_reindex,
+  ``projectiveKanDiagramFamily_vertex,
+  ``projectiveKanColimitConeFamily_base,
+  ``projectiveKanColimitFamily_eq,
+  ``areHomotopic_projectiveKanColimitFamily]
+
 -- EffectiveIdempotentRestriction
 example : List Lean.Name := [
   ``Idempotent.IsEffective,
