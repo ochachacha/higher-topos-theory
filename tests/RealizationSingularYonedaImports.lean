@@ -14,6 +14,8 @@ example : List Lean.Name :=
     ``realizationSingularCovariantPresentation_colimitApex,
     ``isWeaklyContractible_colimitApex_of_realizationSingularCovariantYoneda,
     ``printedYonedaProductComparison, ``printedYonedaLabel, ``printedYonedaMap,
+    ``printedYonedaEmbedding, ``printedYonedaEmbedding_evaluation, ``printedYonedaObject_unit,
+    ``printedYonedaRightMappingFamily_evaluation, ``printedYonedaEvaluationLabel_identity,
     ``printedCovariantYonedaRestriction_eq, ``printedCovariantYonedaRestriction_zigzag,
     ``isWeaklyContractible_pointedPullback_of_printedCovariantYoneda,
     ``isWeaklyContractible_colimitApex_of_printedCovariantYoneda,
