@@ -123,12 +123,12 @@ theorem simplexLiftConditions_subcomplexDiagram_iff (A : I →o K.Subcomplex) :
       isEquivalence_degenerateSimplexLiftInclusion A hσ
     exact simplicialGeometricWeakEquivalences_nerveMap_of_isEquivalence _
 
-/-- In a directed cover, the nerve of the actual simplex-lift category is weakly
-contractible. The containing stages form a nonempty directed subposet. -/
-theorem isWeaklyContractible_nerve_simplexLiftCategory_subcomplexDiagram
+/-- The stages of a directed cover containing a simplex form a nonempty directed poset,
+so their nerve is weakly contractible. -/
+theorem isWeaklyContractible_nerve_containingStages
     [IsDirectedOrder I] (A : I →o K.Subcomplex) (hCover : (⨆ i, A i) = ⊤)
     {n : ℕ} (σ : K _⦋n⦌) :
-    IsWeaklyContractible (nerve (SimplexLiftCategory (subcomplexDiagram A) σ)) := by
+    IsWeaklyContractible (nerve (ContainingStages A σ)) := by
   have hσ : σ ∈ (⨆ i, A i).obj (op ⦋n⦌) := by rw [hCover]; trivial
   obtain ⟨i, hi⟩ : ∃ i, σ ∈ (A i).obj (op ⦋n⦌) := by
     simpa only [Subfunctor.iSup_obj, Set.mem_iUnion] using hσ
@@ -142,7 +142,15 @@ theorem isWeaklyContractible_nerve_simplexLiftCategory_subcomplexDiagram
     let : Finite S := (hasCardinalLT_aleph0_iff S).1 hS
     obtain ⟨b, hb⟩ := Finite.exists_le (fun s : S ↦ s.val)
     exact ⟨b, fun a ha ↦ hb ⟨a, ha⟩⟩
-  exact (isWeaklyContractible_nerve_simplexLiftCategory_iff_containingStages A σ).2
-    hStages.isWeaklyContractible
+  exact hStages.isWeaklyContractible
+
+/-- In a directed cover, the nerve of the actual simplex-lift category is weakly
+contractible. -/
+theorem isWeaklyContractible_nerve_simplexLiftCategory_subcomplexDiagram
+    [IsDirectedOrder I] (A : I →o K.Subcomplex) (hCover : (⨆ i, A i) = ⊤)
+    {n : ℕ} (σ : K _⦋n⦌) :
+    IsWeaklyContractible (nerve (SimplexLiftCategory (subcomplexDiagram A) σ)) :=
+  (isWeaklyContractible_nerve_simplexLiftCategory_iff_containingStages A σ).2
+    (isWeaklyContractible_nerve_containingStages A hCover σ)
 
 end HigherToposTheory.DiagramDecomposition
