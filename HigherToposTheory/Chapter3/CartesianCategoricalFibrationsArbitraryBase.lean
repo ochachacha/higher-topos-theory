@@ -86,16 +86,16 @@ private theorem exists_extend_of_stronglyHomotopic (i : A ⟶ B) (hi : cofibrati
   rw [Equiv.apply_symm_apply, Category.assoc, Category.assoc, ← sharpMapOverPrecomp_ι,
     ← Category.assoc l.l, l.fac_right, Subcomplex.lift_ι, h₁]
 
-/-- A strong left inverse to a comparison with a categorical fibration gives categorical lifts
-for the source Cartesian fibration, by extending the homotopy of lifts. -/
-theorem categoricalFibrations_of_strongLeftInverse
-    {X Y : SSet.{u}} {p : X ⟶ S} {q : Y ⟶ S} (hp : IsCartesianFibration p)
-    (hq : IsCartesianFibration q) (hqCat : categoricalFibrations q)
+/-- Descend a lift of a monomorphism along a comparison with a strong left inverse.
+The lift has the prescribed restriction and base map in the original Cartesian fibration. -/
+theorem hasLift_of_strongLeftInverse
+    {X Y U V : SSet.{u}} {p : X ⟶ S} {q : Y ⟶ S} (hp : IsCartesianFibration p)
+    (hq : IsCartesianFibration q)
     {f : MarkedSSetOver.mk (natural p hp) p ⟶ MarkedSSetOver.mk (natural q hq) q}
     {r : MarkedSSetOver.mk (natural q hq) q ⟶ MarkedSSetOver.mk (natural p hp) p}
-    (hLeft : StronglyHomotopic (f ≫ r) (𝟙 _)) : categoricalFibrations p := by
-  intro U V i hi
-  refine ⟨fun {a b} sq ↦ ?_⟩
+    (hLeft : StronglyHomotopic (f ≫ r) (𝟙 _))
+    {i : U ⟶ V} [Mono i] {a : U ⟶ X} {b : V ⟶ S} (sq : CommSq a i p b)
+    {l : V ⟶ Y} (hl : i ≫ l = a ≫ f.left.hom) (hlq : l ≫ q = b) : sq.HasLift := by
   let E := MarkedSSetOver.mk (natural p hp) p
   let G := MarkedSSetOver.mk (natural q hq) q
   let Uo : Over S := Over.mk (i ≫ b)
@@ -105,30 +105,40 @@ theorem categoricalFibrations_of_strongLeftInverse
   let a' : (flatOver S).obj Uo ⟶ E :=
     Over.homMk ((flatAdjunction.homEquiv U E.left).symm a)
       (hom_ext (show a ≫ p = i ≫ b from sq.w))
-  let f₀ : X ⟶ Y := f.left.hom
-  have hf₀ : f₀ ≫ q = p := congrArg Hom.hom (Over.w f)
-  have sqQ : CommSq (a ≫ f₀) i q b :=
-    ⟨(Category.assoc _ _ _).trans ((congrArg (a ≫ ·) hf₀).trans sq.w)⟩
-  obtain ⟨l⟩ := ((hqCat i hi).sq_hasLift sqQ).exists_lift
   let b' : (flatOver S).obj Vo ⟶ G :=
-    Over.homMk ((flatAdjunction.homEquiv V G.left).symm l.l)
-      (hom_ext (show l.l ≫ q = b from l.fac_right))
+    Over.homMk ((flatAdjunction.homEquiv V G.left).symm l) (hom_ext hlq)
   have hComp : M ≫ b' = a' ≫ f := by
     apply Over.OverMorphism.ext
     apply hom_ext
-    exact l.fac_left
+    exact hl
   have hHomotopy : StronglyHomotopic (M ≫ (b' ≫ r)) a' := by
     obtain ⟨k, h₀, h₁⟩ := (stronglyHomotopic_iff_coherentIso _ _).1 hLeft
     apply (stronglyHomotopic_iff_coherentIso _ _).2
     refine ⟨k ≫ flatMapOverPrecomp a' E, ?_, ?_⟩
     · rw [← Category.assoc, h₀, vertex_precomp, ← Category.assoc, ← hComp, Category.assoc]
     · rw [← Category.assoc, h₁, vertex_precomp, Category.comp_id]
-  have hMono : Mono i := hi.1
-  have hM : cofibrations M.left := (cofibrations_iff _).2 hMono
+  have hM : cofibrations M.left := (cofibrations_iff _).2 (inferInstanceAs (Mono i))
   obtain ⟨d, hd⟩ := exists_extend_of_stronglyHomotopic M hM
     (rlp_markedAnodyne_naturalHom hp) a' (b' ≫ r) hHomotopy
   exact CommSq.HasLift.mk'
     ⟨d.left.hom, congrArg (fun k ↦ k.left.hom) hd, congrArg Hom.hom (Over.w d)⟩
+
+/-- A strong left inverse to a comparison with a categorical fibration gives categorical lifts
+for the source Cartesian fibration, by extending the homotopy of lifts. -/
+theorem categoricalFibrations_of_strongLeftInverse
+    {X Y : SSet.{u}} {p : X ⟶ S} {q : Y ⟶ S} (hp : IsCartesianFibration p)
+    (hq : IsCartesianFibration q) (hqCat : categoricalFibrations q)
+    {f : MarkedSSetOver.mk (natural p hp) p ⟶ MarkedSSetOver.mk (natural q hq) q}
+    {r : MarkedSSetOver.mk (natural q hq) q ⟶ MarkedSSetOver.mk (natural p hp) p}
+    (hLeft : StronglyHomotopic (f ≫ r) (𝟙 _)) : categoricalFibrations p := by
+  intro U V i hi
+  let : Mono i := hi.1
+  refine ⟨fun {a b} sq ↦ ?_⟩
+  let f₀ : X ⟶ Y := f.left.hom
+  have hf : f₀ ≫ q = p := congrArg Hom.hom (Over.w f)
+  have sqQ : CommSq (a ≫ f₀) i q b := ⟨by rw [Category.assoc, hf, sq.w]⟩
+  obtain ⟨l⟩ := ((hqCat i hi).sq_hasLift sqQ).exists_lift
+  exact hasLift_of_strongLeftInverse hp hq hLeft sq l.fac_left l.fac_right
 
 end MarkedSSet
 
