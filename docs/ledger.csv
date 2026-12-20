@@ -881,7 +881,7 @@ ref,kind,subsection,pdf_page,printed_page,status,lean_declarations,notes
 5.5.3.8,Proposition,5.5.3,486,468,planned,,
 5.5.3.9,Remark,5.5.3,487,469,planned,,
 5.5.3.10,Proposition,5.5.3,487,469,planned,,
-5.5.3.11,Proposition,5.5.3,487,469,planned,,
+5.5.3.11,Proposition,5.5.3,487,469,proved,HigherToposTheory.isPresentableQuasicategory_simplicialUndercategory,The ordinary undercategory of the original fixed-small diagram is presentable in an arbitrary larger ambient universe. The join comparison retains the base and apex. Accessibility uses filtered presentations by compact generators in the undercategory of a colimit point.
 5.5.3.12,Proposition,5.5.3,487,469,planned,,
 5.5.3.13,Proposition,5.5.3,488,470,planned,,
 5.5.3.14,Corollary,5.5.3,488,470,planned,,
