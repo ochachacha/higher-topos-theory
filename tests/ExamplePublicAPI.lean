@@ -23,6 +23,8 @@ example : List Lean.Name := [
   ``colimitUndercategoryToApex,
   ``isSmallKappaCompactLeftFibration_point_iff,
   ``isSmallKappaCompact_colimitConePoint_of_diagramPoint,
+  ``isSmallKappaCompact_colimitConePoint,
+  ``IsColimitDiagram.range_le_smallKappaCompactObjects,
   ``isKappaCompact_colimitConePoint]
 
 -- InitialObjectsHomotopyPullbacks

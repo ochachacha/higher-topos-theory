@@ -140,25 +140,31 @@ example : IsColimitDiagram originalCone ∧
       stdSimplex.δ (0 : Fin 2) ≫ simplicialRightConeDiagram.app Arrow ≫ originalCone) ∧
     simplicialRightConePoint.app Arrow ≫ originalCone = (SSet.const coherentIso.x₁ : Point ⟶ I) ∧
     IsSmallKappaCompact.{1, 2, 0}
-      (simplicialRightConePoint.app Arrow ≫ originalCone) Cardinal.aleph0.{2} := by
+      (simplicialRightConePoint.app Arrow ≫ originalCone) Cardinal.aleph0.{2} ∧
+    SSet.Subcomplex.range originalCone ≤ smallKappaCompactObjects.{1, 2, 0} I Cardinal.aleph0.{2} := by
   have hc := givenCone_colimit originalCone
   have hsize : IsKappaSmall Arrow Cardinal.aleph0.{2} :=
     hasCardinalLT_of_finite Arrow.N _ le_rfl
-  refine ⟨hc, distinct_endpoints, apex_eq, ?_⟩
   let p := simplicialRightConeDiagram.app Arrow ≫ originalCone
-  have hP : IsKappaCompact (diagramPoint p) Cardinal.aleph0.{2} :=
-    isKappaCompact_diagramPoint_of_vertexwise walkingIso_filteredColimits hsize p
-      (fun x ↦ walkingIso_vertex_compact (SSet.const x ≫ p))
-  have hP' : IsSmallKappaCompact.{1, 2, 0} (diagramPoint p) Cardinal.aleph0.{2} := by
+  have hVertices (x : Arrow _⦋0⦌) :
+      IsSmallKappaCompact.{1, 2, 0} (SSet.const x ≫ p) Cardinal.aleph0.{2} := by
     intro L _ hL c hcolimit
     let : L.Quasicategory := hL.1
-    exact (isColimitDiagram_corepresentingSpaces_iff _ _).2 (hP hL c hcolimit)
+    exact (isColimitDiagram_corepresentingSpaces_iff _ _).2
+      (walkingIso_vertex_compact (SSet.const x ≫ p) hL c hcolimit)
   have hSmall : HasSmallKappaFilteredColimits.{1, 2, 0} I Cardinal.aleph0.{2} :=
-    fun hL p ↦ walkingIso_filteredColimits.exists_colimit hL p
-  have h : IsSmallKappaCompact.{1, 2, 0}
+    fun hL f ↦ walkingIso_filteredColimits.exists_colimit hL f
+  have hApex : IsSmallKappaCompact.{1, 2, 0}
       (simplicialRightConePoint.app Arrow ≫ originalCone) Cardinal.aleph0.{2} :=
-    isSmallKappaCompact_colimitConePoint_of_diagramPoint hSmall originalCone hc hP'
-  exact @h
+    isSmallKappaCompact_colimitConePoint Cardinal.isRegular_aleph0 hSmall hsize originalCone hc hVertices
+  have hRange : SSet.Subcomplex.range p ≤ smallKappaCompactObjects.{1, 2, 0} I Cardinal.aleph0.{2} := by
+    apply range_le_fullSubcategory_of_vertices
+    intro x
+    change IsSmallKappaCompact.{1, 2, 0} (SSet.const (p.app (op ⦋0⦌) x)) Cardinal.aleph0.{2}
+    rw [← SSet.const_comp]
+    exact @hVertices x
+  exact ⟨hc, distinct_endpoints, apex_eq, @hApex,
+    hc.range_le_smallKappaCompactObjects Cardinal.isRegular_aleph0 hSmall hsize hRange⟩
 
 end
 
