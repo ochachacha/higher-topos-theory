@@ -836,6 +836,7 @@ public import HigherToposTheory.Chapter4.CofinalityColimitCharacterization
 public import HigherToposTheory.Chapter5.SmallFunctorCoreColimits
 public import HigherToposTheory.Chapter5.FilteredHFinal
 public import HigherToposTheory.Chapter5.CompatibleKanFibrationReplacement
+public import HigherToposTheory.Chapter5.FilteredHomotopyPullbackColimits
 public import HigherToposTheory.Chapter5.EnrichedFilteredness
 public import HigherToposTheory.Chapter5.FilteredStageUnion
 public import HigherToposTheory.Chapter5.FilteredSimplicialSetCharacterization
@@ -919,6 +920,12 @@ public import HigherToposTheory.Chapter1.RelativeCellTree
 public import HigherToposTheory.Chapter1.RebasedArrowColimits
 public import HigherToposTheory.Chapter1.CellTreeIdempotents
 public import HigherToposTheory.Chapter1.CellTreeTransfiniteRetracts
+public import HigherToposTheory.Chapter1.InjectiveDiagramModel
+public import HigherToposTheory.Chapter1.ProjectiveDiagramModel
+public import HigherToposTheory.Chapter1.DiagramGoodCellDescent
+public import HigherToposTheory.Chapter1.DiagramGoodCellIntersections
+public import HigherToposTheory.Chapter1.DiagramCompactPushouts
+public import HigherToposTheory.Chapter1.DiagramModelStructures
 public import HigherToposTheory.Chapter6.UniversalColimits
 public import HigherToposTheory.Chapter6.GrothendieckTopologies
 public import HigherToposTheory.Chapter6.ZeroTopoiLocales
