@@ -17,14 +17,15 @@ namespace HigherToposTheory
 
 noncomputable section
 
-/-- In the uncountable case, compactness along the original diagram
-restrictions to the skeleta implies compactness of the original diagram. -/
-theorem HasKappaFilteredColimits.diagramCompactnessOn_skeletonTower {C : SSet.{u}}
-    {κ : Cardinal.{v}} (hC : HasKappaFilteredColimits C κ) (hκ : Cardinal.aleph0 < κ)
-    (K : SSet.{u}) (hStage : ∀ n, DiagramCompactnessOn C κ ((diagramSkeletons K).obj n)) :
-    DiagramCompactnessOn C κ K := by
-  let : C.Quasicategory := hC.quasicategory
-  let : ((ihom K).obj C).Quasicategory := quasicategory_ihom _ _
+/-- On the actual skeletal tower, the comparison over a single filtered cone
+follows from the comparisons on that cone's original skeletal restrictions. -/
+theorem geometric_corepresentingDiagramSkeleton {C K : SSet.{u}} [C.Quasicategory]
+    {κ : Cardinal.{v}} (hκ : Cardinal.aleph0 < κ) (p : K ⟶ C) {L : SSet.{u}}
+    (hL : IsKappaFiltered L κ) (c : simplicialRightCone L ⟶ (ihom K).obj C)
+    (h : ∀ n : ℕ, simplicialGeometricWeakEquivalences (corepresentingConeComparison
+      (diagramPoint p ≫ (pre ((relativeCellComplex K).incl.app n)).app C)
+      (c ≫ (pre ((relativeCellComplex K).incl.app n)).app C)).left) :
+    simplicialGeometricWeakEquivalences (corepresentingConeComparison (diagramPoint p) c).left := by
   let d := (diagramCategories C).mapCone (Cocone.mk K (relativeCellComplex K).incl).op
   let : d.pt.Quasicategory := quasicategory_ihom K C
   have hd : IsLimit d := diagramSkeletonLimit K C
@@ -34,8 +35,17 @@ theorem HasKappaFilteredColimits.diagramCompactnessOn_skeletonTower {C : SSet.{u
       (((diagramSkeletons K).op ⋙ diagramCategories C).map (homOfLE (Nat.le_add_right n 1)).op) :=
     ((quasicategoryIsofibrations_iff _).1 (categoricalFibrations_le_quasicategoryIsofibrations _
       (categoricalFibrations_diagramSkeletonMap K C _))).1
+  exact geometric_corepresentingTower d hd hF hFib (diagramPoint p) c hL hκ h
+
+/-- In the uncountable case, compactness along the original diagram
+restrictions to the skeleta implies compactness of the original diagram. -/
+theorem HasKappaFilteredColimits.diagramCompactnessOn_skeletonTower {C : SSet.{u}}
+    {κ : Cardinal.{v}} (hC : HasKappaFilteredColimits C κ) (hκ : Cardinal.aleph0 < κ)
+    (K : SSet.{u}) (hStage : ∀ n, DiagramCompactnessOn C κ ((diagramSkeletons K).obj n)) :
+    DiagramCompactnessOn C κ K := by
+  let : C.Quasicategory := hC.quasicategory
   intro p hp L hL c hc
-  apply geometric_corepresentingTower d hd hF hFib (diagramPoint p) c hL hκ
+  apply geometric_corepresentingDiagramSkeleton hκ p hL c
   intro n
   let i := (relativeCellComplex K).incl.app n
   have hV : ∀ x : ((diagramSkeletons K).obj n) _⦋0⦌,
@@ -45,11 +55,8 @@ theorem HasKappaFilteredColimits.diagramCompactnessOn_skeletonTower {C : SSet.{u
   have hz : IsKappaCompact (diagramPoint (i ≫ p)) κ := hStage n (i ≫ p) hV
   have hi : IsColimitDiagram (c ≫ (pre i).app C) :=
     (hC.isKappaContinuous_diagramRestriction i).preserves_colimit hL c hc
-  have hpoint : diagramPoint p ≫ d.π.app (op n) = diagramPoint (i ≫ p) :=
-    diagramPoint_pre i p
-  exact (congrArg (fun y ↦ simplicialGeometricWeakEquivalences
-    (corepresentingConeComparison y (c ≫ d.π.app (op n))).left) hpoint).mpr
-    (hz hL _ hi)
+  rw [diagramPoint_pre]
+  exact hz hL _ hi
 
 private theorem diagramCompactnessOn_iso {A B C : SSet.{u}} {κ : Cardinal.{v}}
     (hC : HasKappaFilteredColimits C κ) (e : A ≅ B)

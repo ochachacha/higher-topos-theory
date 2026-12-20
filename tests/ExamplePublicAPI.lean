@@ -48,7 +48,10 @@ example : List Lean.Name := [
   ``diagramSkeletonLimit,
   ``categoricalFibrations_diagramSkeletonMap,
   ``diagramShape_induction_of_skeleton,
-  ``isKappaCompact_diagramPoint_of_vertexwise]
+  ``isKappaCompact_diagramPoint_of_vertexwise,
+  ``isSmallKappaCompact_diagramPoint_of_vertexwise,
+  ``HasSmallKappaFilteredColimits.diagramCategory,
+  ``HasSmallKappaFilteredColimits.preserves_diagramRestriction]
 
 -- SourceWeakSaturation
 example : List Lean.Name := [

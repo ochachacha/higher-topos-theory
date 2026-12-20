@@ -36,6 +36,24 @@ theorem HasKappaFilteredColimits.diagramCategory {C : SSet.{u}} {κ : Cardinal.{
     let : C.Quasicategory := hC.quasicategory
     exact exists_colimitDiagram_functorSimplicialSet p (fun x ↦ hC.exists_colimit hI _)
 
+/-- For a single indexing shape, colimits of its diagrams in the target suffice
+to show that restriction preserves the supplied cone. -/
+theorem isColimitDiagram_diagramRestriction {I A B C : SSet.{u}} [C.Quasicategory]
+    (i : A ⟶ B) (c : simplicialRightCone I ⟶ (ihom B).obj C)
+    (hc : IsColimitDiagram c) (hC : ∀ f : I ⟶ C,
+      ∃ d : simplicialRightCone I ⟶ C, simplicialRightConeDiagram.app I ≫ d = f ∧
+        IsColimitDiagram d) :
+    IsColimitDiagram (c ≫ (pre i).app C) := by
+  apply (isColimitDiagram_functorSimplicialSet_iff (c ≫ (pre i).app C) (fun x ↦ hC _)).2
+  intro x
+  let a : (ihom B).obj C ⟶ (ihom A).obj C := (pre i).app C
+  let b : (ihom A).obj C ⟶ C := evalAtVertex x C
+  let d : (ihom B).obj C ⟶ C := evalAtVertex (i.app _ x) C
+  have h : (c ≫ a) ≫ b = c ≫ d :=
+    (Category.assoc c a b).trans (congrArg (c ≫ ·) (diagramRestriction_eval i x))
+  exact (congrArg (IsColimitDiagram (K := I)) h).mpr
+    ((isColimitDiagram_functorSimplicialSet_iff c (fun x ↦ hC _)).1 hc (i.app _ x))
+
 /-- Restricting along any map of diagram shapes preserves filtered colimit
 cones, on the same original restriction functor. -/
 theorem HasKappaFilteredColimits.isKappaContinuous_diagramRestriction {A B C : SSet.{u}}
@@ -43,18 +61,9 @@ theorem HasKappaFilteredColimits.isKappaContinuous_diagramRestriction {A B C : S
     IsKappaContinuous ((pre i).app C) κ where
   domain := hC.diagramCategory B
   codomain := (hC.diagramCategory A).quasicategory
-  preserves_colimit {I} hI c hc := by
+  preserves_colimit hI c hc := by
     let : C.Quasicategory := hC.quasicategory
-    apply (isColimitDiagram_functorSimplicialSet_iff (c ≫ (pre i).app C)
-      (fun x ↦ hC.exists_colimit hI _)).2
-    intro x
-    let a : (ihom B).obj C ⟶ (ihom A).obj C := (pre i).app C
-    let u : (ihom A).obj C ⟶ C := evalAtVertex x C
-    let v : (ihom B).obj C ⟶ C := evalAtVertex (i.app _ x) C
-    have h : (c ≫ a) ≫ u = c ≫ v :=
-      (Category.assoc c a u).trans (congrArg (c ≫ ·) (diagramRestriction_eval i x))
-    exact (congrArg (IsColimitDiagram (K := I)) h).mpr
-      ((isColimitDiagram_functorSimplicialSet_iff c (fun y ↦ hC.exists_colimit hI _)).1 hc _)
+    exact isColimitDiagram_diagramRestriction i c hc (hC.exists_colimit hI)
 
 /-- The original vertexwise compactness statement on one simplicial shape. -/
 abbrev DiagramCompactnessOn (C : SSet.{u}) (κ : Cardinal.{v}) (K : SSet.{u}) : Prop :=
@@ -174,26 +183,33 @@ theorem HasKappaFilteredColimits.diagramCompactnessOn_point {C : SSet.{u}} {κ :
   exact @hPoint
 
 
-/-- A proof for the walking arrow implies the simplex cases. Each successor
-uses the two original pieces of the interval spine and its inner anodyne
-inclusion into the standard simplex. -/
-theorem HasKappaFilteredColimits.diagramCompactnessOn_simplex {C : SSet.{u}} {κ : Cardinal.{v}}
-    (hC : HasKappaFilteredColimits C κ)
-    (hArrow : DiagramCompactnessOn C κ (Δ[1] : SSet.{u})) (n : ℕ) :
-    DiagramCompactnessOn C κ (Δ[n] : SSet.{u}) := by
+/-- A shape property holding for the point and the arrow holds for every simplex
+if it is stable under monomorphic pushouts and categorical equivalences of shapes. -/
+theorem diagramShape_induction_of_spine (P : SSet.{u} → Prop)
+    (hEquiv : ∀ {A B : SSet.{u}} {i : A ⟶ B}, categoricalEquivalences i → P A → P B)
+    (hPushout : ∀ {A B E X : SSet.{u}} {f : A ⟶ B} {g : A ⟶ E} {i : B ⟶ X} {j : E ⟶ X},
+      IsPushout f g i j → Mono g → P A → P B → P E → P X)
+    (hPoint : P (Δ[0] : SSet.{u})) (hArrow : P (Δ[1] : SSet.{u})) (n : ℕ) :
+    P (Δ[n] : SSet.{u}) := by
   induction n with
-  | zero => exact hC.diagramCompactnessOn_point
+  | zero => exact hPoint
   | succ n ih =>
     let e : (necklaceSubcomplex.{u} [1] : SSet.{u}) ≅ (Δ[1] : SSet.{u}) :=
       Subcomplex.eqToIso (necklaceSubcomplex_singleton 1) ≪≫ Subcomplex.topIso Δ[1]
-    have hv : DiagramCompactnessOn C κ (necklaceSubcomplex.{u} [1] : SSet.{u}) :=
-      hC.diagramCompactnessOn_of_categoricalEquivalence (categoricalEquivalences.of_isIso e.inv) hArrow
+    have hEdge := hEquiv (categoricalEquivalences.of_isIso e.inv) hArrow
     have hm : Mono (SSet.const (necklaceSubcomplexSrc [1]) : (Δ[0] : SSet.{u}) ⟶ _) :=
       ⟨fun _ _ _ ↦ stdSimplex.isTerminalObj₀.hom_ext _ _⟩
-    have hNecklace := hC.diagramCompactnessOn_pushout
-      (isPushout_necklaceSubcomplex_cons n [1]) hm hC.diagramCompactnessOn_point ih hv
-    exact hC.diagramCompactnessOn_of_categoricalEquivalence
-      (innerAnodyneExtensions_necklaceSubcomplex_ι (n :: [1])).categoricalEquivalence hNecklace
+    exact hEquiv (innerAnodyneExtensions_necklaceSubcomplex_ι (n :: [1])).categoricalEquivalence
+      (hPushout (isPushout_necklaceSubcomplex_cons n [1]) hm hPoint ih hEdge)
+
+/-- A proof for the walking arrow implies the simplex cases. -/
+theorem HasKappaFilteredColimits.diagramCompactnessOn_simplex {C : SSet.{u}} {κ : Cardinal.{v}}
+    (hC : HasKappaFilteredColimits C κ)
+    (hArrow : DiagramCompactnessOn C κ (Δ[1] : SSet.{u})) (n : ℕ) :
+    DiagramCompactnessOn C κ (Δ[n] : SSet.{u}) :=
+  diagramShape_induction_of_spine (DiagramCompactnessOn C κ)
+    hC.diagramCompactnessOn_of_categoricalEquivalence hC.diagramCompactnessOn_pushout
+    hC.diagramCompactnessOn_point hArrow n
 
 end
 end HigherToposTheory

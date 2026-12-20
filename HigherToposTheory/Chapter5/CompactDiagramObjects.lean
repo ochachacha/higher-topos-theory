@@ -159,6 +159,17 @@ theorem geometric_corepresentingArrow {K : SSet.{u}} {κ : Cardinal.{v}}
     (Category.assoc r c (arrowEndpoint C b))).mpr
     ((geometric_corepresentingConeComparison_iff_cofinal_restriction hi _ _).1 (h a b))
 
+omit [C.Quasicategory] in
+/-- Evaluating the original arrow diagram at an endpoint gives its vertex value. -/
+theorem diagramPoint_arrowEndpoint_vertex (f : (Δ[1] : SSet.{u}) ⟶ C) (i : Fin 2) :
+    diagramPoint f ≫ arrowEndpoint C i =
+      (SSet.const (stdSimplex.obj₀Equiv.symm i) : (Δ[0] : SSet.{u}) ⟶ Δ[1]) ≫ f := by
+  rw [diagramPoint_arrowEndpoint]
+  congr 1
+  fin_cases i
+  · exact stdSimplex.δ_one_eq_const
+  · exact stdSimplex.δ_zero_eq_const
+
 /-- A diagram on the walking arrow with compact source and target is a
 compact object of the actual arrow category. -/
 theorem HasKappaFilteredColimits.diagramCompactnessOn_arrow {κ : Cardinal.{v}}
@@ -169,12 +180,7 @@ theorem HasKappaFilteredColimits.diagramCompactnessOn_arrow {κ : Cardinal.{v}}
   intro i j
   let a := stdSimplex.obj₀Equiv.symm i
   let b := stdSimplex.obj₀Equiv.symm j
-  have he : stdSimplex.δ i.rev = (SSet.const a : (Δ[0] : SSet.{u}) ⟶ Δ[1]) := by
-    fin_cases i
-    · exact stdSimplex.δ_one_eq_const
-    · exact stdSimplex.δ_zero_eq_const
-  have hx : diagramPoint f ≫ arrowEndpoint C i = (SSet.const a : (Δ[0] : SSet.{u}) ⟶ Δ[1]) ≫ f :=
-    (diagramPoint_arrowEndpoint f i).trans (congrArg (· ≫ f) he)
+  have hx := diagramPoint_arrowEndpoint_vertex f i
   have hCompact : IsKappaCompact (diagramPoint f ≫ arrowEndpoint C i) κ :=
     (congrArg (fun y ↦ IsKappaCompact y κ) hx).mpr (hf a)
   have hColim : IsColimitDiagram (c ≫ arrowEndpoint C j) :=
