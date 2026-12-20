@@ -247,19 +247,32 @@ theorem printedCompactIndYoneda_isIdempotentCompletion {κ : Cardinal.{v}} (hκ 
 
 set_option backward.isDefEq.respectTransparency false in
 omit [C.Quasicategory] in
+/-- Right mapping spaces in the original Ind-category are degreewise small
+in the presheaf value universe. -/
+theorem small_rightMappingSpace_indObjects (κ : Cardinal.{v})
+    (x y : (indObjects C κ : SSet.{u + 1}) _⦋0⦌) :
+    FunctorToTypes.Small.{u} (rightMappingSpace x y) := by
+  let g := (indObjects C κ).ι
+  let b := LeanFormalizations.Quasicategories.rightMappingSpaceMap g x y
+  have : IsIso b := isIso_rightMappingSpaceMap_fullSubcategory_ι _ _ _
+  have h := small_rightMappingSpace_printedPresheaves (g.app _ x) (g.app _ y)
+  intro d
+  let := h d
+  exact small_of_injective ((((rightMappingSpaceIso x y) ≪≫ asIso b).app d).toEquiv.injective)
+
+set_option backward.isDefEq.respectTransparency false in
+omit [C.Quasicategory] in
 private theorem small_rightMappingSpace_compactIndObjects (κ : Cardinal.{v})
     (x y : (compactIndObjects C κ : SSet.{u+1}) _⦋0⦌) :
     FunctorToTypes.Small.{u} (LeanFormalizations.Quasicategories.rightMappingSpace x y) := by
   let f := (compactIndObjects C κ).ι
-  let g := (indObjects C κ).ι
   let a := LeanFormalizations.Quasicategories.rightMappingSpaceMap f x y
-  let b := LeanFormalizations.Quasicategories.rightMappingSpaceMap g (f.app _ x) (f.app _ y)
   have : IsIso a := isIso_rightMappingSpaceMap_fullSubcategory_ι _ _ _
-  have : IsIso b := isIso_rightMappingSpaceMap_fullSubcategory_ι _ _ _
-  have h := small_rightMappingSpace_printedPresheaves (g.app _ (f.app _ x)) (g.app _ (f.app _ y))
+  let e := rightMappingSpaceIso (f.app _ x) (f.app _ y)
+  have h := small_rightMappingSpace_indObjects C κ (f.app _ x) (f.app _ y)
   intro d
   let := h d
-  exact small_of_injective (((asIso a ≪≫ asIso b).app d).toEquiv.injective)
+  exact small_of_injective (((asIso a ≪≫ e.symm).app d).toEquiv.injective)
 
 omit [C.Quasicategory] in
 private theorem small_hom_compactIndObjects (κ : Cardinal.{v})

@@ -25,12 +25,24 @@ namespace HigherToposTheory.IndAmbient
 
 noncomputable section
 
-/-- Compactness of the actual Yoneda vertex in the lifted Ind-category. -/
-theorem ambientIndYoneda_compactVertex {C : SSet.{u}} [C.Quasicategory] {κ : Cardinal.{v}} (hκ : κ.IsRegular) (x : C _⦋0⦌) :
+/-- The degreewise lift preserves and reflects compactness at the original
+smallness bound. -/
+theorem isKappaCompactVertex_lift_iff {B : SSet.{u + 1}} [B.Quasicategory]
+    (κ : Cardinal.{v}) (x : B _⦋0⦌) :
     IsKappaCompactVertex.{u, v, max (u + 1) w} κ
-      (D := lift.{u + 1, w}.obj (indObjects C κ : SSet.{u + 1}))
-      (ULift.up (printedIndYonedaVertex hκ x)) := by
-  apply IsKappaCompactVertex.ulift_of_colimitCone_descent (printedIndYoneda_compactVertex hκ x)
+      (D := lift.{u + 1, w}.obj B) (ULift.up x) ↔ IsKappaCompactVertex.{u, v, u + 1} κ x := by
+  constructor
+  · intro h I hsmall hI c hc
+    let : FunctorToTypes.Small.{u} (lift.{u + 1, w}.obj I) := small_lift I
+    have hI' : IsKappaFiltered (lift.{u + 1, w}.obj I) κ :=
+      (isKappaFiltered_iff_shared _ _).2
+        ((LeanFormalizations.Quasicategories.isKappaFiltered_ulift_iff I κ).2
+          ((isKappaFiltered_iff_shared _ _).1 hI))
+    apply (geometric_restriction_iff _ _ _).1
+    exact (geometric_restriction_liftCone_iff x c).1
+      ((geometric_restriction_iff _ _ _).2 (h hI' (liftCone c) ((isColimitDiagram_liftCone_iff c).2 hc)))
+  intro hx
+  apply IsKappaCompactVertex.ulift_of_colimitCone_descent hx
   intro I hsmall c hc
   let hI : FunctorToTypes.Small.{u + 1} I :=
     fun n ↦ _root_.small_lift.{max (u + 1) w, u + 1, u} (I.obj n)
@@ -38,13 +50,21 @@ theorem ambientIndYoneda_compactVertex {C : SSet.{u}} [C.Quasicategory] {κ : Ca
   let e : lift.{u + 1, w}.obj J ≅ I := shrinkLiftIso.{u + 1, w} I
   let r := simplicialRightConeFunctor.map e.hom ≫ c
   let c₀ := descendCone.{u + 1, w} r
-  let : (lift.{u + 1, w}.obj (indObjects C κ : SSet.{u + 1})).Quasicategory :=
+  let : (lift.{u + 1, w}.obj B).Quasicategory :=
     (quasicategory_ulift_iff _).2 inferInstance
   have hr : IsColimitDiagram r :=
     (isColimitDiagram_restrict_iff (isCofinal_of_isIso e.hom) c).1 hc
   have h₀ : IsColimitDiagram (liftCone.{u + 1, w} c₀) :=
     (liftCone_descendCone r).symm ▸ hr
   exact ⟨J, c₀, e, (isColimitDiagram_liftCone_iff c₀).1 h₀, (liftCone_descendCone r).symm⟩
+
+/-- Compactness of the actual Yoneda vertex in the lifted Ind-category. -/
+theorem ambientIndYoneda_compactVertex {C : SSet.{u}} [C.Quasicategory] {κ : Cardinal.{v}}
+    (hκ : κ.IsRegular) (x : C _⦋0⦌) :
+    IsKappaCompactVertex.{u, v, max (u + 1) w} κ
+      (D := lift.{u + 1, w}.obj (indObjects C κ : SSet.{u + 1}))
+      (ULift.up (printedIndYonedaVertex hκ x)) :=
+  (isKappaCompactVertex_lift_iff κ _).2 (printedIndYoneda_compactVertex hκ x)
 
 /-- The actual lifted Ind-category admits colimits of all small filtered shapes. -/
 theorem ambientInd_admitsSmallKappaFilteredColimits (C : SSet.{u}) [C.Quasicategory] (κ : Cardinal.{v}) :
