@@ -805,3 +805,5 @@ public import HigherToposTheory.Chapter5.FactorizationSystems
 public import HigherToposTheory.Chapter4.RelativeInitialityComparison
 public import HigherToposTheory.Chapter5.Localizations
 public import HigherToposTheory.Chapter5.SiftedSimplicialSets
+public import HigherToposTheory.Chapter5.SiftedSimplexCategory
+public import HigherToposTheory.Chapter4.NerveProductComparison
