@@ -1,0 +1,13 @@
+module
+
+import HigherToposTheory
+
+open HigherToposTheory
+
+example : List Lean.Name :=
+  [``PreservesSmallKappaFilteredColimits, ``AdmitsSmallKappaFilteredColimits,
+   ``IsKappaCompactVertex, ``isKappaCompactVertex_iff_corepresentable,
+   ``isKappaCompactVertex_on_image_iff, ``GeneratesUnderSmallKappaFilteredColimits,
+   ``HasIndYonedaPresentation, ``exists_indYonedaPresentation_lift,
+   ``hasIndYonedaPresentation_of_filteredDensity,
+   ``printedInd_isFullyFaithful_of_yoneda, ``printedInd_equivalenceCriterion_of_presentations]

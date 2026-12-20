@@ -805,3 +805,4 @@ public import HigherToposTheory.Chapter5.YonedaValueUniverse
 public import HigherToposTheory.Chapter5.PrintedPresheafSmallSlices
 public import HigherToposTheory.Chapter5.IndObjects
 public import HigherToposTheory.Chapter5.CompactYonedaInInd
+public import HigherToposTheory.Chapter5.IndEquivalenceCriterion
