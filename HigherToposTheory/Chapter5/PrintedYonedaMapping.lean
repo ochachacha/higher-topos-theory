@@ -4,6 +4,9 @@ public import HigherToposTheory.Chapter5.PrintedYoneda
 public import HigherToposTheory.Chapter3.CartesianExponentials
 import all HigherToposTheory.Chapter5.PrintedYoneda
 import all HigherToposTheory.Chapter3.PointedSpacesClassifier
+public import LeanFormalizations.Quasicategories.PointUndercategoryInitial
+import all LeanFormalizations.Quasicategories.PointUndercategoryInitial
+import LeanFormalizations.Quasicategories.PointUndercategoryYoneda
 
 /-!
 # Evaluation of the Yoneda map
@@ -234,6 +237,251 @@ theorem printedYonedaEvaluationLabel_identity {A : SSet.{u}} (x : A _⦋0⦌)
   change cmp (x := a) (y := a) (z := y) (idAt a d)
       (cmp (x := a) (y := a) (z := y) ((SSet.const (printedYonedaIdentity x)).app d g) g) = g
   rw [hConst, id_cmp, id_cmp]
+
+/-- The literal presheaf vertex of the curried printed Yoneda map. -/
+abbrev printedYonedaVertex {A : SSet.{u}} (x : A _⦋0⦌) :=
+  (printedYonedaEmbedding A).app (op ⦋0⦌) (ULift.up x)
+
+/-- The presheaf at the literal vertex of the curried printed Yoneda map. -/
+def printedYonedaPresheaf {A : SSet.{u}} (x : A _⦋0⦌) :
+    (SSet.uliftFunctor.{u + 1, u}.obj A.op) ⟶ spaces.{u} :=
+  (SSet.functionSpaceVertexEquiv _ _).symm (printedYonedaVertex x)
+
+/-- Viewing the presheaf map as a function-space vertex gives the original
+vertex of the curried printed embedding. -/
+theorem printedYonedaPresheaf_asVertex {A : SSet.{u}} (x : A _⦋0⦌) :
+    printedYonedaVertex x =
+      SSet.functionSpaceVertexEquiv _ _ (printedYonedaPresheaf x) := by
+  exact (Equiv.apply_symm_apply _ _).symm
+
+private abbrev L := SSet.uliftFunctor.{u + 1, u}
+
+set_option backward.isDefEq.respectTransparency false in
+private theorem printedYonedaPresheaf_eq_restriction {A : SSet.{u}} (x : A _⦋0⦌) :
+    printedYonedaPresheaf x =
+      lift (𝟙 _) (SSet.const (ULift.up x)) ≫ Functor.LaxMonoidal.μ L A.op A ≫
+        printedYonedaMap A := by
+  let B := L.obj A.op
+  let q := lift (𝟙 B) (SSet.const (Y := (Δ[0] : SSet.{u + 1})) (SSet.yonedaEquiv (𝟙 Δ[0])))
+  have h := uncurry_functionSpaceDiagramPoint (printedYonedaPresheaf x) (Δ[0] : SSet.{u + 1})
+  rw [show (SSet.const (X := (Δ[0] : SSet.{u + 1})) (stdSimplex.obj₀Equiv.symm 0)) = 𝟙 _ from
+    stdSimplex.isTerminalObj₀.hom_ext _ _, Category.id_comp] at h
+  change uncurry (SSet.yonedaEquiv.symm
+    (functionSpaceVertexEquiv _ _ (printedYonedaPresheaf x))) = fst B Δ[0] ≫ _ at h
+  rw [printedYonedaPresheaf, Equiv.apply_symm_apply] at h
+  have h' := congrArg (fun f ↦ q ≫ f) h
+  rw [← Category.assoc q, CartesianMonoidalCategory.lift_fst, Category.id_comp] at h'
+  rw [printedYonedaPresheaf, ← h', ← SSet.yonedaEquiv_symm_comp, SSet.yonedaEquiv_symm_zero,
+    printedYonedaEmbedding, uncurry_natural_left, uncurry_curry, ← Category.assoc]
+  congr 1
+
+/-- The actual lifted realization–singular unit on the presheaf indexing
+shape, with values in the opposite of the lifted coherent nerve. -/
+def printedYonedaPresheafPresentation (A : SSet.{u}) :
+    (SSet.uliftFunctor.{u + 1, u}.obj A.op) ⟶
+      (simplicialNerveFunctor.obj (coherentYonedaLift (realizationSingularCategory A))).op :=
+  L.map (opFunctor.map (spaceUnit A)) ≫
+    opFunctor.map (coherentYonedaLiftNerveIso (realizationSingularCategory A)).hom
+
+set_option backward.isDefEq.respectTransparency false in
+private theorem printedYonedaPresheafPresentation_op (A : SSet.{u}) :
+    opFunctor.map (printedYonedaPresheafPresentation A) ≫ (opFunctorCompOpFunctorIso.app _).hom =
+      L.map ((opFunctorCompOpFunctorIso.app A).hom ≫ spaceUnit A) ≫
+        (coherentYonedaLiftNerveIso (realizationSingularCategory A)).hom := by
+  apply SSet.hom_ext
+  intro d
+  apply ConcreteCategory.hom_ext
+  intro s
+  rfl
+
+set_option backward.isDefEq.respectTransparency false in
+/-- As a simplicial map on the original opposite index, the literal
+presheaf vertex is the coherent nerve of the enriched representable. -/
+theorem printedYonedaPresheaf_eq {A : SSet.{u}} (x : A _⦋0⦌) :
+    printedYonedaPresheaf x =
+      coherentCovariantYonedaDiagram (printedYonedaPresheafPresentation A)
+        (printedYonedaObject x) (fun b ↦
+          singularEnrichmentHom_kanComplex (topologicalCoherentRealization.obj A) b
+            (printedYonedaObject x)) := by
+  let B := realizationSingularCategory A
+  let a := printedYonedaObject x
+  let h (b : B) := rsKan A b a
+  let e := simplicialNerveOppositeIso KanCat.{u}
+  let : opFunctor.IsEquivalence := opEquivalence.isEquivalence_functor
+  apply opFunctor.map_injective
+  apply (cancel_mono e.hom).1
+  rw [coherentCovariantYonedaDiagram_op, printedYonedaPresheafPresentation_op, Category.assoc,
+    liftedRepresentableNerve]
+  apply SSet.hom_ext
+  intro d
+  apply ConcreteCategory.hom_ext
+  intro s
+  let t := opObjEquiv s
+  let w : A.op.obj d := t.down
+  let G := presheafLabel a h
+  let F := (spaceUnit A).app d (opObjEquiv w)
+  let c : (Δ[0] : SSet.{u}).obj d := (SSet.const (SSet.yonedaEquiv (𝟙 Δ[0]))).app d w
+  change (e.app d).toEquiv (opObjEquiv.symm ((printedYonedaPresheaf x).app d t)) = F.comp SSet.{u} G
+  rw [← Equiv.eq_symm_apply]
+  apply opObjEquiv.injective
+  change (printedYonedaPresheaf x).app d t = opObjEquiv (e.inv.app d (F.comp SSet.{u} G))
+  rw [printedYonedaPresheaf_eq_restriction]
+  change (printedYonedaMap A).app d ((Functor.LaxMonoidal.μ L A.op A).app d
+    ⟨t, (SSet.const (ULift.up x)).app d t⟩) = _
+  rw [liftedProduct_apply, printedYonedaMap_simplex]
+  change (SimplicialCategoryProduct.pair
+      ((opFunctor.map (spaceUnit A) ≫ (reversedNerveIso B).hom).app d w)
+      ((spaceUnit A).app d ((SSet.const x : (Δ[0] : SSet.{u}) ⟶ A).app d c))).comp SSet.{u} _ = _
+  rw [topUnit_const, inverseOppositeNerve_comp]
+  exact hom_fixed (rsKan A) a ((reversedNerveIso B).hom.app d (opObjEquiv.symm F))
+
+set_option backward.isDefEq.respectTransparency false in
+/-- The lifted presentation sends the original vertex to the original
+realization–singular object, viewed in the opposite nerve. -/
+theorem printedYonedaPresheafPresentation_vertex {A : SSet.{u}} (x : A _⦋0⦌) :
+    (printedYonedaPresheafPresentation A).app (op ⦋0⦌) (printedYonedaEvaluationVertex x) =
+      coherentCovariantYonedaVertex (printedYonedaObject x) := by
+  let B := realizationSingularCategory A
+  let v := coherentNerveVertexEquiv (coherentYonedaLift B)
+  apply opObjEquiv.injective
+  apply v.injective
+  change v ((coherentYonedaLiftNerveIso B).hom.app (op ⦋0⦌) (ULift.up ((spaceUnit A).app (op ⦋0⦌) x))) =
+    v (v.symm (coherentYonedaLiftObject (printedYonedaObject x)))
+  rw [coherentYonedaLiftNerveIso_vertex, Equiv.apply_symm_apply]
+  exact congrArg coherentYonedaLiftObject (printedYonedaObject_unit x)
+
+set_option backward.isDefEq.respectTransparency false in
+/-- The value of the literal presheaf at an original indexing vertex is
+the realization–singular Hom of the two original objects. -/
+theorem printedYonedaPresheaf_vertex {A : SSet.{u}} (x y : A _⦋0⦌) :
+    (spaces.vertexEquiv ((printedYonedaPresheaf x).app (op ⦋0⦌)
+      (printedYonedaEvaluationVertex y))).obj =
+      (printedYonedaObject y ⟶[SSet.{u}] printedYonedaObject x) := by
+  rw [printedYonedaPresheaf_eq, coherentCovariantYonedaDiagram_vertex, printedYonedaPresheafPresentation_vertex]
+  simp only [coherentCovariantYonedaVertex, Equiv.apply_symm_apply]
+
+/-- The pointed-spaces pullback of the literal printed presheaf is the
+pullback of the point undercategory in the opposite realization–singular
+presentation. The bases of the two left fibrations coincide. -/
+def printedYonedaPresheafPullbackIso {A : SSet.{u}} (x : A _⦋0⦌) :
+    Over.mk (pullback.snd (simplicialUndercategoryProjection (SSet.const (X := Δ[0])
+      ((printedYonedaPresheafPresentation A).app (op ⦋0⦌) (printedYonedaEvaluationVertex x))))
+      (printedYonedaPresheafPresentation A)) ≅
+    Over.mk (pullback.snd pointedSpacesProjection (printedYonedaPresheaf x)) :=
+  (printedYonedaPresheafPresentation_vertex x).symm ▸
+    (printedYonedaPresheaf_eq x).symm ▸
+      coherentCovariantYonedaDiagramIso (printedYonedaPresheafPresentation A)
+        (printedYonedaObject x) (fun b ↦ rsKan A b (printedYonedaObject x))
+
+/-- The strict point undercategory on the original opposite index. After
+reversal this is the strict point overcategory of the original source. -/
+abbrev printedYonedaStrictSlice {A : SSet.{u}} (x : A _⦋0⦌) :=
+  simplicialUndercategory (SSet.const (X := Δ[0]) (printedYonedaEvaluationVertex x))
+
+/-- The projection of the strict point undercategory to the original
+opposite index. -/
+abbrev printedYonedaStrictProjection {A : SSet.{u}} (x : A _⦋0⦌) :
+    printedYonedaStrictSlice x ⟶ SSet.uliftFunctor.{u + 1, u}.obj A.op :=
+  simplicialUndercategoryProjection (SSet.const (X := Δ[0]) (printedYonedaEvaluationVertex x))
+
+/-- The literal identity point in the strict slice of the original vertex. -/
+def printedYonedaStrictIdentity {A : SSet.{u}} (x : A _⦋0⦌) :
+    (Δ[0] : SSet.{u + 1}) ⟶ printedYonedaStrictSlice x :=
+  SSet.const (pointUndercategoryIdentity (printedYonedaEvaluationVertex x)) ≫
+    (simplicialUndercategoryIsoShared _).inv
+
+/-- The strict slice identity projects to its original opposite vertex. -/
+theorem printedYonedaStrictIdentity_projection {A : SSet.{u}} (x : A _⦋0⦌) :
+    printedYonedaStrictIdentity x ≫ printedYonedaStrictProjection x =
+      SSet.const (printedYonedaEvaluationVertex x) := by
+  rw [printedYonedaStrictIdentity, printedYonedaStrictProjection, ← simplicialUndercategoryIsoShared_projection
+    (SSet.const (X := Δ[0]) (printedYonedaEvaluationVertex x)), Category.assoc, Iso.inv_hom_id_assoc]
+  exact pointUndercategoryIdentity_comp_projection _
+
+/-- The literal identity in the strict slice has the left-anodyne
+restriction property for any quasicategory used as the original index. -/
+theorem printedYonedaStrictIdentity_leftAnodyne {A : SSet.{u}} [A.Quasicategory] (x : A _⦋0⦌) :
+    leftAnodyneExtensions (printedYonedaStrictIdentity x) := by
+  let : A.op.Quasicategory := LeanFormalizations.Quasicategories.quasicategory_op
+  let : (L.obj A.op).Quasicategory := (quasicategory_ulift_iff A.op).2 inferInstance
+  exact leftFibrations.llp.comp_mem _ _
+    (isInitial_pointUndercategoryIdentity (printedYonedaEvaluationVertex x)).leftAnodyneExtensions_point
+    (MorphismProperty.of_isIso _ (simplicialUndercategoryIsoShared _).inv)
+
+private def strictPresentationMap {A : SSet.{u}} (x : A _⦋0⦌) :=
+  simplicialUndercategoryChange
+    (r := SSet.const (X := Δ[0]) ((printedYonedaPresheafPresentation A).app (op ⦋0⦌)
+      (printedYonedaEvaluationVertex x)))
+    (SSet.const (X := Δ[0]) (printedYonedaEvaluationVertex x))
+    (𝟙 _) (printedYonedaPresheafPresentation A) (by rw [Category.id_comp, SSet.const_comp])
+
+private theorem pointSliceIdentity_extension {C : SSet.{u}} (x : C _⦋0⦌) :
+    (simplicialUndercategoryHomEquiv (SSet.const (X := Δ[0]) x) Δ[0]
+      (SSet.const (pointUndercategoryIdentity x) ≫ (simplicialUndercategoryIsoShared _).inv)).val =
+      SSet.const x := by
+  rw [simplicialUndercategoryHomEquiv_stdSimplex_right, SSet.yonedaEquiv_comp, SSet.yonedaEquiv_const]
+  let e := simplicialUndercategoryIsoShared (SSet.const (X := Δ[0]) x)
+  let z := pointUndercategoryIdentity x
+  have he : e.hom.app (op ⦋0⦌) (e.inv.app (op ⦋0⦌) z) = z :=
+    ConcreteCategory.congr_hom (congr_app e.inv_hom_id (op ⦋0⦌)) z
+  have hr := congrArg (fun f ↦ f.right) he
+  change ((simplicialUndercategoryIsoShared _).hom.app _ (e.inv.app _ z)).right = z.right at hr
+  rw [simplicialUndercategoryIsoShared_hom_app_right] at hr
+  exact hr.trans (show z.right = SSet.const x from rfl)
+
+set_option backward.isDefEq.respectTransparency false in
+private theorem strictPresentationMap_identity {A : SSet.{u}} (x : A _⦋0⦌) :
+    printedYonedaStrictIdentity x ≫ strictPresentationMap x =
+      SSet.const (pointUndercategoryIdentity
+        ((printedYonedaPresheafPresentation A).app (op ⦋0⦌) (printedYonedaEvaluationVertex x))) ≫
+          (simplicialUndercategoryIsoShared _).inv := by
+  let a := printedYonedaEvaluationVertex x
+  let j := printedYonedaPresheafPresentation A
+  apply (simplicialUndercategoryHomEquiv (SSet.const (X := Δ[0]) (j.app (op ⦋0⦌) a)) Δ[0]).injective
+  apply Subtype.ext
+  rw [strictPresentationMap, simplicialUndercategoryHomEquiv_change, printedYonedaStrictIdentity,
+    pointSliceIdentity_extension, pointSliceIdentity_extension, SSet.const_comp, SSet.comp_const]
+
+/-- The strict representable maps over the original base to the classifier
+pullback of the actual printed presheaf. This uses ambient change of the
+point slice followed by the coherent classifier isomorphism. -/
+def printedYonedaStrictToPullback {A : SSet.{u}} (x : A _⦋0⦌) :
+    printedYonedaStrictSlice x ⟶ pullback pointedSpacesProjection (printedYonedaPresheaf x) :=
+  pullback.lift (strictPresentationMap x) (printedYonedaStrictProjection x)
+    (simplicialUndercategoryChange_projection _ _ _ _) ≫ (printedYonedaPresheafPullbackIso x).hom.left
+
+set_option backward.isDefEq.respectTransparency false in
+/-- The representable comparison lies over the original opposite base. -/
+theorem printedYonedaStrictToPullback_projection {A : SSet.{u}} (x : A _⦋0⦌) :
+    printedYonedaStrictToPullback x ≫ pullback.snd pointedSpacesProjection (printedYonedaPresheaf x) =
+      printedYonedaStrictProjection x := by
+  let q := simplicialUndercategoryProjection (SSet.const (X := Δ[0])
+    ((printedYonedaPresheafPresentation A).app (op ⦋0⦌) (printedYonedaEvaluationVertex x)))
+  have hw : (printedYonedaPresheafPullbackIso x).hom.left ≫
+      pullback.snd pointedSpacesProjection (printedYonedaPresheaf x) =
+      pullback.snd q (printedYonedaPresheafPresentation A) :=
+    Over.w (printedYonedaPresheafPullbackIso x).hom
+  rw [printedYonedaStrictToPullback, Category.assoc, hw, pullback.lift_snd]
+
+set_option backward.isDefEq.respectTransparency false in
+/-- The original identity maps to the identity in the presented point
+slice and then to the corresponding point of the actual classifier. -/
+theorem printedYonedaStrictToPullback_identity {A : SSet.{u}} (x : A _⦋0⦌) :
+    printedYonedaStrictIdentity x ≫ printedYonedaStrictToPullback x =
+      pullback.lift
+        (SSet.const (pointUndercategoryIdentity
+          ((printedYonedaPresheafPresentation A).app (op ⦋0⦌) (printedYonedaEvaluationVertex x))) ≫
+            (simplicialUndercategoryIsoShared _).inv)
+        (SSet.const (printedYonedaEvaluationVertex x))
+        (by
+          rw [← simplicialUndercategoryIsoShared_projection, Category.assoc, Iso.inv_hom_id_assoc,
+            pointUndercategoryIdentity_comp_projection, SSet.const_comp]) ≫
+        (printedYonedaPresheafPullbackIso x).hom.left := by
+  rw [printedYonedaStrictToPullback, ← Category.assoc]
+  congr 1
+  apply pullback.hom_ext
+  · rw [Category.assoc, pullback.lift_fst, pullback.lift_fst, strictPresentationMap_identity]
+  · rw [Category.assoc, pullback.lift_snd, pullback.lift_snd, printedYonedaStrictIdentity_projection]
 
 end
 

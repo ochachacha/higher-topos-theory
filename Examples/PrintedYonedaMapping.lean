@@ -1,7 +1,7 @@
 module
 
 import HigherToposTheory.Chapter2.CoherentNerveEdge
-import HigherToposTheory.Chapter5.PrintedYonedaMapping
+import HigherToposTheory.Chapter5.PrintedYonedaSections
 
 /-!
 Evaluate the actual curried Yoneda map on the walking arrow. The source
@@ -9,7 +9,8 @@ edge has distinct endpoints, and the enriched map supplied by that very
 edge is recovered by evaluation at the original identity.
 -/
 
-open CategoryTheory EnrichedCategory MonoidalClosed Opposite SSet
+open CategoryTheory EnrichedCategory Limits MonoidalCategory MonoidalClosed Opposite SSet
+open CartesianMonoidalCategory (lift)
 open HigherToposTheory
 open LeanFormalizations.Quasicategories
 open scoped Simplicial
@@ -81,6 +82,28 @@ example : liftedSrc ≠ liftedTgt ∧
   · exact ConcreteCategory.congr_hom
       (NatTrans.congr_app (printedYonedaEvaluationLabel_identity src (printedYonedaObject tgt)) (op ⦋0⦌))
       enrichedArrow
+
+private def mappedArrow :
+    (Δ[0] : SSet.{1}) ⟶ HigherToposTheory.rightMappingSpace (printedYonedaVertex src) (printedYonedaVertex tgt) :=
+  arrowMap ≫ HigherToposTheory.rightMappingSpaceMap (printedYonedaEmbedding I) liftedSrc liftedTgt
+
+set_option backward.isDefEq.respectTransparency false in
+-- The actual transformation from the walking arrow evaluates on the
+-- literal source identity, in the strict slice of the original base.
+example : liftedSrc ≠ liftedTgt ∧
+    mappedArrow ≫ printedYonedaRightMappingToSections src tgt ≫
+        pointSectionEvaluation pointedSpacesProjection (printedYonedaStrictProjection src ≫ printedYonedaPresheaf tgt)
+          (printedYonedaStrictIdentity src) ≫
+        eqToHom (congrArg (fun v : Δ[0] ⟶ spaces.{0} ↦ pullback pointedSpacesProjection v)
+          (printedYonedaStrictIdentity_target src tgt)) ≫
+        pullback.fst pointedSpacesProjection
+          (SSet.const ((printedYonedaPresheaf tgt).app (op ⦋0⦌) (printedYonedaEvaluationVertex src))) =
+      lift (SSet.const (stdSimplex.obj₀Equiv.symm 0)) (𝟙 Δ[0]) ≫
+        ((printedYonedaStrictIdentity src ≫ printedYonedaStrictToPullback src) ▷ Δ[0]) ≫
+        uncurry (SSet.ι₁ ≫ (mappedArrow ▷ Δ[1]) ≫ printedYonedaRightMappingPrismLift src tgt) := by
+  refine ⟨fun e ↦ endpoints_distinct (congrArg ULift.down e), ?_⟩
+  rw [pullback_fst_after_point_cast _ (printedYonedaStrictIdentity_target src tgt)]
+  exact printedYonedaRightMappingToSections_atIdentity src tgt mappedArrow
 
 end
 
