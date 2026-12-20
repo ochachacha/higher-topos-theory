@@ -744,7 +744,7 @@ ref,kind,subsection,pdf_page,printed_page,status,lean_declarations,notes
 5.3.4.12,Lemma,5.3.4,416,398,planned,,
 5.3.4.13,Proposition,5.3.4,417,399,proved,HigherToposTheory.isSmallKappaCompact_diagramPoint_of_vertexwise,"The original point of a κ-small diagram in the functor quasicategory is compact when each original vertex value is compact. The filtered indexing bound and cardinal universe are independent of the ambient simplicial universe."
 5.3.4.14,Corollary,5.3.4,419,401,planned,,
-5.3.4.15,Corollary,5.3.4,419,401,planned,,
+5.3.4.15,Corollary,5.3.4,419,401,proved,HigherToposTheory.isSmallKappaCompact_colimitConePoint | HigherToposTheory.IsColimitDiagram.range_le_smallKappaCompactObjects,"For a κ-small diagram of compact vertices the given colimit apex is compact and the entire original cone lands in the full subcategory of compact objects. The filtered indexing bound and cardinal universe are independent of the ambient simplicial universe."
 5.3.4.16,Remark,5.3.4,419,401,planned,,
 5.3.4.17,Proposition,5.3.4,420,402,planned,,
 5.3.4.18,Proposition,5.3.4,420,402,planned,,
