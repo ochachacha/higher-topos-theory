@@ -11,10 +11,14 @@ public import HigherToposTheory.Chapter3.SmallLeftFibrationClassification
 import HigherToposTheory.Chapter4.ColimitSectionCriterion
 import HigherToposTheory.Chapter4.SmoothMaps
 import all HigherToposTheory.Chapter4.RelativeColimits
+import all HigherToposTheory.Chapter4.NativeClassifiedLeftFibrationColimits
 import HigherToposTheory.Chapter4.FiniteColimits
 import HigherToposTheory.Chapter5.AdjointColimitPreservation
+import HigherToposTheory.Chapter5.IndDensityClassifierComparison
 import all LeanFormalizations.Quasicategories.CofinalComposition
 import all LeanFormalizations.Quasicategories.EdgeSectionEvaluation
+import LeanFormalizations.Quasicategories.KappaRightExactUniverse
+import LeanFormalizations.Quasicategories.MappingSpaceDuality
 
 /-!
 # Fully faithful functors and equivalences out of Ind
@@ -29,10 +33,13 @@ public section
 
 open CategoryTheory Limits MonoidalCategory MonoidalClosed MorphismProperty Opposite SSet
 open LeanFormalizations.Quasicategories (HasSimplicialHomotopyInverse leftFibrations rightFibrations
-  sectionSpace sectionSpaceHomEquiv sectionSpaceRestriction sectionSpacePostcompose vertexFiberMap uliftJoinStdIso)
+  sectionSpace sectionSpaceHomEquiv sectionSpaceRestriction sectionSpacePostcompose vertexFiberMap
+  uliftJoinStdIso leftFibrations_iff_op_rightFibrations rightFibrations_ulift
+  oppositePointUndercategoryIso oppositePointUndercategoryIso_projection leftJoinExtensionsProjection
+  uliftPointOvercategoryIso uliftPointOvercategoryIso_projection)
 open scoped CategoryTheory.Prod Simplicial
 
-universe u v w
+universe u v w z
 
 namespace HigherToposTheory
 
@@ -481,45 +488,176 @@ private theorem geometric_restriction_iff {X B S T : SSet.{w}} (p : X ⟶ B) (c 
   rw [← (restriction_square p c i).isoPullback_hom_fst, W.cancel_left_of_respectsIso]
 
 set_option backward.isDefEq.respectTransparency false in
+private def opPointUnderProjectionIso {B : SSet.{w}} (x : B _⦋0⦌) :
+    Over.mk (SSet.opFunctor.map (underProjection x)) ≅
+      Over.mk (leftJoinExtensionsProjection (SSet.const (SSet.opObjEquiv.symm x) : Δ[0] ⟶ B.op)) := by
+  refine Over.isoMk
+    (SSet.opFunctor.mapIso (simplicialUndercategoryIsoShared (SSet.const x)) ≪≫
+      oppositePointUndercategoryIso x) ?_
+  change _ ≫ leftJoinExtensionsProjection (SSet.const (SSet.opObjEquiv.symm x)) = _
+  simp only [Iso.trans_hom, Functor.mapIso_hom, Category.assoc, oppositePointUndercategoryIso_projection,
+    ← Functor.map_comp, simplicialUndercategoryIsoShared_projection]
+  rfl
+
+set_option backward.isDefEq.respectTransparency false in
+private def liftPointUnderProjectionIso {B : SSet.{w}} (x : B _⦋0⦌) :
+    Over.mk ((SSet.uliftFunctor.{z, w}).map (underProjection x)) ≅
+      Over.mk (underProjection (B := (SSet.uliftFunctor.{z, w}).obj B) (ULift.up x)) := by
+  let L := SSet.uliftFunctor.{z, w}
+  let O := SSet.opFunctor.{max w z}
+  let y := SSet.opObjEquiv.symm x
+  let e := (Over.post L).mapIso (opPointUnderProjectionIso x)
+  let f : Over.mk (L.map (leftJoinExtensionsProjection (SSet.const y : Δ[0] ⟶ B.op))) ≅
+      Over.mk (leftJoinExtensionsProjection (SSet.const (ULift.up y) : Δ[0] ⟶ L.obj B.op)) :=
+    Over.isoMk (uliftPointOvercategoryIso.{w, z} y) (uliftPointOvercategoryIso_projection.{w, z} y)
+  let g := opPointUnderProjectionIso (B := L.obj B) (ULift.up x)
+  let : O.Full := SSet.opEquivalence.fullyFaithfulFunctor.full
+  let : O.Faithful := SSet.opEquivalence.fullyFaithfulFunctor.faithful
+  exact (Functor.FullyFaithful.ofFullyFaithful (Over.post (X := L.obj B) O)).preimageIso
+    (e ≪≫ f ≪≫ g.symm)
+
+set_option backward.isDefEq.respectTransparency false in
+private def liftConePullbackIso {I D E : SSet.{w}} (p : E ⟶ D)
+    (c : simplicialRightCone I ⟶ D) :
+    Over.mk (uliftRightConeProjection.{w, z} (pullback.snd p c)) ≅
+      (Over.pullback ((uliftJoinStdIso.{w, z} I ⦋0⦌).inv ≫ (SSet.uliftFunctor.{z, w}).map c)).obj
+        (Over.mk ((SSet.uliftFunctor.{z, w}).map p)) := by
+  let L := SSet.uliftFunctor.{z, w}
+  let e := uliftJoinStdIso.{w, z} I ⦋0⦌
+  let : PreservesLimitsOfShape WalkingCospan L := by
+    unfold L SSet.uliftFunctor
+    infer_instance
+  have sq := ((IsPullback.of_hasPullback p c).map L).of_iso
+    (Iso.refl _) (Iso.refl _) e (Iso.refl _)
+    (Category.id_comp _).symm (Category.id_comp _).symm (Category.id_comp _).symm
+    (show L.map c ≫ 𝟙 _ = e.hom ≫ (e.inv ≫ L.map c) by simp)
+  exact Over.isoMk sq.isoPullback sq.isoPullback_hom_snd
+
+private theorem geometric_baseInclusion_iff_of_overIso {I T : SSet.{w}}
+    (i : I ⟶ T) {P Q : Over T} (e : P ≅ Q) :
+    W (pullback.fst P.hom i) ↔ W (pullback.fst Q.hom i) := by
+  let g := (Over.pullback i).mapIso e
+  have sq : g.hom.left ≫ pullback.fst Q.hom i = pullback.fst P.hom i ≫ e.hom.left :=
+    pullback.lift_fst _ _ _
+  exact geometric_of_square sq (W.of_isIso _) (W.of_isIso _)
+
+set_option backward.isDefEq.respectTransparency false in
+private theorem geometric_restriction_liftCone_iff {B I : SSet.{w}}
+    (x : B _⦋0⦌) (c : simplicialRightCone I ⟶ B) :
+    let L := SSet.uliftFunctor.{z, w}
+    let c' := (uliftJoinStdIso.{w, z} I ⦋0⦌).inv ≫ L.map c
+    W (restriction (underProjection (B := L.obj B) (ULift.up x)) c'
+      (simplicialRightConeDiagram.app (L.obj I))) ↔
+      W (restriction (underProjection x) c (simplicialRightConeDiagram.app I)) := by
+  let L := SSet.uliftFunctor.{z, w}
+  let c' := (uliftJoinStdIso.{w, z} I ⦋0⦌).inv ≫ L.map c
+  let p := underProjection x
+  let p' := underProjection (B := L.obj B) (ULift.up x)
+  let i := simplicialRightConeDiagram.app (L.obj I)
+  let e : Over.mk (uliftRightConeProjection.{w, z} (pullback.snd p c)) ≅
+      Over.mk (pullback.snd p' c') :=
+    liftConePullbackIso p c ≪≫ (Over.pullback c').mapIso (liftPointUnderProjectionIso x)
+  change W (restriction p' c' i) ↔ W (restriction p c (simplicialRightConeDiagram.app I))
+  rw [geometric_restriction_iff, geometric_restriction_iff]
+  exact (geometric_baseInclusion_iff_of_overIso i e).symm.trans
+    (geometric_uliftRightConeBaseInclusion_iff (pullback.snd p c))
+
+set_option backward.isDefEq.respectTransparency false in
+private theorem geometric_restriction_of_shapeIso {B E I J : SSet.{w}}
+    (p : E ⟶ B) (c : simplicialRightCone J ⟶ B) (e : I ≅ J) :
+    W (restriction p (simplicialRightConeFunctor.map e.hom ≫ c) (simplicialRightConeDiagram.app I)) ↔
+      W (restriction p c (simplicialRightConeDiagram.app J)) := by
+  let i := simplicialRightConeDiagram.app I
+  let j := simplicialRightConeDiagram.app J
+  let a := simplicialRightConeFunctor.map e.hom
+  have h : i ≫ a = e.hom ≫ j := (simplicialRightConeDiagram.naturality e.hom).symm
+  have hh : i ≫ (a ≫ c) = e.hom ≫ (j ≫ c) := by rw [← Category.assoc, h, Category.assoc]
+  let m := pullbackChange p hh ≫ restriction p (j ≫ c) e.hom
+  let n := restriction p c a
+  have hm : IsIso (restriction p (j ≫ c) e.hom) :=
+    (restriction_square _ _ _).isIso_fst_of_isIso
+  have hn : IsIso n := (restriction_square _ _ _).isIso_fst_of_isIso
+  have sq : m ≫ restriction p c j = restriction p (a ≫ c) i ≫ n := by
+    apply pullback.hom_ext
+    · simp [m, n]
+    · simp only [m, n, Category.assoc, restriction_snd_assoc, pullbackChange_snd_assoc,
+        restriction_snd, h]
+  exact geometric_of_square sq (W.of_isIso m) (W.of_isIso n)
+
+set_option backward.isDefEq.respectTransparency false in
 /-- The geometric compactness test is preservation of the original cones
-by the actual space-valued corepresentable, at the canonical universe lift. -/
-theorem isKappaCompactVertex_iff_corepresentable {D : SSet.{u + 1}} [D.Quasicategory]
+by the actual space-valued corepresentable. The ambient simplicial universe
+is independent of the small indexing universe. -/
+theorem isKappaCompactVertex_iff_corepresentable {D : SSet.{w}} [D.Quasicategory]
     (κ : Cardinal.{v}) (x : D _⦋0⦌) :
-    IsKappaCompactVertex.{u, v, u + 1} κ x ↔
-      ∀ {I : SSet.{u + 1}} [FunctorToTypes.Small.{u} I], IsKappaFiltered I κ →
+    IsKappaCompactVertex.{u, v, w} κ x ↔
+      ∀ {I : SSet.{w}} [FunctorToTypes.Small.{u} I], IsKappaFiltered I κ →
         ∀ c : simplicialRightCone I ⟶ D, IsColimitDiagram c →
-          IsColimitDiagram ((LeanFormalizations.Quasicategories.uliftJoinStdIso.{u + 1, u + 2} I ⦋0⦌).inv ≫
-            (SSet.uliftFunctor.{u + 2, u + 1}).map c ≫
+          IsColimitDiagram ((uliftJoinStdIso.{w, w + 1} I ⦋0⦌).inv ≫
+            (SSet.uliftFunctor.{w + 1, w}).map c ≫
               smallLeftFibrationDiagram (simplicialUndercategoryProjection (SSet.const x : Δ[0] ⟶ D))) := by
   let p := underProjection x
   let r := smallLeftFibrationDiagram p
   have hp := underFibration x
-  have htest {I : SSet.{u + 1}} (c : simplicialRightCone I ⟶ D) :
+  have htest {I : SSet.{w}} (c : simplicialRightCone I ⟶ D) :
       W (pullback.fst (pullback.snd p c) (simplicialRightConeDiagram.app I)) ↔
-        IsColimitDiagram ((LeanFormalizations.Quasicategories.uliftJoinStdIso.{u + 1, u + 2} I ⦋0⦌).inv ≫
-          (SSet.uliftFunctor.{u + 2, u + 1}).map c ≫ r) := by
-    let t := (LeanFormalizations.Quasicategories.uliftJoinStdIso.{u + 1, u + 2} I ⦋0⦌).inv ≫
-      (SSet.uliftFunctor.{u + 2, u + 1}).map c
-    let V := Over.mk pointedSpacesProjection.{u + 1}
+        IsColimitDiagram ((uliftJoinStdIso.{w, w + 1} I ⦋0⦌).inv ≫
+          (SSet.uliftFunctor.{w + 1, w}).map c ≫ r) := by
+    let L := SSet.uliftFunctor.{w + 1, w}
+    let t := (uliftJoinStdIso.{w, w + 1} I ⦋0⦌).inv ≫ L.map c
+    let V := Over.mk pointedSpacesProjection.{w}
     have hpc : leftFibrations (pullback.snd p c) := leftFibrations.pullback_snd _ _ hp
+    have hpL : leftFibrations (L.map p) := by
+      apply (leftFibrations_iff_op_rightFibrations _).2
+      change rightFibrations (L.map (SSet.opFunctor.map p))
+      exact rightFibrations_ulift ((leftFibrations_iff_op_rightFibrations p).1 hp)
     have hl : LeftFibrationCovariantZigzag
-        (Over.mk (uliftRightConeProjection.{u + 1, u + 2} (pullback.snd p c)))
+        (Over.mk (uliftRightConeProjection.{w, w + 1} (pullback.snd p c)))
         (Over.mk (pullback.snd pointedSpacesProjection (t ≫ r))) :=
       Relation.EqvGen.trans _ _ _
-        (LeftFibrationCovariantZigzag.of_iso (liftedConePullbackIso p c)
-          (leftFibrations.pullback_snd _ _ (leftFibrations_largeLift hp)))
+        (LeftFibrationCovariantZigzag.of_iso (liftConePullbackIso p c) (leftFibrations.pullback_snd _ _ hpL))
         (Relation.EqvGen.trans _ _ _ (zigzag_pullback t (smallLeftFibration_classification p hp))
           (LeftFibrationCovariantZigzag.of_iso ((Over.pullbackComp t r).app V).symm
             (leftFibrations.pullback_snd _ _ leftFibrations_pointedSpacesProjection)))
     rw [← Category.assoc]
-    exact (classifiedLeftFibrationColimitConditions_native_tfae.{u + 1, u + 1} (t ≫ r) _ hpc hl).out 3 1
+    exact (classifiedLeftFibrationColimitConditions_native_tfae.{w, w} (t ≫ r) _ hpc hl).out 3 1
   constructor
   · intro h I hI hf c hc
     exact (htest c).1 (h hf c hc)
   · intro h I hI hf c hc
     exact (htest c).2 (h hf c hc)
 
-private theorem printedIndYoneda_compactVertex {C : SSet.{u}} [C.Quasicategory] {κ : Cardinal.{v}}
+/-- A compact vertex stays compact after lifting, if each colimit cone
+on a small shape in the lifted category descends along a shape isomorphism.
+The comparison uses the original point undercategory and the original apex. -/
+theorem IsKappaCompactVertex.ulift_of_colimitCone_descent {B : SSet.{w}}
+    {κ : Cardinal.{v}} {x : B _⦋0⦌} (hx : IsKappaCompactVertex.{u, v, w} κ x)
+    (hdesc : ∀ {I : SSet.{max w z}} [FunctorToTypes.Small.{u} I],
+      ∀ c : simplicialRightCone I ⟶ (SSet.uliftFunctor.{z, w}).obj B, IsColimitDiagram c →
+        ∃ (J : SSet.{w}) (c₀ : simplicialRightCone J ⟶ B)
+          (e : (SSet.uliftFunctor.{z, w}).obj J ≅ I),
+          IsColimitDiagram c₀ ∧
+            simplicialRightConeFunctor.map e.hom ≫ c =
+              (uliftJoinStdIso.{w, z} J ⦋0⦌).inv ≫ (SSet.uliftFunctor.{z, w}).map c₀) :
+    IsKappaCompactVertex.{u, v, max w z} κ
+      (D := (SSet.uliftFunctor.{z, w}).obj B) (ULift.up x) := by
+  intro I hsmall hI c hc
+  obtain ⟨J, c₀, e, hc₀, he⟩ := hdesc c hc
+  let : FunctorToTypes.Small.{u} J := fun d ↦
+    small_of_injective (f := fun t : J.obj d ↦ e.hom.app d (ULift.up t))
+      ((e.app d).toEquiv.injective.comp ULift.up_injective)
+  have hJ : IsKappaFiltered J κ :=
+    (isKappaFiltered_iff_shared _ _).2
+      ((LeanFormalizations.Quasicategories.isKappaFiltered_ulift_iff J κ).1
+        ((isKappaFiltered_iff_shared _ _).1 ((isKappaFiltered_iff_of_iso e κ).2 hI)))
+  apply (geometric_restriction_iff _ _ _).1
+  apply (geometric_restriction_of_shapeIso _ c e).1
+  rw [he]
+  exact (geometric_restriction_liftCone_iff x c₀).2
+    ((geometric_restriction_iff _ _ _).2 (hx hJ c₀ hc₀))
+
+/-- Each literal Yoneda vertex of Ind is compact on the original small shapes. -/
+theorem printedIndYoneda_compactVertex {C : SSet.{u}} [C.Quasicategory] {κ : Cardinal.{v}}
     (hκ : κ.IsRegular) (x : C _⦋0⦌) :
     IsKappaCompactVertex.{u, v, u + 1} κ (printedIndYonedaVertex hκ x) := by
   apply (isKappaCompactVertex_iff_corepresentable κ (printedIndYonedaVertex hκ x)).2
@@ -545,15 +683,19 @@ theorem isKappaCompactVertex_on_image_iff {A D : SSet.{w}} (F : A ⟶ D) (κ : C
     rw [← hG]
     exact (mem_fullSubcategory_obj_zero P _).1 (G.app (op ⦋0⦌) x).property
 
-/-- A small filtered Yoneda presentation on the literal Ind-category.
-The shape, diagram, cone and apex are all retained. -/
+/-- A presentation of a vertex by the given map. The original indexing bound,
+base diagram, colimit cone and apex are retained. -/
+@[expose] def HasSmallKappaFilteredPresentation {A B : SSet.{w}} (j : A ⟶ B)
+    (κ : Cardinal.{v}) (x : B _⦋0⦌) : Prop :=
+  ∃ (I : SSet.{w}) (_ : FunctorToTypes.Small.{u} I) (_ : IsKappaFiltered I κ)
+    (d : I ⟶ A) (c : simplicialRightCone I ⟶ B),
+    simplicialRightConeDiagram.app I ≫ c = d ≫ j ∧
+      IsColimitDiagram c ∧ colimitConeApex c = x
+
+/-- A small filtered Yoneda presentation on the literal Ind-category. -/
 @[expose] def HasIndYonedaPresentation {C : SSet.{u}} [C.Quasicategory]
     {κ : Cardinal.{v}} (hκ : κ.IsRegular) (x : (indObjects C κ : SSet.{u + 1}) _⦋0⦌) : Prop :=
-  ∃ (I : SSet.{u + 1}) (_ : FunctorToTypes.Small.{u} I) (_ : IsKappaFiltered I κ)
-    (d : I ⟶ (SSet.uliftFunctor.{u + 1, u}).obj C)
-    (c : simplicialRightCone I ⟶ (indObjects C κ : SSet.{u + 1})),
-    simplicialRightConeDiagram.app I ≫ c = d ≫ printedIndYoneda C hκ ∧
-      IsColimitDiagram c ∧ colimitConeApex c = x
+  HasSmallKappaFilteredPresentation.{u, v, u + 1} (printedIndYoneda C hκ) κ x
 
 private theorem fullyFaithful_iff_geometric {B D : SSet.{w}} [B.Quasicategory] [D.Quasicategory]
     (F : B ⟶ D) :
@@ -579,8 +721,43 @@ private theorem rightMappingSpaceMap_comp_book {A B D : SSet.{w}} (j : A ⟶ B) 
   simp only [Category.id_comp] at h₁ h₃
   exact h₁.trans ((Category.assoc _ _ _).symm.trans ((congrArg (· ≫ F) h₃).symm.trans h₂.symm))
 
-/-- Full faithfulness of the given functor follows by closure in the target
-and then in the source of its actual mapping-space map. -/
+/-- Given the compact generating image and its small filtered presentations,
+full faithfulness of the given functor follows in both variables of its actual
+mapping-space map. The ambient simplicial universe can be larger than the
+small indexing universe. -/
+theorem isFullyFaithful_of_smallKappaFilteredPresentations
+    {A B D : SSet.{w}} [A.Quasicategory] [B.Quasicategory] [D.Quasicategory]
+    (j : A ⟶ B) (F : B ⟶ D) (κ : Cardinal.{v})
+    (hj : SimplicialMap.IsFullyFaithful j)
+    (hsource : ∀ a : A _⦋0⦌, IsKappaCompactVertex.{u, v, w} κ (j.app (op ⦋0⦌) a))
+    (hF : PreservesSmallKappaFilteredColimits.{w, v, u} F κ)
+    (hPres : ∀ x : B _⦋0⦌, HasSmallKappaFilteredPresentation.{u, v, w} j κ x)
+    (hff : SimplicialMap.IsFullyFaithful (j ≫ F))
+    (hcompact : ∀ a : A _⦋0⦌, IsKappaCompactVertex.{u, v, w} κ ((j ≫ F).app (op ⦋0⦌) a)) :
+    SimplicialMap.IsFullyFaithful F := by
+  have hj' := (fullyFaithful_iff_geometric j).1 hj
+  have hf := (fullyFaithful_iff_geometric (j ≫ F)).1 hff
+  have first (a : A _⦋0⦌) (y : B _⦋0⦌) :
+      W (rightMappingSpaceMap F (j.app (op ⦋0⦌) a) y) := by
+    obtain ⟨I, hsmall, hI, d, c, hd, hc, rfl⟩ := hPres y
+    have hcF := hF hI c hc
+    apply comparison_on_colimit_apex F _ c
+    · exact (geometric_restriction_iff _ _ _).2 (hsource a hI c hc)
+    · exact (geometric_restriction_iff _ _ _).2 (hcompact a hI _ hcF)
+    · intro i
+      rw [hd]
+      have h := hf a (d.app (op ⦋0⦌) i)
+      exact W.of_precomp _ _ (hj' a (d.app (op ⦋0⦌) i))
+        (rightMappingSpaceMap_comp_book j F a (d.app (op ⦋0⦌) i) ▸ h)
+  apply (fullyFaithful_iff_geometric F).2
+  intro x y
+  obtain ⟨I, hsmall, hI, d, c, hd, hc, rfl⟩ := hPres x
+  apply comparison_from_colimit_apex F y c hc (hF hI c hc)
+  intro i
+  rw [hd]
+  exact first (d.app (op ⦋0⦌) i) y
+
+/-- The full-faithfulness criterion for the literal Ind-category. -/
 theorem printedInd_isFullyFaithful_of_yoneda {C : SSet.{u}} [C.Quasicategory]
     {κ : Cardinal.{v}} (hκ : κ.IsRegular) {D : SSet.{u + 1}} [D.Quasicategory]
     (F : (indObjects C κ : SSet.{u + 1}) ⟶ D)
@@ -590,29 +767,11 @@ theorem printedInd_isFullyFaithful_of_yoneda {C : SSet.{u}} [C.Quasicategory]
     (hcompact : ∀ x : C _⦋0⦌, IsKappaCompactVertex.{u, v, u + 1}
       κ (F.app (op ⦋0⦌) (printedIndYonedaVertex hκ x))) :
     SimplicialMap.IsFullyFaithful F := by
-  let j := printedIndYoneda C hκ
-  let : ((SSet.uliftFunctor.{u + 1, u}).obj C).Quasicategory := (LeanFormalizations.Quasicategories.quasicategory_ulift_iff C).2 inferInstance
-  have hj := (fullyFaithful_iff_geometric j).1 (printedIndYoneda_isFullyFaithful C hκ)
-  have hf := (fullyFaithful_iff_geometric (j ≫ F)).1 hff
-  have first (x : C _⦋0⦌) (y : (indObjects C κ : SSet.{u + 1}) _⦋0⦌) :
-      W (rightMappingSpaceMap F (printedIndYonedaVertex hκ x) y) := by
-    obtain ⟨I, hsmall, hI, d, c, hd, hc, rfl⟩ := hPres y
-    have hcF := hF hI c hc
-    apply comparison_on_colimit_apex F _ c
-    · exact (geometric_restriction_iff _ _ _).2 (printedIndYoneda_compactVertex hκ x hI c hc)
-    · exact (geometric_restriction_iff _ _ _).2 (hcompact x hI _ hcF)
-    · intro i
-      rw [hd]
-      have h := hf (ULift.up x) (d.app (op ⦋0⦌) i)
-      exact W.of_precomp _ _ (hj (ULift.up x) (d.app (op ⦋0⦌) i))
-        (rightMappingSpaceMap_comp_book j F (ULift.up x) (d.app (op ⦋0⦌) i) ▸ h)
-  apply (fullyFaithful_iff_geometric F).2
-  intro x y
-  obtain ⟨I, hsmall, hI, d, c, hd, hc, rfl⟩ := hPres x
-  apply comparison_from_colimit_apex F y c hc (hF hI c hc)
-  intro i
-  rw [hd]
-  exact first (d.app (op ⦋0⦌) i).down y
+  let : ((SSet.uliftFunctor.{u + 1, u}).obj C).Quasicategory :=
+    (LeanFormalizations.Quasicategories.quasicategory_ulift_iff C).2 inferInstance
+  exact isFullyFaithful_of_smallKappaFilteredPresentations (printedIndYoneda C hκ) F κ
+    (printedIndYoneda_isFullyFaithful C hκ) (fun a ↦ printedIndYoneda_compactVertex hκ a.down)
+    hF hPres hff (fun a ↦ hcompact a.down)
 
 private theorem IsKappaCompactVertex.of_pointHomotopy {B : SSet.{w}} [B.Quasicategory]
     {κ : Cardinal.{v}} {x y : B _⦋0⦌}
@@ -722,13 +881,13 @@ private theorem essImage_vertex {B D : SSet.{w}} (F : B ⟶ D) (y : D _⦋0⦌) 
   · rintro ⟨x, e⟩
     exact ⟨HomotopyCategory.mk x, e⟩
 
-private theorem generates_of_indEquivalence {C : SSet.{u}} [C.Quasicategory] {κ : Cardinal.{v}}
-    (hκ : κ.IsRegular) {D : SSet.{u + 1}} [D.Quasicategory]
-    (F : (indObjects C κ : SSet.{u + 1}) ⟶ D)
-    (hPres : ∀ x : (indObjects C κ : SSet.{u + 1}) _⦋0⦌, HasIndYonedaPresentation hκ x)
-    (hF : PreservesSmallKappaFilteredColimits.{u + 1, v, u} F κ)
+private theorem generates_of_equivalence_of_presentations
+    {A B D : SSet.{w}} [B.Quasicategory] [D.Quasicategory]
+    (j : A ⟶ B) (F : B ⟶ D) (κ : Cardinal.{v})
+    (hPres : ∀ x : B _⦋0⦌, HasSmallKappaFilteredPresentation.{u, v, w} j κ x)
+    (hF : PreservesSmallKappaFilteredColimits.{w, v, u} F κ)
     (he : SimplicialMap.IsCategoricalEquivalence F) :
-    GeneratesUnderSmallKappaFilteredColimits.{u, v, u + 1} (printedIndYoneda C hκ ≫ F) κ := by
+    GeneratesUnderSmallKappaFilteredColimits.{u, v, w} (j ≫ F) κ := by
   intro P hreplete hclosed hbase y
   let hEss : (mapHomotopyCategory F).EssSurj :=
     ((SimplicialMap.isGeometricEquivalence_iff F).1 he).2
@@ -859,9 +1018,50 @@ theorem admitsSmallKappaFilteredColimits_ind {C : SSet.{u}} [C.Quasicategory] (�
   let c := simplicialUndercategoryVertexEquiv d a
   exact ⟨c.val, c.property, (isInfinityColimit_iff_isColimitDiagram d a).1 ha⟩
 
-/-- The two assertions of HTT Proposition 5.3.5.11, using the small
-filtered presentations supplied by the Ind recognition theorem. All
-conditions concern the given functor and its literal Yoneda restriction. -/
+/-- The two criteria of HTT 5.3.5.11 for the given functor and a
+fully faithful map with compact image and small filtered presentations in
+its codomain. The indexing and ambient universes are independent. -/
+theorem equivalenceCriterion_of_smallKappaFilteredPresentations
+    {A B D : SSet.{w}} [A.Quasicategory] [B.Quasicategory] [D.Quasicategory]
+    (j : A ⟶ B) (F : B ⟶ D) (κ : Cardinal.{v})
+    (hj : SimplicialMap.IsFullyFaithful j)
+    (hsource : ∀ a : A _⦋0⦌, IsKappaCompactVertex.{u, v, w} κ (j.app (op ⦋0⦌) a))
+    (hB : AdmitsSmallKappaFilteredColimits.{u, v, w} B κ)
+    (hF : PreservesSmallKappaFilteredColimits.{w, v, u} F κ)
+    (hPres : ∀ x : B _⦋0⦌, HasSmallKappaFilteredPresentation.{u, v, w} j κ x) :
+    let f := j ≫ F
+    let compact := ∀ a : A _⦋0⦌, IsKappaCompactVertex.{u, v, w} κ (f.app (op ⦋0⦌) a)
+    (SimplicialMap.IsFullyFaithful f → compact → SimplicialMap.IsFullyFaithful F) ∧
+      (SimplicialMap.IsCategoricalEquivalence F ↔
+        SimplicialMap.IsFullyFaithful f ∧ compact ∧
+          GeneratesUnderSmallKappaFilteredColimits.{u, v, w} f κ) := by
+  have hforward := isFullyFaithful_of_smallKappaFilteredPresentations j F κ hj hsource hF hPres
+  refine ⟨hforward, ?_⟩
+  constructor
+  · intro he
+    have hff := (isCategoricalEquivalence_iff_ff_essSurj F).1 he |>.1
+    have hj' := (fullyFaithful_iff_geometric j).1 hj
+    refine ⟨(fullyFaithful_iff_geometric (j ≫ F)).2 ?_, ?_, generates_of_equivalence_of_presentations j F κ hPres hF he⟩
+    · intro x y
+      exact (rightMappingSpaceMap_comp_book j F x y).symm ▸
+        W.comp_mem _ _ (hj' x y) ((fullyFaithful_iff_geometric F).1 hff _ _)
+    · intro x
+      exact IsKappaCompactVertex.of_equivalence he (hsource x)
+  · rintro ⟨hff, hcompact, hgen⟩
+    have hfull := hforward hff hcompact
+    apply (isCategoricalEquivalence_iff_ff_essSurj F).2
+    refine ⟨hfull, ⟨fun y ↦ ?_⟩⟩
+    obtain ⟨v, rfl⟩ := HomotopyCategory.objEquiv.symm.surjective y
+    refine hgen (fun z ↦ (mapHomotopyCategory F).essImage (HomotopyCategory.mk z)) ?_ ?_ ?_ v
+    · rintro x y ⟨e⟩ ⟨b, ⟨g⟩⟩
+      exact ⟨b, ⟨g ≪≫ e⟩⟩
+    · intro I hsmall hI c hc hbase
+      exact essImage_closed_of_fullyFaithful F hfull hB hF hI c hc hbase
+    · intro a
+      exact (essImage_vertex F _).2 ⟨j.app (op ⦋0⦌) a, ⟨Iso.refl _⟩⟩
+
+/-- The two assertions of HTT Proposition 5.3.5.11 in the original
+Ind universe, with the literal Yoneda presentations supplied. -/
 theorem printedInd_equivalenceCriterion_of_presentations {C : SSet.{u}} [C.Quasicategory]
     {κ : Cardinal.{v}} (hκ : κ.IsRegular) {D : SSet.{u + 1}} [D.Quasicategory]
     (F : (indObjects C κ : SSet.{u + 1}) ⟶ D)
@@ -878,30 +1078,17 @@ theorem printedInd_equivalenceCriterion_of_presentations {C : SSet.{u}} [C.Quasi
   let j := printedIndYoneda C hκ
   let : ((SSet.uliftFunctor.{u + 1, u}).obj C).Quasicategory :=
     (LeanFormalizations.Quasicategories.quasicategory_ulift_iff C).2 inferInstance
-  refine ⟨printedInd_isFullyFaithful_of_yoneda hκ F hF hPres, ?_⟩
-  constructor
-  · intro he
-    have hff := (isCategoricalEquivalence_iff_ff_essSurj F).1 he |>.1
-    have hj := (fullyFaithful_iff_geometric j).1 (printedIndYoneda_isFullyFaithful C hκ)
-    refine ⟨(fullyFaithful_iff_geometric (j ≫ F)).2 ?_, ?_, generates_of_indEquivalence hκ F hPres hF he⟩
-    · intro x y
-      exact (rightMappingSpaceMap_comp_book j F x y).symm ▸
-        W.comp_mem _ _ (hj x y) ((fullyFaithful_iff_geometric F).1 hff _ _)
-    · intro x
-      exact IsKappaCompactVertex.of_equivalence he (printedIndYoneda_compactVertex hκ x)
-  · rintro ⟨hff, hcompact, hgen⟩
-    have hfull := printedInd_isFullyFaithful_of_yoneda hκ F hF hPres hff hcompact
-    apply (isCategoricalEquivalence_iff_ff_essSurj F).2
-    refine ⟨hfull, ⟨fun y ↦ ?_⟩⟩
-    obtain ⟨v, rfl⟩ := HomotopyCategory.objEquiv.symm.surjective y
-    refine hgen (fun z ↦ (mapHomotopyCategory F).essImage (HomotopyCategory.mk z)) ?_ ?_ ?_ v
-    · rintro x y ⟨e⟩ ⟨b, ⟨g⟩⟩
-      exact ⟨b, ⟨g ≪≫ e⟩⟩
-    · intro I hsmall hI c hc hbase
-      exact essImage_closed_of_fullyFaithful F hfull (admitsSmallKappaFilteredColimits_ind κ)
-        hF hI c hc hbase
-    · intro a
-      exact (essImage_vertex F _).2 ⟨j.app (op ⦋0⦌) a, ⟨Iso.refl _⟩⟩
+  have h := equivalenceCriterion_of_smallKappaFilteredPresentations j F κ
+    (printedIndYoneda_isFullyFaithful C hκ) (fun a ↦ printedIndYoneda_compactVertex hκ a.down)
+    (admitsSmallKappaFilteredColimits_ind κ) hF hPres
+  have hc : (∀ x : C _⦋0⦌, IsKappaCompactVertex.{u, v, u + 1}
+      κ (F.app (op ⦋0⦌) (printedIndYonedaVertex hκ x))) ↔
+      ∀ a : ((SSet.uliftFunctor.{u + 1, u}).obj C) _⦋0⦌,
+        IsKappaCompactVertex.{u, v, u + 1} κ ((j ≫ F).app (op ⦋0⦌) a) :=
+    ⟨fun h a ↦ h a.down, fun h x ↦ h (ULift.up x)⟩
+  change (_ → (∀ x : C _⦋0⦌, _) → _) ∧ (_ ↔ _ ∧ (∀ x : C _⦋0⦌, _) ∧ _)
+  rw [hc]
+  exact h
 
 set_option backward.isDefEq.respectTransparency false in
 /-- Lift a supplied presheaf presentation to the literal Ind-category,
@@ -954,6 +1141,32 @@ theorem hasIndYonedaPresentation_of_filteredDensity {C : SSet.{u}} [C.Quasicateg
       change SSet.yonedaEquiv (simplicialRightConePoint.app _ ≫ printedYonedaDensityCone C x.val) = x.val
       rw [printedYonedaDensityCone_apex, SSet.yonedaEquiv_const])
   exact ⟨_, printedYonedaDensityIndex_degreewiseSmall C x.val, h, d, t, hbase, ht, hx⟩
+
+/-- The literal density cone of an Ind vertex gives its small filtered
+Yoneda presentation in the Ind-category (HTT Corollary 5.3.5.4). -/
+theorem hasIndYonedaPresentation {C : SSet.{u}} [C.Quasicategory]
+    {κ : Cardinal.{v}} (hκ : κ.IsRegular) (x : (indObjects C κ : SSet.{u + 1}) _⦋0⦌) :
+    HasIndYonedaPresentation hκ x :=
+  hasIndYonedaPresentation_of_filteredDensity hκ x
+    ((mem_indObjects_obj_zero C κ x.val).1 x.property).isKappaFiltered_printedYonedaDensityIndex
+
+/-- HTT Proposition 5.3.5.11. The restriction of the given functor along the
+original Ind-Yoneda map detects full faithfulness and equivalences. The
+compactness condition expresses factorization through the compact vertices
+by `isKappaCompactVertex_on_image_iff`. -/
+theorem printedInd_equivalenceCriterion {C : SSet.{u}} [C.Quasicategory]
+    {κ : Cardinal.{v}} (hκ : κ.IsRegular) {D : SSet.{u + 1}} [D.Quasicategory]
+    (F : (indObjects C κ : SSet.{u + 1}) ⟶ D)
+    (hD : AdmitsSmallKappaFilteredColimits.{u, v, u + 1} D κ)
+    (hF : PreservesSmallKappaFilteredColimits.{u + 1, v, u} F κ) :
+    let f := printedIndYoneda C hκ ≫ F
+    let compact := ∀ x : C _⦋0⦌, IsKappaCompactVertex.{u, v, u + 1}
+      κ (F.app (op ⦋0⦌) (printedIndYonedaVertex hκ x))
+    (SimplicialMap.IsFullyFaithful f → compact → SimplicialMap.IsFullyFaithful F) ∧
+      (SimplicialMap.IsCategoricalEquivalence F ↔
+        SimplicialMap.IsFullyFaithful f ∧ compact ∧
+          GeneratesUnderSmallKappaFilteredColimits.{u, v, u + 1} f κ) :=
+  printedInd_equivalenceCriterion_of_presentations hκ F hD hF (hasIndYonedaPresentation hκ)
 
 end
 
