@@ -1645,7 +1645,7 @@ A.3.2.16,Definition,A.3.2,881,863,planned,,
 A.3.2.17,Remark,A.3.2,881,863,planned,,
 A.3.2.18,Example,A.3.2,881,863,planned,,
 A.3.2.19,Example,A.3.2,881,863,planned,,
-A.3.2.20,Lemma,A.3.2,882,864,planned,,
+A.3.2.20,Lemma,A.3.2,882,864,planned,HigherToposTheory.EnrichedModel.enrichedInvertibility_of_changeBase,"The transfer holds for the supplied enriched models of A.3.2.4 with the stated classes. Construction of both models uses explicit all-object cofibrancy in both bases. The domain issue under the printed (A1)–(A4) is tracked in Hub #3253."
 A.3.2.21,Remark,A.3.2,882,864,planned,HigherToposTheory.EnrichedModel.enrichedInvertibility_reflects_changeBase,"The converse of A.3.2.20 is proved in the explicit all-cofibrant A.3.2.4 setting. The actual enriched change of base carries the localized edge and identifies both legs of the strict inversion pushout. Its localized base equivalence reflects both enriched weak-equivalence conditions. The comparison takes source all-cofibrancy explicitly and uses monoidal weak equivalences in both bases. Constructing both A.3.2.4 models requires all-cofibrancy in each base. Printed (A1)–(A4) scope remains open (Hub #3253). A.3.2.23 is the downstream source use."
 A.3.2.22,Example,A.3.2,882,864,planned,,
 A.3.2.23,Example,A.3.2,882,864,planned,,
