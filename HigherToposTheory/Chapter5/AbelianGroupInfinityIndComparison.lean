@@ -21,7 +21,7 @@ finite-loop obstruction.
 
 public section
 
-open CategoryTheory Limits MonoidalCategory MonoidalClosed Opposite SSet
+open CategoryTheory CartesianMonoidalCategory Limits MonoidalCategory MonoidalClosed Opposite SSet
 open scoped Simplicial
 
 namespace HigherToposTheory.AbelianGroupInfinityIndComparison
@@ -63,6 +63,43 @@ def discreteRestrictedYoneda : nerve FiniteLoopIndObstruction.Ab ⟶ printedPres
       ((nerveAsSmallIso.{0, 0, 1} FGᵒᵖ).hom ▷ nerve FiniteLoopIndObstruction.Ab) ≫
       nerveProdComparison (AsSmall.{1} FGᵒᵖ) FiniteLoopIndObstruction.Ab ≫
       homEvaluationNerve ≫ discreteSpaces.{0})
+
+
+/-- Read the lifted opposite indexing shape as lifted chains in `FGᵒᵖ`. -/
+def oppositeBaseIso : (SSet.uliftFunctor.{1, 0}).obj base.op ≅ (SSet.uliftFunctor.{1, 0}).obj (nerve FGᵒᵖ) :=
+  (SSet.uliftFunctor.{1, 0}).mapIso (nerveOpIso FG).symm
+
+private theorem oppositeBaseIso_inv_hom_app (n : SimplexCategoryᵒᵖ)
+    (x : ((SSet.uliftFunctor.{1, 0}).obj (nerve FGᵒᵖ)).obj n) :
+    oppositeBaseIso.hom.app n (oppositeBaseIso.inv.app n x) = x :=
+  ConcreteCategory.congr_hom (NatTrans.congr_app oppositeBaseIso.inv_hom_id n) x
+
+/-- On all simplices, the uncurried presheaf applies ordinary Hom evaluation
+and then the actual discrete-spaces functor. -/
+theorem uncurry_discreteRestrictedYoneda_app (n : SimplexCategoryᵒᵖ)
+    (x : ((SSet.uliftFunctor.{1, 0}).obj (nerve FGᵒᵖ)).obj n)
+    (y : (nerve FiniteLoopIndObstruction.Ab).obj n) :
+    (uncurry discreteRestrictedYoneda).app n
+      ⟨oppositeBaseIso.inv.app n x, y⟩ =
+    discreteSpaces.{0}.app n
+      (((x.down ⋙ (AsSmall.up : FGᵒᵖ ⥤ AsSmall.{1} FGᵒᵖ)).prod' y) ⋙ homEvaluation) := by
+  rw [discreteRestrictedYoneda, uncurry_curry]
+  change discreteSpaces.{0}.app n
+      ((homEvaluationNerve.app n)
+        ((nerveProdComparison _ _).app n
+          ⟨(nerveAsSmallIso FGᵒᵖ).hom.app n
+            (oppositeBaseIso.hom.app n (oppositeBaseIso.inv.app n x)), y⟩)) = _
+  rw [oppositeBaseIso_inv_hom_app]
+  let z : (nerve (AsSmall.{1} FGᵒᵖ) ⊗ nerve FiniteLoopIndObstruction.Ab).obj n :=
+    ⟨(nerveAsSmallIso FGᵒᵖ).hom.app n x, y⟩
+  have hp := nerveProdComparison_app (AsSmall.{1} FGᵒᵖ) FiniteLoopIndObstruction.Ab n z
+  have ha := nerveAsSmallIso_hom_app n x
+  calc
+    _ = discreteSpaces.{0}.app n (homEvaluationNerve.app n (z.1.prod' z.2)) :=
+      congrArg (fun t : (nerve (AsSmall.{1} FGᵒᵖ × FiniteLoopIndObstruction.Ab)).obj n ↦
+        discreteSpaces.{0}.app n (homEvaluationNerve.app n t)) hp
+    _ = _ := congrArg (fun t : (nerve (AsSmall.{1} FGᵒᵖ)).obj n ↦
+        discreteSpaces.{0}.app n ((t.prod' y) ⋙ homEvaluation)) ha
 
 end
 
