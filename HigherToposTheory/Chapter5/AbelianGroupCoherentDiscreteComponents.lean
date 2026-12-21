@@ -2,6 +2,7 @@ module
 
 public import HigherToposTheory.Chapter2.LowKanTruncation
 public import HigherToposTheory.Chapter5.AbelianGroupDiscretePresheafFaithfulness
+import HigherToposTheory.Chapter5.CoherentCollageCylinder
 import Mathlib.CategoryTheory.Monoidal.Closed.Enrichment
 import all HigherToposTheory.Chapter1.SimplicialGeometricComponents
 import all HigherToposTheory.Chapter5.AbelianGroupDiscretePresheafFaithfulness
@@ -267,6 +268,129 @@ theorem kanComponentLabel_naturality (X Y : KanCat.{u}) :
     exact kanComponentFunctions_eval X Y n x s
   exact (kanComponentLabel_post X Y).trans (h.trans
     (congrArg (fun k ↦ kanComponentHom X Y ≫ k) (kanComponentLabel_pre X Y).symm))
+
+open LeanFormalizations.Quasicategories
+
+private abbrev kanIdentity := EnrichedFunctor.id SSet.{u} KanCat.{u}
+
+private def kanComponentTransformation :
+    GradedNatTrans (𝟙_ (Center SSet.{u})) kanIdentity
+      (kanIdentity.comp SSet.{u} kanDiscreteComponents) where
+  app X := eHomEquiv SSet.{u} (kanComponentLabel X)
+  naturality X Y := by
+    have h := kanComponentLabel_naturality X Y
+    apply SSet.hom_ext
+    intro n
+    apply ConcreteCategory.hom_ext
+    rintro ⟨⟨⟩, f⟩
+    exact ConcreteCategory.congr_hom (NatTrans.congr_app h n) f
+
+private abbrev kanComponentCollage :=
+  SimplicialEnrichedCollage.desc kanIdentity kanIdentity kanDiscreteComponents
+    kanComponentTransformation
+
+private abbrev KanInterval := SimplicialThickening (ULift.{u} (Fin 2))
+private abbrev KanCollage := SimplicialEnrichedCollage kanIdentity.{u}
+private abbrev kanCollageFst := SimplicialEnrichedCollage.identityCollageFst KanCat.{u}
+private abbrev kanCollageSnd := SimplicialEnrichedCollage.identityCollageSnd KanCat.{u}
+
+-- The small-category product isomorphism used by `diagramLabelCylinder` does not
+-- apply to KanCat. Use its same enriched product property on each thickened simplex.
+private theorem kanCollageLift_exists {A : Type*} [EnrichedCategory SSet.{u} A]
+    (a : EnrichedFunctor SSet.{u} A KanCat.{u}) (b : EnrichedFunctor SSet.{u} A KanInterval.{u}) :
+    ∃! g : EnrichedFunctor SSet.{u} A KanCollage.{u},
+      g.comp SSet.{u} kanCollageFst = a ∧ g.comp SSet.{u} kanCollageSnd = b :=
+  SimplicialEnrichedCollage.existsUnique_identityCollageProduct KanCat.{u} a b
+
+private noncomputable def kanCollageLift {A : Type*} [EnrichedCategory SSet.{u} A]
+    (a : EnrichedFunctor SSet.{u} A KanCat.{u}) (b : EnrichedFunctor SSet.{u} A KanInterval.{u}) :
+    EnrichedFunctor SSet.{u} A KanCollage.{u} := (kanCollageLift_exists a b).exists.choose
+
+private theorem kanCollageLift_spec {A : Type*} [EnrichedCategory SSet.{u} A]
+    (a : EnrichedFunctor SSet.{u} A KanCat.{u}) (b : EnrichedFunctor SSet.{u} A KanInterval.{u}) :
+    (kanCollageLift a b).comp SSet.{u} kanCollageFst = a ∧
+      (kanCollageLift a b).comp SSet.{u} kanCollageSnd = b :=
+  (kanCollageLift_exists a b).exists.choose_spec
+
+private theorem kanCollageLift_eq {A : Type*} [EnrichedCategory SSet.{u} A]
+    (a : EnrichedFunctor SSet.{u} A KanCat.{u}) (b : EnrichedFunctor SSet.{u} A KanInterval.{u})
+    (g : EnrichedFunctor SSet.{u} A KanCollage.{u})
+    (h₀ : g.comp SSet.{u} kanCollageFst = a) (h₁ : g.comp SSet.{u} kanCollageSnd = b) :
+    kanCollageLift a b = g :=
+  (kanCollageLift_exists a b).unique (kanCollageLift_spec a b) ⟨h₀, h₁⟩
+
+private abbrev componentIntervalSimplex {n : SimplexCategoryᵒᵖ} (t : (Δ[1] : SSet.{u + 1}).obj n) :=
+  SimplicialThickening.functor (stdSimplex.objEquiv t).toOrderHom.uliftMap
+
+/-- The covariant coherent-nerve cylinder of the literal Kan component labels. -/
+def kanComponentLabelCylinder :
+    CategoryTheory.SimplicialNerve KanCat.{u} ⊗ (Δ[1] : SSet.{u + 1}) ⟶
+      CategoryTheory.SimplicialNerve KanCat.{u} where
+  app _ := ↾fun (a, t) ↦ (kanCollageLift a (componentIntervalSimplex t)).comp SSet.{u} kanComponentCollage
+  naturality n m f := by
+    apply ConcreteCategory.hom_ext
+    rintro ⟨a, t⟩
+    symm
+    let k := SimplicialThickening.functor f.unop.toOrderHom.uliftMap
+    change (k.comp SSet.{u} (kanCollageLift a (componentIntervalSimplex t))).comp SSet.{u}
+        kanComponentCollage =
+      (kanCollageLift (k.comp SSet.{u} a)
+        (componentIntervalSimplex ((Δ[1] : SSet.{u + 1}).map f t))).comp SSet.{u} kanComponentCollage
+    have ht : componentIntervalSimplex ((Δ[1] : SSet.{u + 1}).map f t) =
+        k.comp SSet.{u} (componentIntervalSimplex t) := by
+      rw [stdSimplex.map_apply, componentIntervalSimplex, Equiv.apply_symm_apply]
+      exact SimplicialThickening.functor_comp f.unop.toOrderHom.uliftMap
+        (stdSimplex.objEquiv t).toOrderHom.uliftMap
+    rw [ht, kanCollageLift_eq _ _ (k.comp SSet.{u} (kanCollageLift a (componentIntervalSimplex t)))]
+    · exact congrArg (k.comp SSet.{u}) (kanCollageLift_spec a (componentIntervalSimplex t)).1
+    · exact congrArg (k.comp SSet.{u}) (kanCollageLift_spec a (componentIntervalSimplex t)).2
+
+/-- The actual nerve map of `kanDiscreteComponents`, given by postcomposition in
+Mathlib's large simplicial nerve. -/
+def kanDiscreteComponentsNerve : CategoryTheory.SimplicialNerve KanCat.{u} ⟶
+    CategoryTheory.SimplicialNerve KanCat.{u} where
+  app _ := ↾fun a ↦ a.comp SSet.{u} kanDiscreteComponents
+  naturality _ _ _ := rfl
+
+/-- At the source endpoint the cylinder is the identity on the nerve of Kan complexes. -/
+theorem kanComponentLabelCylinder_zero : ι₀ ≫ kanComponentLabelCylinder.{u} = 𝟙 _ := by
+  apply SSet.hom_ext
+  intro n
+  apply ConcreteCategory.hom_ext
+  intro a
+  let t := (SSet.const (stdSimplex.obj₀Equiv.{u+1}.symm (0 : Fin 2))).app n a
+  let i := SimplicialEnrichedCollage.sourceInclusion kanIdentity.{u}
+  change (kanCollageLift a (componentIntervalSimplex t)).comp SSet.{u} kanComponentCollage = a
+  rw [kanCollageLift_eq a (componentIntervalSimplex t) (a.comp SSet.{u} i)]
+  · change a.comp SSet.{u} (i.comp SSet.{u} kanComponentCollage) = a
+    rw [SimplicialEnrichedCollage.sourceInclusion_comp_desc]
+    rfl
+  · refine EnrichedFunctor.ext SSet.{u} (fun _ ↦ rfl) fun x y ↦ ?_
+    change (a.map x y ≫ 𝟙 _) ≫ 𝟙 _ ≫ 𝟙 _ = a.map x y
+    simp
+  · refine EnrichedFunctor.ext SSet.{u} (fun _ ↦ rfl) fun _ _ ↦ ?_
+    exact SimplicialEnrichedCollage.interval_hom_ext _ _
+
+/-- At the target endpoint the cylinder is the full coherent nerve of the
+discrete-components functor, not just its map on vertices. -/
+theorem kanComponentLabelCylinder_one :
+    ι₁ ≫ kanComponentLabelCylinder.{u} = kanDiscreteComponentsNerve := by
+  apply SSet.hom_ext
+  intro n
+  apply ConcreteCategory.hom_ext
+  intro a
+  let t := (SSet.const (stdSimplex.obj₀Equiv.{u+1}.symm (1 : Fin 2))).app n a
+  let i := SimplicialEnrichedCollage.targetInclusion kanIdentity.{u}
+  change (kanCollageLift a (componentIntervalSimplex t)).comp SSet.{u} kanComponentCollage =
+    a.comp SSet.{u} kanDiscreteComponents
+  rw [kanCollageLift_eq a (componentIntervalSimplex t) (a.comp SSet.{u} i)]
+  · change a.comp SSet.{u} (i.comp SSet.{u} kanComponentCollage) = _
+    rw [SimplicialEnrichedCollage.targetInclusion_comp_desc]
+  · refine EnrichedFunctor.ext SSet.{u} (fun _ ↦ rfl) fun x y ↦ ?_
+    change (a.map x y ≫ 𝟙 _) ≫ 𝟙 _ ≫ 𝟙 _ = a.map x y
+    simp
+  · refine EnrichedFunctor.ext SSet.{u} (fun _ ↦ rfl) fun _ _ ↦ ?_
+    exact SimplicialEnrichedCollage.interval_hom_ext _ _
 
 end
 
