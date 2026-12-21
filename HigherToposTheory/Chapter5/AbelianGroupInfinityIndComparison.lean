@@ -53,15 +53,20 @@ def generatorHomAugmentation (G H : FG) :
       (coherentRealizationOrdinaryAugmentation_vertex G)
       (coherentRealizationOrdinaryAugmentation_vertex H))
 
-private theorem discreteGeneratorHom_kan (x y : discreteSimplicialCategory (Cat.of FG)) :
-    (x ⟶[SSet.{0}] y).KanComplex := by
-  let K : SSet.{0} :=
-    (SimplicialObject.const (Type 0)).obj ((show FG from x) ⟶ (show FG from y))
-  let e : (x ⟶[SSet.{0}] y) ≅ K := NatIso.ofComponents (fun _ ↦ Iso.refl _) (by
+private def discreteGeneratorHomIso (x y : discreteSimplicialCategory (Cat.of FG)) :
+    (x ⟶[SSet.{0}] y) ≅
+      (SimplicialObject.const (Type 0)).obj ((show FG from x) ⟶ (show FG from y)) :=
+  NatIso.ofComponents (fun _ ↦ Iso.refl _) (by
     intro d e a
     apply ConcreteCategory.hom_ext
     intro f
     exact discreteSimplicialHom_restrict a f)
+
+private theorem discreteGeneratorHom_kan (x y : discreteSimplicialCategory (Cat.of FG)) :
+    (x ⟶[SSet.{0}] y).KanComplex := by
+  let K : SSet.{0} :=
+    (SimplicialObject.const (Type 0)).obj ((show FG from x) ⟶ (show FG from y))
+  let e := discreteGeneratorHomIso x y
   have : K.KanComplex := by
     dsimp [K]
     infer_instance
@@ -94,6 +99,12 @@ abbrev inclusion : FG ⥤ ModuleCat.{0} ℤ :=
 /-- Inclusion at the level of ordinary nerves in `SSet.{1}`. -/
 def inclusionNerve : (SSet.uliftFunctor.{1, 0}).obj base ⟶ nerve FiniteLoopIndObstruction.Ab :=
   (nerveAsSmallIso.{0, 0, 1} FG).hom ≫ nerveMap (AsSmall.down ⋙ inclusion ⋙ AsSmall.up)
+
+/-- The inclusion nerve sends an original generator to its included module. -/
+theorem inclusionNerve_vertex (H : FG) :
+    inclusionNerve.app (op ⦋0⦌) (ULift.up (nerveEquiv.symm H)) =
+      nerveEquiv.symm (AsSmall.up.obj (inclusion.obj H)) :=
+  ComposableArrows.ext₀ rfl
 
 /-- Evaluation of restricted Yoneda. On arrows it sends a map `h` to `g ∘ h ∘ f`. -/
 def homEvaluation : AsSmall.{1} FGᵒᵖ × FiniteLoopIndObstruction.Ab ⥤ Type :=
@@ -183,6 +194,121 @@ theorem discreteRestrictedYoneda_vertex (G : FG) (A : FiniteLoopIndObstruction.A
     ComposableArrows.ext₀ rfl
   rw [he]
   exact discreteSpaces_vertex _
+
+/-- The underlying simplicial set of the printed Yoneda value of `H` at `G`. -/
+abbrev printedGeneratorValue (G H : FG) : SSet.{0} :=
+  (spaces.vertexEquiv ((printedYonedaPresheaf (A := base) (nerveEquiv.symm H)).app (op ⦋0⦌)
+    (printedYonedaEvaluationVertex (nerveEquiv.symm G)))).obj
+
+/-- The underlying simplicial set of the restricted Yoneda value at the same generator pair,
+using the actual inclusion nerve in the second variable. -/
+abbrev restrictedGeneratorValue (G H : FG) : SSet.{0} :=
+  (spaces.vertexEquiv ((uncurry discreteRestrictedYoneda).app (op ⦋0⦌)
+    ⟨printedYonedaEvaluationVertex (A := base) (nerveEquiv.symm G),
+      inclusionNerve.app (op ⦋0⦌) (ULift.up (nerveEquiv.symm H))⟩)).obj
+
+/-- The identification of the printed evaluation with the singular complex of the
+realized coherent Hom on the original vertices. -/
+def printedGeneratorValueIso (G H : FG) : printedGeneratorValue G H ≅
+    cgSingular.obj (cgGeometricRealization.obj (realizedGenerator G ⟶[SSet.{0}] realizedGenerator H)) :=
+  eqToIso (printedYonedaPresheaf_vertex (A := base) (nerveEquiv.symm H) (nerveEquiv.symm G))
+
+/-- The actual realization–singular unit on the coherent Hom, viewed as a map
+into the printed Yoneda evaluation. -/
+def generatorHomToPrinted (G H : FG) :
+    (realizedGenerator G ⟶[SSet.{0}] realizedGenerator H) ⟶ printedGeneratorValue G H :=
+  cgGeometricRealizationAdjunction.unit.app _ ≫ (printedGeneratorValueIso G H).inv
+
+/-- The unit leg from the coherent Hom to the literal printed evaluation is a
+geometric weak equivalence. -/
+theorem generatorHomToPrinted_weakEquivalence (G H : FG) :
+    simplicialGeometricWeakEquivalences (generatorHomToPrinted G H) :=
+  (simplicialGeometricWeakEquivalences.cancel_right_of_respectsIso _ _).2
+    (cgGeometricRealization_unit_weakEquivalence _)
+
+private theorem restrictedGeneratorValue_eq_const (G H : FG) :
+    restrictedGeneratorValue G H =
+      (SimplicialObject.const (Type 0)).obj (inclusion.obj G ⟶ inclusion.obj H) := by
+  unfold restrictedGeneratorValue
+  rw [inclusionNerve_vertex, discreteRestrictedYoneda_vertex, spaces.vertexEquiv_ofKan]
+  rfl
+
+/-- Identifies the discrete enriched Hom with the literal discrete restricted
+Yoneda evaluation using the Hom map of `inclusion`. -/
+def restrictedGeneratorValueIso (G H : FG) :
+    ((show discreteSimplicialCategory (Cat.of FG) from G) ⟶[SSet.{0}]
+      (show discreteSimplicialCategory (Cat.of FG) from H)) ≅ restrictedGeneratorValue G H :=
+  discreteGeneratorHomIso G H ≪≫
+    (SimplicialObject.const (Type 0)).mapIso
+      (Functor.FullyFaithful.ofFullyFaithful inclusion).homEquiv.toIso ≪≫
+    (eqToIso (restrictedGeneratorValue_eq_const G H)).symm
+
+/-- The geometric weak equivalence from the original coherent Hom to the
+literal restricted Yoneda value is the augmentation followed by inclusion on Homs. -/
+def generatorHomToRestricted (G H : FG) :
+    (realizedGenerator G ⟶[SSet.{0}] realizedGenerator H) ⟶ restrictedGeneratorValue G H :=
+  generatorHomAugmentation G H ≫ (restrictedGeneratorValueIso G H).hom
+
+theorem generatorHomToRestricted_weakEquivalence (G H : FG) :
+    simplicialGeometricWeakEquivalences (generatorHomToRestricted G H) :=
+  (simplicialGeometricWeakEquivalences.cancel_right_of_respectsIso _ _).2
+    (generatorHomAugmentation_weakEquivalence G H)
+
+/-- For a simplicial set identified with the singular complex of a discrete
+space, the adjunct of that identification gives a strict retraction of the unit. -/
+private def retractSingularUnit {K : SSet.{0}} {T : TopCat.{0}}
+    (e : K ≅ TopCat.toSSet.obj T) : cgSingular.obj (cgGeometricRealization.obj K) ⟶ K :=
+  cgSingularIso.hom.app _ ≫ TopCat.toSSet.map ((sSetTopAdj.homEquiv K T).symm e.hom) ≫ e.inv
+
+private theorem unit_retractSingularUnit {K : SSet.{0}} {T : TopCat.{0}}
+    (e : K ≅ TopCat.toSSet.obj T) :
+    cgGeometricRealizationAdjunction.unit.app K ≫ retractSingularUnit e = 𝟙 K := by
+  unfold retractSingularUnit
+  have h := sSetTopAdj.homEquiv_unit K T ((sSetTopAdj.homEquiv K T).symm e.hom)
+  rw [Equiv.apply_symm_apply] at h
+  calc
+    _ = (sSetTopAdj.unit.app K ≫ TopCat.toSSet.map ((sSetTopAdj.homEquiv K T).symm e.hom)) ≫
+        e.inv := by
+      rw [← Category.assoc, ← Category.assoc, cgGeometricRealization_unit_toSSet]
+      rfl
+    _ = 𝟙 K := by rw [← h, e.hom_inv_id]
+
+private def restrictedGeneratorSingularIso (G H : FG) :
+    restrictedGeneratorValue G H ≅ TopCat.toSSet.obj
+      (TopCat.discrete.obj (inclusion.obj G ⟶ inclusion.obj H)) :=
+  eqToIso (restrictedGeneratorValue_eq_const G H) ≪≫
+    (TopCat.toSSetIsoConst (TopCat.discrete.obj (inclusion.obj G ⟶ inclusion.obj H))).symm
+
+/-- From the literal printed Yoneda value to the literal restricted Yoneda value:
+apply singular realization to the augmentation followed by inclusion on Homs,
+then retract the unit at the discrete value. -/
+def printedToRestrictedGeneratorValue (G H : FG) :
+    printedGeneratorValue G H ⟶ restrictedGeneratorValue G H :=
+  (printedGeneratorValueIso G H).hom ≫
+    (cgGeometricRealization ⋙ cgSingular).map (generatorHomToRestricted G H) ≫
+    retractSingularUnit (restrictedGeneratorSingularIso G H)
+
+/-- The comparison commutes strictly at each original generator pair: the
+realization–singular unit followed by the comparison gives the original
+augmentation followed by inclusion on Homs. -/
+theorem generatorHom_comparison (G H : FG) :
+    generatorHomToPrinted G H ≫ printedToRestrictedGeneratorValue G H =
+      generatorHomToRestricted G H := by
+  unfold generatorHomToPrinted printedToRestrictedGeneratorValue
+  rw [Category.assoc, Iso.inv_hom_id_assoc, ← NatTrans.naturality_assoc
+    cgGeometricRealizationAdjunction.unit, Functor.id_map, unit_retractSingularUnit]
+  exact Category.comp_id _
+
+/-- The comparison between the two actual evaluated values is a geometric weak equivalence. -/
+theorem printedToRestrictedGeneratorValue_weakEquivalence (G H : FG) :
+    simplicialGeometricWeakEquivalences (printedToRestrictedGeneratorValue G H) := by
+  let : simplicialGeometricWeakEquivalences.{0}.HasTwoOutOfThreeProperty := by
+    rw [simplicialGeometricWeakEquivalences_eq_inverseImage_isomorphisms]
+    infer_instance
+  exact (simplicialGeometricWeakEquivalences.{0}.precomp_iff _ _
+    (generatorHomToPrinted_weakEquivalence G H)
+    ).1
+    ((generatorHom_comparison G H).symm ▸ generatorHomToRestricted_weakEquivalence G H)
 
 /-- On an original indexing edge and an edge of abelian groups, evaluation is
 precomposition in the indexing variable and postcomposition in the group variable. -/
