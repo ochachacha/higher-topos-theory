@@ -42,6 +42,13 @@ def cell {F : Bᵒᵖ ⥤ SSet.{u}} (V : B) (n : SimplexCategory)
     (z : (V.1 : Opens X) × StdSimplex ℝ (Fin (n.len + 1))) : Cells F :=
   ⟨⟨V, n, a⟩, z⟩
 
+/-- The summand index and coordinates of a generating point. -/
+theorem cell_eq {F : Bᵒᵖ ⥤ SSet.{u}} (V : B) (n : SimplexCategory)
+    (a : (F.obj (op V)).obj (op n))
+    (z : V.1 × StdSimplex ℝ (Fin (n.len + 1))) :
+    cell V n a z = (⟨⟨V, n, a⟩, z⟩ : Cells F) := by
+  rfl
+
 /-- The relation induced by restriction to a smaller open. -/
 inductive OpenRelation (F : Bᵒᵖ ⥤ SSet.{u}) : Cells F → Cells F → Prop where
   | mk {V W : B} (f : V ⟶ W) (n : SimplexCategory)
@@ -72,6 +79,13 @@ noncomputable def ι (F : Bᵒᵖ ⥤ SSet.{u}) (V : B) (n : SimplexCategory)
     apply isQuotientMap_quot_mk.continuous.comp
     change Continuous (Sigma.mk (⟨V, n, a⟩ : Index F) : _ → Cells F)
     exact continuous_sigmaMk⟩
+
+/-- A generating map takes the quotient class of its open–simplex coordinates. -/
+theorem ι_apply_eq_mk (F : Bᵒᵖ ⥤ SSet.{u}) (V : B) (n : SimplexCategory)
+    (a : (F.obj (op V)).obj (op n))
+    (z : V.1 × StdSimplex ℝ (Fin (n.len + 1))) :
+    ι F V n a z = Quot.mk _ (cell V n a z) := by
+  rfl
 
 theorem ι_restrict (F : Bᵒᵖ ⥤ SSet.{u}) {V W : B} (f : V ⟶ W) (n : SimplexCategory)
     (a : (F.obj (op W)).obj (op n)) (x : V.1) (t : StdSimplex ℝ (Fin (n.len + 1))) :

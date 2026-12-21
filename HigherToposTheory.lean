@@ -1043,5 +1043,8 @@ public import HigherToposTheory.Chapter7.CoveringNervePresheaf
 public import HigherToposTheory.Chapter7.PointedObjects
 public import HigherToposTheory.Chapter7.CoveringNerveSheafCriterion
 public import HigherToposTheory.Chapter7.RealizedCoveringNerve
+public import HigherToposTheory.Chapter7.RelativeMappingSpace
+public import HigherToposTheory.Chapter7.RelativeRealizationSupports
+public import HigherToposTheory.Chapter7.LocallyFiniteRelativeSections
 public import HigherToposTheory.Chapter1.KappaGoodCellTreePresentation
 public import HigherToposTheory.Chapter6.FiberwiseLocalization
