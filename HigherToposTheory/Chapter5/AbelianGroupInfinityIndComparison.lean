@@ -766,6 +766,216 @@ theorem restrictedGenerator_edge_endpoint {G H G' H' : FG} (f : G' ⟶ G) (g : H
   exact (congr_arg_heq spaceEdgeEndpoint (restrictedGenerator_edge f g)).trans
     (heq_of_eq (discreteSpaces_edge_endpoint _))
 
+private abbrev generatorPoint {B : SmallSimplicialCategory.{0}}
+    (E : cosimplicialThickening.obj ⦋1⦌ ⟶ B) :=
+  generatorEndpointPath ≫ E.map (generatorEndpoint 0) (generatorEndpoint 1)
+
+private abbrev generatorPairAction {B : SmallSimplicialCategory.{0}}
+    (F E : cosimplicialThickening.obj ⦋1⦌ ⟶ B) :=
+  generatorHomAction (B := B) (generatorPoint F) (generatorPoint E)
+
+private theorem coherentGeneratorEdge_augmentation {H H' : FG} (g : H ⟶ H') :
+    (coherentGeneratorEdge g).comp SSet.{0} (coherentRealizationOrdinaryAugmentation FG) =
+      discreteNerveChain (ComposableArrows.mk₁ g) := by
+  let a := (SSet.yonedaEquiv (X := base) (n := ⦋1⦌)).symm (ComposableArrows.mk₁ g)
+  have h := coherentRealizationAdjunction_generator (𝟙 (coherentRealization.obj base)) a
+  rw [show SSet.yonedaEquiv a = ComposableArrows.mk₁ g from Equiv.apply_symm_apply _ _] at h
+  have hu : coherentRealizationAdjunction.homEquiv base (coherentRealization.obj base)
+      (𝟙 _) = coherentRealizationAdjunction.unit.app base := by
+    rw [Adjunction.homEquiv_unit, simplicialNerveFunctor.map_id]
+    exact Category.comp_id _
+  rw [hu, Category.comp_id] at h
+  change coherentGeneratorEdge g = _ at h
+  change coherentGeneratorEdge g ≫ coherentRealizationOrdinaryAugmentation FG = _
+  rw [h, Category.assoc]
+  exact coherentRealizationOrdinaryAugmentation_onSimplex (ComposableArrows.mk₁ g)
+
+private theorem coherentGeneratorEdge_obj {H H' : FG} (g : H ⟶ H') (i : Fin 2) :
+    (coherentGeneratorEdge g).obj (generatorEndpoint i) =
+      realizedGenerator ((ComposableArrows.mk₁ g).obj i) := by
+  have h := congrArg (fun E : (simplicialNerveFunctor.obj (realizationSingularCategory base)).obj
+    (op ⦋1⦌) ↦ E.obj (generatorEndpoint i)) (printedGeneratorUnitEdge_eq g)
+  exact h.symm.trans (printedGeneratorUnitEdge_obj g i)
+
+open LeanFormalizations.Quasicategories.RightMappingComparison (homMap)
+
+private theorem generatorHomAction_homMap {B D : SmallSimplicialCategory.{0}}
+    (F : B ⟶ D) {x y x' y' : B} {u v u' v' : D}
+    (hx : F.obj x = u) (hy : F.obj y = v) (hx' : F.obj x' = u') (hy' : F.obj y' = v')
+    (f : 𝟙_ SSet.{0} ⟶ (x' ⟶[SSet.{0}] x)) (g : 𝟙_ SSet.{0} ⟶ (y ⟶[SSet.{0}] y')) :
+    generatorHomAction (B := B) f g ≫ homMap F hx' hy' =
+      homMap F hx hy ≫ generatorHomAction (B := D) (f ≫ homMap F hx' hx) (g ≫ homMap F hy hy') := by
+  subst u v u' v'
+  simpa only [homMap, eqToHom_refl, Category.comp_id] using generatorHomAction_naturality F f g
+
+private theorem generatorPoint_homMap {B D : SmallSimplicialCategory.{0}}
+    (F : B ⟶ D) (E : cosimplicialThickening.obj ⦋1⦌ ⟶ B)
+    (E' : cosimplicialThickening.obj ⦋1⦌ ⟶ D) (h : E.comp SSet.{0} F = E') :
+    generatorPoint E ≫ homMap F
+      (congrArg (fun T ↦ T.obj (generatorEndpoint 0)) h)
+      (congrArg (fun T ↦ T.obj (generatorEndpoint 1)) h) = generatorPoint E' := by
+  subst E'
+  change generatorPoint E ≫ F.map _ _ ≫ 𝟙 _ = generatorEndpointPath ≫ (E.map _ _ ≫ F.map _ _)
+  rw [Category.comp_id]
+  exact Category.assoc _ _ _
+
+/-- The endpoint label of an original edge in the coherent realization. -/
+def coherentGeneratorLabel {H H' : FG} (g : H ⟶ H') :
+    𝟙_ SSet.{0} ⟶ (realizedGenerator H ⟶[SSet.{0}] realizedGenerator H') :=
+  generatorPoint (coherentGeneratorEdge g) ≫ eqToHom
+    (congrArg₂ (fun x y : coherentRealization.obj base ↦ x ⟶[SSet.{0}] y)
+      (coherentGeneratorEdge_obj g 0) (coherentGeneratorEdge_obj g 1))
+
+/-- The constant point of the discrete Hom labelled by the original morphism. -/
+def ordinaryGeneratorLabel {H H' : FG} (g : H ⟶ H') :
+    𝟙_ SSet.{0} ⟶ ((show discreteSimplicialCategory (Cat.of FG) from H) ⟶[SSet.{0}]
+      (show discreteSimplicialCategory (Cat.of FG) from H')) where
+  app _ := ↾fun _ ↦ g
+  naturality _ _ d := by
+    apply ConcreteCategory.hom_ext
+    intro t
+    exact (discreteSimplicialHom_restrict (C := Cat.of FG) (x := H) (y := H') d g).symm
+
+private theorem discreteGeneratorPoint {H H' : FG} (g : H ⟶ H') :
+    generatorPoint (discreteNerveChain (ComposableArrows.mk₁ g)) = ordinaryGeneratorLabel g := by
+  apply SSet.hom_ext
+  intro d
+  apply ConcreteCategory.hom_ext
+  intro t
+  change (ComposableArrows.mk₁ g).map (homOfLE (show (0 : Fin 2) ≤ 1 from pathDownLE (i := generatorEndpoint 0) (j := generatorEndpoint 1) ((generatorEndpointPath.app d t).obj 0))) = g
+  rfl
+
+private theorem generatorPoint_homMap_transport {B D : SmallSimplicialCategory.{0}}
+    (F : B ⟶ D) (E : cosimplicialThickening.obj ⦋1⦌ ⟶ B)
+    {x y : B} (hx : E.obj (generatorEndpoint 0) = x) (hy : E.obj (generatorEndpoint 1) = y)
+    (E' : cosimplicialThickening.obj ⦋1⦌ ⟶ D) (h : E.comp SSet.{0} F = E')
+    (hx' : F.obj x = E'.obj (generatorEndpoint 0)) (hy' : F.obj y = E'.obj (generatorEndpoint 1)) :
+    generatorPoint E ≫ eqToHom (congrArg₂ (fun a b : B ↦ a ⟶[SSet.{0}] b) hx hy) ≫
+      homMap F hx' hy' = generatorPoint E' := by
+  subst x y
+  simpa only [congrArg₂, eqToHom_refl, Category.id_comp] using generatorPoint_homMap F E E' h
+
+/-- The coherent endpoint label augments to the original ordinary arrow. -/
+theorem coherentGeneratorLabel_augmentation {H H' : FG} (g : H ⟶ H') :
+    coherentGeneratorLabel g ≫ generatorHomAugmentation H H' = ordinaryGeneratorLabel g := by
+  rw [coherentGeneratorLabel, Category.assoc]
+  exact (generatorPoint_homMap_transport (coherentRealizationOrdinaryAugmentation FG)
+    (coherentGeneratorEdge g) (coherentGeneratorEdge_obj g 0) (coherentGeneratorEdge_obj g 1)
+    _ (coherentGeneratorEdge_augmentation g) (coherentRealizationOrdinaryAugmentation_vertex H)
+    (coherentRealizationOrdinaryAugmentation_vertex H')).trans (discreteGeneratorPoint g)
+
+/-- Pre- and postcompose by the endpoint labels of the original generator edges. -/
+def coherentGeneratorEdgeMap {G H G' H' : FG} (f : G' ⟶ G) (g : H ⟶ H') :
+    (realizedGenerator G ⟶[SSet.{0}] realizedGenerator H) ⟶
+      (realizedGenerator G' ⟶[SSet.{0}] realizedGenerator H') :=
+  generatorHomAction (B := coherentRealization.obj base) (coherentGeneratorLabel f) (coherentGeneratorLabel g)
+
+private theorem coherentGeneratorEdgeMap_augmentation {G H G' H' : FG} (f : G' ⟶ G) (g : H ⟶ H') :
+    coherentGeneratorEdgeMap f g ≫ generatorHomAugmentation G' H' =
+      generatorHomAugmentation G H ≫ generatorHomAction (B := discreteSimplicialCategory (Cat.of FG))
+        (ordinaryGeneratorLabel f) (ordinaryGeneratorLabel g) := by
+  have h := generatorHomAction_homMap (coherentRealizationOrdinaryAugmentation FG)
+    (coherentRealizationOrdinaryAugmentation_vertex G) (coherentRealizationOrdinaryAugmentation_vertex H)
+    (coherentRealizationOrdinaryAugmentation_vertex G') (coherentRealizationOrdinaryAugmentation_vertex H')
+    (coherentGeneratorLabel f) (coherentGeneratorLabel g)
+  change coherentGeneratorEdgeMap f g ≫ generatorHomAugmentation G' H' =
+      generatorHomAugmentation G H ≫ generatorHomAction (B := discreteSimplicialCategory (Cat.of FG))
+        (coherentGeneratorLabel f ≫ generatorHomAugmentation G' G)
+        (coherentGeneratorLabel g ≫ generatorHomAugmentation H H') at h
+  simpa only [coherentGeneratorLabel_augmentation] using h
+
+private theorem generatorPoint_homMap_heq {B D : SmallSimplicialCategory.{0}}
+    (F : B ⟶ D) (E : cosimplicialThickening.obj ⦋1⦌ ⟶ B)
+    {x y : B} (hx : E.obj (generatorEndpoint 0) = x) (hy : E.obj (generatorEndpoint 1) = y)
+    (E' : cosimplicialThickening.obj ⦋1⦌ ⟶ D) (h : E.comp SSet.{0} F = E') :
+    HEq (generatorPoint E ≫ eqToHom (congrArg₂ (fun a b : B ↦ a ⟶[SSet.{0}] b) hx hy) ≫
+      F.map x y) (generatorPoint E') := by
+  subst x y E'
+  change HEq (generatorPoint E ≫ 𝟙 _ ≫ F.map _ _) (generatorEndpointPath ≫ (E.map _ _ ≫ F.map _ _))
+  rw [Category.id_comp]
+  exact heq_of_eq (Category.assoc _ _ _)
+
+private theorem generatorHomAction_heq {B : SmallSimplicialCategory.{0}} {x y x' y' u v u' v' : B}
+    (hx : x = u) (hy : y = v) (hx' : x' = u') (hy' : y' = v')
+    {f : 𝟙_ SSet.{0} ⟶ (x' ⟶[SSet.{0}] x)} {g : 𝟙_ SSet.{0} ⟶ (y ⟶[SSet.{0}] y')}
+    {f' : 𝟙_ SSet.{0} ⟶ (u' ⟶[SSet.{0}] u)} {g' : 𝟙_ SSet.{0} ⟶ (v ⟶[SSet.{0}] v')}
+    (hf : HEq f f') (hg : HEq g g') :
+    HEq (generatorHomAction (B := B) f g) (generatorHomAction (B := B) f' g') := by
+  subst u v u' v'
+  rw [eq_of_heq hf, eq_of_heq hg]
+
+private abbrev includedHomAction {G H G' H' : FG} (f : G' ⟶ G) (g : H ⟶ H') :
+    (inclusion.obj G ⟶ inclusion.obj H) ⟶ (inclusion.obj G' ⟶ inclusion.obj H') :=
+  ↾fun h ↦ inclusion.map f ≫ h ≫ inclusion.map g
+
+/-- The literal evaluated restricted Yoneda edge on the two original arrows. -/
+def restrictedGeneratorEdge {G H G' H' : FG} (f : G' ⟶ G) (g : H ⟶ H') :
+    spaces.{0}.obj (op ⦋1⦌) :=
+  (uncurry discreteRestrictedYoneda).app (op ⦋1⦌)
+    ⟨ULift.up (opObjEquiv.symm (ComposableArrows.mk₁ f)),
+      inclusionNerve.app (op ⦋1⦌) (ULift.up (ComposableArrows.mk₁ g))⟩
+
+private theorem restrictedGeneratorEdge_value {G H G' H' : FG} (f : G' ⟶ G) (g : H ⟶ H') (i : Fin 2) :
+    ((restrictedGeneratorEdge f g).obj (generatorEndpoint i)).obj =
+      restrictedGeneratorValue ((ComposableArrows.mk₁ f).obj i.rev) ((ComposableArrows.mk₁ g).obj i) := by
+  have h := congrArg (fun s : spaces.{0}.obj (op ⦋1⦌) ↦ (s.obj (generatorEndpoint i)).obj)
+    (restrictedGenerator_edge f g)
+  refine h.trans ?_
+  fin_cases i
+  · exact (restrictedGeneratorValue_eq_const G H).symm
+  · exact (restrictedGeneratorValue_eq_const G' H').symm
+
+/-- The actual endpoint action transported to the original restricted generator values. -/
+def restrictedGeneratorEdgeMap {G H G' H' : FG} (f : G' ⟶ G) (g : H ⟶ H') :
+    restrictedGeneratorValue G H ⟶ restrictedGeneratorValue G' H' :=
+  eqToHom (restrictedGeneratorEdge_value f g 0).symm ≫
+    spaceEdgeAction (restrictedGeneratorEdge f g) ≫ eqToHom (restrictedGeneratorEdge_value f g 1)
+
+set_option backward.isDefEq.respectTransparency false in
+private theorem spaceEdgeAction_discrete {A B : Type} (k : A ⟶ B) :
+    spaceEdgeAction (discreteSpaces.{0}.app (op ⦋1⦌) (ComposableArrows.mk₁ k)) =
+      (SimplicialObject.const (Type 0)).map k := by
+  let s := discreteSpaces.{0}.app (op ⦋1⦌) (ComposableArrows.mk₁ k)
+  change lift (𝟙 _) (toUnit _ ≫ spaceEdgeEndpoint s) ≫ (ihom.ev _).app _ = _
+  have h : spaceEdgeEndpoint s = MonoidalClosed.curry' ((SimplicialObject.const (Type 0)).map k) :=
+    discreteSpaces_edge_endpoint k
+  rw [h]
+  change MonoidalClosed.uncurry' (MonoidalClosed.curry' ((SimplicialObject.const (Type 0)).map k)) = _
+  exact MonoidalClosed.uncurry'_curry' _
+
+private theorem restrictedGeneratorEdgeMap_const {G H G' H' : FG} (f : G' ⟶ G) (g : H ⟶ H') :
+    restrictedGeneratorEdgeMap f g =
+      eqToHom (restrictedGeneratorValue_eq_const G H) ≫
+        (SimplicialObject.const (Type 0)).map (includedHomAction f g) ≫
+        eqToHom (restrictedGeneratorValue_eq_const G' H').symm := by
+  have he := (congr_arg_heq spaceEdgeAction (restrictedGenerator_edge f g)).trans
+    (heq_of_eq (spaceEdgeAction_discrete (includedHomAction f g)))
+  exact eq_of_heq ((transportArrow_heq (restrictedGeneratorEdge_value f g 0)
+    (restrictedGeneratorEdge_value f g 1) _).trans (he.trans
+    (transportArrow_heq (restrictedGeneratorValue_eq_const G H).symm
+      (restrictedGeneratorValue_eq_const G' H').symm _).symm))
+
+private theorem const_map_cancel_of_components {X Y : SSet.{0}} {A : Type}
+    (u : X ⟶ Y) (hu : Function.Surjective (mapπ₀ u))
+    (p q : Y ⟶ (SimplicialObject.const (Type 0)).obj A) (h : u ≫ p = u ≫ q) : p = q := by
+  let Z : SSet.{0} := (SimplicialObject.const (Type 0)).obj A
+  let lab : π₀ Z → A := π₀.lift (fun a ↦ a) (by
+    intro a b e
+    exact e.src_eq.symm.trans e.tgt_eq)
+  have hπ (c : π₀ Y) : mapπ₀ p c = mapπ₀ q c := by
+    obtain ⟨x, rfl⟩ := hu c
+    rw [← mapπ₀_comp_apply, ← mapπ₀_comp_apply, h]
+  have hv (y : Y _⦋0⦌) : p.app (op ⦋0⦌) y = q.app (op ⦋0⦌) y :=
+    congrArg lab (hπ (π₀.mk y))
+  apply SSet.hom_ext
+  intro d
+  apply ConcreteCategory.hom_ext
+  intro t
+  let δ : d ⟶ op ⦋0⦌ := (⦋0⦌.const d.unop 0).op
+  exact (ConcreteCategory.congr_hom (p.naturality δ) t).symm.trans
+    ((hv (Y.map δ t)).trans (ConcreteCategory.congr_hom (q.naturality δ) t))
+
+
 end
 
 end HigherToposTheory.AbelianGroupInfinityIndComparison
