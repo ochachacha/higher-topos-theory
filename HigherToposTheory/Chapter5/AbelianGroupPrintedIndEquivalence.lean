@@ -2,7 +2,9 @@ module
 
 public import HigherToposTheory.Chapter5.FiniteLoopIndTransport
 import all HigherToposTheory.Chapter4.NerveHomotopyTheorems
+import HigherToposTheory.Chapter4.PushoutPasting
 import HigherToposTheory.Chapter5.AbelianGroupDiscretePresheafFaithfulness
+import HigherToposTheory.Chapter5.AbelianGroupGeneratorDiagramsCoherence
 import HigherToposTheory.Chapter5.AbelianGroupIndEssentialImage
 import all HigherToposTheory.Chapter5.IndDensityClassifierComparison
 import LeanFormalizations.Quasicategories.JoyalEquivalenceCriterion
@@ -103,6 +105,46 @@ theorem areHomotopic_of_mapHomotopyCategory_iso_of_nerve_equivalence
   have hg : AreHomotopic ((g ≫ r) ≫ e) g := by
     simpa only [Category.assoc, Category.comp_id] using hr.comp_left g
   exact hf.symm.trans ((hfg.comp_right e).trans hg)
+
+open AbelianGroupInfinityIndComparison in
+set_option backward.isDefEq.respectTransparency false in
+/-- A natural isomorphism on the homotopy categories of the evaluated
+generator diagrams gives a coherent comparison of the original generators. -/
+theorem generatorComparison_of_evaluated_homotopyCategory_iso
+    (α : mapHomotopyCategory (uncurry (printedYonedaEmbedding base)) ≅
+      mapHomotopyCategory (uncurry (inclusionNerve ≫ discreteRestrictedYoneda))) :
+    AreHomotopic (printedYonedaEmbedding base) (inclusionNerve ≫ discreteRestrictedYoneda) := by
+  let d : GeneratorDiagramDomain ≅ nerve (AsSmall.{1} FGᵒᵖ × AsSmall.{1} FG) :=
+    MonoidalCategory.tensorIso (oppositeBaseIso ≪≫ nerveAsSmallIso.{0, 0, 1} FGᵒᵖ)
+      (nerveAsSmallIso.{0, 0, 1} FG) ≪≫ (nerveProdIso _ _).symm
+  let i : (zeroTruncatedSpaces.{0} : SSet.{1}) ⟶ spaces.{0} := zeroTruncatedSpaces.ι
+  let e := typesNerveIso.hom ≫ discreteSpacesToZeroTruncated.{0}
+  have he : SimplicialMap.IsCategoricalEquivalence e :=
+    (SimplicialMap.IsCategoricalEquivalence.of_isIso typesNerveIso.hom).comp
+      discreteSpacesToZeroTruncated_isCategoricalEquivalence
+  have hi : SimplicialMap.IsFullyFaithful i := isFullyFaithful_fullSubcategory_ι _
+  obtain ⟨ff⟩ := hi.ordinary
+  have hcomp {X Y Z : SSet.{1}} (p : X ⟶ Y) (q : Y ⟶ Z) :
+      mapHomotopyCategory (p ≫ q) = mapHomotopyCategory p ⋙ mapHomotopyCategory q :=
+    congrArg Cat.Hom.toFunctor (hoFunctor.map_comp p q)
+  let f := d.inv ≫ printedGeneratorZeroTruncated
+  let g := d.inv ≫ restrictedGeneratorZeroTruncated
+  have β : mapHomotopyCategory f ≅ mapHomotopyCategory g := by
+    apply (ff.whiskeringRight _).preimageIso
+    change mapHomotopyCategory f ⋙ mapHomotopyCategory i ≅
+      mapHomotopyCategory g ⋙ mapHomotopyCategory i
+    rw [← hcomp f i, ← hcomp g i]
+    dsimp only [f, g, i]
+    rw [Category.assoc, Category.assoc, printedGeneratorZeroTruncated_ι,
+      restrictedGeneratorZeroTruncated_ι, hcomp, hcomp]
+    exact Functor.isoWhiskerLeft (mapHomotopyCategory d.inv) α
+  have h := (areHomotopic_of_mapHomotopyCategory_iso_of_nerve_equivalence e he β).comp_left d.hom
+  have hs : AreHomotopic printedGeneratorZeroTruncated restrictedGeneratorZeroTruncated := by
+    simpa only [f, g, ← Category.assoc, Iso.hom_inv_id, Category.id_comp] using h
+  apply generatorComparison_of_uncurry
+  simpa only [i, printedGeneratorZeroTruncated_ι, restrictedGeneratorZeroTruncated_ι] using
+    hs.comp_right i
+
 
 /-- The inclusion of the literal printed Ind-subcategory. -/
 abbrev printedIndInclusion : printedInd ⟶ printedPresheaves base :=

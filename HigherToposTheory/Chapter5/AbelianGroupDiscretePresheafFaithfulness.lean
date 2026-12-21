@@ -489,7 +489,8 @@ def raisedOrdinaryRestrictedYonedaFullyFaithful : raisedOrdinaryRestrictedYoneda
   ordinaryRestrictedYonedaFullyFaithful.comp
     ((AsSmall.equiv (C := Type 0)).congrRight (E := AsSmall.{1} FGᵒᵖ)).fullyFaithfulFunctor
 
-private def typesNerveIso : nerve (AsSmall.{1} (Type 0)) ≅ nerve (Type 0) :=
+/-- Lower a chain of lifted small types to the same chain of unlifted types. -/
+def typesNerveIso : nerve (AsSmall.{1} (Type 0)) ≅ nerve (Type 0) :=
   NatIso.ofComponents (fun _ ↦ Equiv.toIso
     { toFun := fun x ↦ x ⋙ AsSmall.down
       invFun := fun x ↦ x ⋙ AsSmall.up
