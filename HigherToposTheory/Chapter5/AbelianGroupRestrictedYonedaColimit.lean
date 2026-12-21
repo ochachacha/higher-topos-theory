@@ -196,6 +196,27 @@ private abbrev raiseCone (A : ModuleCat.{0} ℤ) :
     AsSmall.{1} (OrdinaryRightCone (Stages A)) ⥤ OrdinaryRightCone (Index A) :=
   AsSmall.down ⋙ Join.mapPair AsSmall.up raisePoint
 
+private abbrev strictHomExtension (A : ModuleCat.{0} ℤ) (G : FGModuleRepr ℤ) :=
+  strictKanDiagram (coconeExtendToRightCone (discreteGeneratorHomCocone A G))
+    (coconeExtendToRightCone_kanComplex _ (diagramKan A G) (apexKan A G))
+
+set_option backward.isDefEq.respectTransparency false in
+private theorem raiseCone_homExtension (A : ModuleCat.{0} ℤ) (G : FGModuleRepr ℤ) :
+    (AsSmall.up : OrdinaryRightCone (Stages A) ⥤ _) ⋙ raiseCone A ⋙
+      rightConeExtension (representativeCocone A) ⋙ raisedGeneratorHom G ⋙ discreteKanFunctor =
+      strictHomExtension A G := by
+  refine CategoryTheory.Functor.ext (fun i ↦ by cases i <;> rfl) ?_
+  intro i j f
+  cases f using Join.homInduction with
+  | left i j f => rfl
+  | right i j f =>
+    simp only [eqToHom_refl, Category.id_comp, Category.comp_id]
+    change discreteKanFunctor.map ((generatorHom G).map
+      (𝟙 ((representativeModuleCocone A).pt))) = 𝟙 _
+    exact (congrArg discreteKanFunctor.map ((generatorHom G).map_id _)).trans
+      (discreteKanFunctor.map_id _)
+  | edge i j => rfl
+
 set_option backward.isDefEq.respectTransparency false in
 private theorem liftedRightCone_right (C : Type) [SmallCategory C] :
     L.map (nerveMap (Join.inclRight C point₀)) ≫ (liftedOrdinaryRightConeIso C).hom =
@@ -222,6 +243,83 @@ private theorem liftedRightCone_right (C : Type) [SmallCategory C] :
     L.map (simplicialJoinInr (nerve C) (Δ[0] : SSet.{0})) ≫
       (uliftJoinStdIso.{0, 1} (nerve C) ⦋0⦌).hom = _
   rw [hstd, Category.assoc]
+
+private abbrev stageIso (A : ModuleCat.{0} ℤ) := nerveAsSmallIso.{0, 0, 1} (Stages A)
+
+private abbrev raiseConeNerve (A : ModuleCat.{0} ℤ) :
+    L.obj (nerve (OrdinaryRightCone (Stages A))) ⟶ nerve (OrdinaryRightCone (Index A)) :=
+  (nerveAsSmallIso.{0, 0, 1} _).hom ≫ nerveMap (raiseCone A)
+
+set_option backward.isDefEq.respectTransparency false in
+private theorem raiseConeNerve_join (A : ModuleCat.{0} ℤ) :
+    (liftedOrdinaryRightConeIso (Stages A)).inv ≫ raiseConeNerve A =
+      simplicialRightConeFunctor.map (stageIso A).hom ≫ (OrdinaryRightCone.nerveIso (Index A)).inv := by
+  let a := (stageIso A).hom
+  let b := (stdSimplex.isoNerve.{1} 0).hom
+  have h : UniqueMixedSimplices
+      (a ≫ nerveMap (Join.inclLeft (Index A) point₁))
+      (b ≫ nerveMap (Join.inclRight (Index A) point₁)) := by
+    intro p q x y
+    simpa only [Category.assoc] using uniqueMixedSimplices_nerveJoin (Index A) point₁ (x ≫ a) (y ≫ b)
+  have hi : (L.map (stdSimplex.isoNerve.{0} 0).inv ≫ (uliftStdIso.{0, 1} ⦋0⦌).hom) ≫
+      simplicialRightConePoint.app (K A) ≫ (liftedOrdinaryRightConeIso (Stages A)).inv =
+      L.map (nerveMap (Join.inclRight (Stages A) point₀)) := by
+    rw [← Category.assoc, ← liftedRightCone_right, Category.assoc, Iso.hom_inv_id, Category.comp_id]
+  refine h.existsUnique.unique ⟨?_, ?_⟩ ⟨?_, ?_⟩
+  · change simplicialRightConeDiagram.app (K A) ≫ _ = _
+    rw [← Category.assoc, ← liftedOrdinaryRightConeIso_base,
+      Category.assoc (L.map (nerveMap (OrdinaryRightCone.incl (Stages A)))), Iso.hom_inv_id,
+      Category.comp_id]
+    rfl
+  · change simplicialRightConePoint.app (K A) ≫ _ = _
+    apply (cancel_epi (L.map (stdSimplex.isoNerve.{0} 0).inv ≫ (uliftStdIso.{0, 1} ⦋0⦌).hom)).1
+    rw [← Category.assoc (simplicialRightConePoint.app _), ← Category.assoc, hi]
+    have hb : (L.map (stdSimplex.isoNerve.{0} 0).inv ≫ (uliftStdIso.{0, 1} ⦋0⦌).hom) ≫ b =
+        (nerveAsSmallIso.{0, 0, 1} point₀).hom ≫
+          nerveMap ((AsSmall.down : AsSmall.{1} point₀ ⥤ _) ⋙ raisePoint) := by
+      apply (cancel_mono (stdSimplex.isoNerve.{1} 0).inv).1
+      exact SSet.stdSimplex.isTerminalObj₀.hom_ext _ _
+    exact (show L.map (nerveMap (Join.inclRight (Stages A) point₀)) ≫ raiseConeNerve A =
+      ((nerveAsSmallIso.{0, 0, 1} point₀).hom ≫
+        nerveMap ((AsSmall.down : AsSmall.{1} point₀ ⥤ _) ⋙ raisePoint)) ≫
+          nerveMap (Join.inclRight (Index A) point₁) from rfl).trans
+      ((congrArg (· ≫ nerveMap (Join.inclRight (Index A) point₁)) hb.symm).trans
+        (Category.assoc _ _ _))
+  · change simplicialRightConeDiagram.app (K A) ≫ _ = _
+    rw [← Category.assoc, ← simplicialRightConeDiagram.naturality, Category.assoc,
+      OrdinaryRightCone.nerveIso_inv_base]
+    rfl
+  · change simplicialRightConePoint.app (K A) ≫ _ = _
+    rw [← Category.assoc, ← simplicialRightConePoint.naturality]
+    change (𝟙 _ ≫ simplicialRightConePoint.app _) ≫ _ = _
+    rw [Category.id_comp]
+    change simplicialJoinInr (nerve (Index A)) (Δ[0] : SSet.{1}) ≫
+      (simplicialJoinBifunctor.map (𝟙 (nerve (Index A)) ×ₘ b) ≫
+        (nerveJoinIso (Index A) point₁).inv) = _
+    rw [← Category.assoc, simplicialJoinInr_naturality, Category.assoc]
+    exact congrArg (b ≫ ·) (nerveJoinIso_inr (Index A) point₁)
+
+set_option backward.isDefEq.respectTransparency false in
+/-- The prescribed evaluation of the presentation is exactly the strict Hom
+cocone after reindexing the base, in every simplicial degree. -/
+theorem presentation_eval_reindex (A : ModuleCat.{0} ℤ) (G : FGModuleRepr ℤ) :
+    simplicialRightConeFunctor.map (nerveAsSmallIso.{0, 0, 1} (Stages A)).hom ≫
+      (presentation A ≫ discreteRestrictedYoneda ≫ evalAtVertex (generatorVertex G) spaces.{0}) =
+      generatorHomNerveCocone A G := by
+  rw [presentation_eval_eq, ← Category.assoc, ← raiseConeNerve_join, Category.assoc]
+  change (liftedOrdinaryRightConeIso (Stages A)).inv ≫ _ =
+    (liftedOrdinaryRightConeIso (Stages A)).inv ≫ _
+  congr 1
+  ext n x
+  change discreteSpaces.app n ((typeValuedNerve
+    (rightConeExtension (representativeCocone A) ⋙ raisedGeneratorHom G)).app n
+      ((raiseConeNerve A).app n x)) = ordinaryChainSimplex (x.down ⋙ strictHomExtension A G)
+  rw [discreteSpaces_app]
+  apply congrArg ordinaryChainSimplex
+  change x.down ⋙ ((AsSmall.up : OrdinaryRightCone (Stages A) ⥤ _) ⋙ raiseCone A ⋙
+    rightConeExtension (representativeCocone A) ⋙ raisedGeneratorHom G ⋙ discreteKanFunctor) =
+    x.down ⋙ strictHomExtension A G
+  rw [raiseCone_homExtension]
 
 end
 
