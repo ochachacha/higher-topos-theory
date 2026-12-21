@@ -14,8 +14,9 @@ import LeanFormalizations.Quasicategories.KanCategoricalEquivalences
 # The comparison with the printed Ind-subcategory for abelian groups
 
 This is the comparison step for HTT Warning 5.3.5.16 (April 2017, printed
-p. 410). The hypotheses concern the actual discrete restricted Yoneda map,
-its image in the printed presheaf quasicategory, and the printed generators.
+p. 410). The actual discrete restricted Yoneda map identifies the ordinary
+abelian-group nerve with the full subcategory of printed Ind-objects, and
+the equivalence respects the original generators.
 -/
 
 public section
@@ -144,6 +145,14 @@ theorem generatorComparison_of_evaluated_homotopyCategory_iso
   apply generatorComparison_of_uncurry
   simpa only [i, printedGeneratorZeroTruncated_ι, restrictedGeneratorZeroTruncated_ι] using
     hs.comp_right i
+
+
+/-- Printed Yoneda agrees coherently with discrete restricted Yoneda on the
+actual inclusion of the finitely generated abelian groups. -/
+theorem generatorComparison :
+    AreHomotopic (printedYonedaEmbedding base) (inclusionNerve ≫ discreteRestrictedYoneda) :=
+  generatorComparison_of_evaluated_homotopyCategory_iso
+    AbelianGroupInfinityIndComparison.generatorEvaluationHomotopyCategoryIso
 
 
 /-- The inclusion of the literal printed Ind-subcategory. -/
@@ -284,28 +293,6 @@ theorem exists_reverse_printedIndEquivalence
     simpa only [Category.assoc, Category.comp_id] using
       (((areHomotopic_iff_functionSpaceIsoClass_eq _ _).2 hqE).comp_left inclusionNerve))
 
-/-- Under the four comparison hypotheses, there is a loop in the printed Ind-subcategory
-that is not a filtered colimit of loops in the image of the actual printed generator map. -/
-theorem exists_loop_no_filteredColimit
-    (hFF : SimplicialMap.IsFullyFaithful discreteRestrictedYoneda)
-    (hInd : ∀ x : (nerve FiniteLoopIndObstruction.Ab) _⦋0⦌,
-      IsIndObject base Cardinal.aleph0.{1} (discreteRestrictedYoneda.app (op ⦋0⦌) x))
-    (hEss : ∀ y : printedInd _⦋0⦌, ∃ x : (nerve FiniteLoopIndObstruction.Ab) _⦋0⦌,
-      Nonempty (HomotopyCategory.mk (discreteRestrictedYoneda.app (op ⦋0⦌) x) ≅
-        HomotopyCategory.mk (printedIndInclusion.app (op ⦋0⦌) y)))
-    (hGen : AreHomotopic (printedYonedaEmbedding base) (inclusionNerve ≫ discreteRestrictedYoneda)) :
-    ∃ b : loop ⟶ printedInd,
-      ∀ {J : SSet.{1}}, IsKappaFiltered J Cardinal.aleph0.{1} →
-        ∀ q : simplicialRightCone J ⟶ functionSpaceInd,
-          q.app (op ⦋0⦌) (simplicialRightConeVertex J) = functionSpaceVertexEquiv loop printedInd b →
-          (∀ v : J _⦋0⦌, ∃ a : loop ⟶ liftedBase,
-            (simplicialRightConeDiagram.app J ≫ q).app (op ⦋0⦌) v =
-              functionSpaceVertexEquiv loop printedInd (a ≫ generatorMap)) →
-          ¬ IsColimitDiagram q := by
-  obtain ⟨E, hE, _, _, hgen⟩ := exists_reverse_printedIndEquivalence hFF hInd hEss hGen
-  obtain ⟨b, _, hb⟩ := FiniteLoopIndTransport.exists_loop_no_filteredColimit E hE hgen (n := 2) (by decide)
-  exact ⟨b, hb⟩
-
 set_option backward.isDefEq.respectTransparency false in
 /-- The generator comparison gives the actual abelian-group model of printed
 Ind, with the specified inclusion of finitely generated groups. -/
@@ -332,11 +319,10 @@ theorem exists_reverse_printedIndEquivalence_of_generatorComparison
     AbelianGroupInfinityIndComparison.discreteRestrictedYoneda_isFullyFaithful hInd hEss hGen
   exact ⟨E, hE, hCompat⟩
 
-/-- For every divisor greater than one, the original finite loop gives the
-failure of filtered generation once the two generator functors are compared. -/
-theorem exists_rationalDivisionLoop_of_generatorComparison
-    (hGen : AreHomotopic (printedYonedaEmbedding base) (inclusionNerve ≫ discreteRestrictedYoneda))
-    {n : ℕ} (hn : 1 < n) :
+/-- HTT Warning 5.3.5.16 (April 2017, printed p. 410). For every divisor
+greater than one, rational division gives a loop in printed Ind which cannot
+be a filtered colimit of loops in the actual finitely generated generators. -/
+theorem exists_rationalDivisionLoop_no_filteredColimit {n : ℕ} (hn : 1 < n) :
     ∃ (E : printedInd ⟶ nerve FiniteLoopIndObstruction.Ab) (b : loop ⟶ printedInd),
       SimplicialMap.IsCategoricalEquivalence E ∧
       AreHomotopic (generatorMap ≫ E) inclusionNerve ∧
@@ -350,7 +336,7 @@ theorem exists_rationalDivisionLoop_of_generatorComparison
             (simplicialRightConeDiagram.app J ≫ q).app (op ⦋0⦌) v =
               functionSpaceVertexEquiv loop printedInd (a ≫ generatorMap)) →
           ¬ IsColimitDiagram q := by
-  obtain ⟨E, hE, hCompat⟩ := exists_reverse_printedIndEquivalence_of_generatorComparison hGen
+  obtain ⟨E, hE, hCompat⟩ := exists_reverse_printedIndEquivalence_of_generatorComparison generatorComparison
   obtain ⟨b, hb, hNoColimit⟩ := FiniteLoopIndTransport.exists_loop_no_filteredColimit E hE hCompat hn
   exact ⟨E, b, hE, hCompat, hb, hNoColimit⟩
 

@@ -763,7 +763,7 @@ ref,kind,subsection,pdf_page,printed_page,status,lean_declarations,notes
 5.3.5.13,Proposition,5.3.5,427,409,planned,,
 5.3.5.14,Proposition,5.3.5,427,409,planned,,
 5.3.5.15,Proposition,5.3.5,428,410,planned,,
-5.3.5.16,Warning,5.3.5,428,410,planned,,
+5.3.5.16,Warning,5.3.5,428,410,proved,HigherToposTheory.AbelianGroupPrintedIndEquivalence.generatorComparison | HigherToposTheory.AbelianGroupPrintedIndEquivalence.exists_rationalDivisionLoop_no_filteredColimit,"The ordinary nerve of abelian groups identifies with the actual printed Ind-subcategory of the small nerve of finitely generated groups. The equivalence respects the actual generator inclusion. For each n > 1 the quotient of the 1-simplex identifying its endpoints carries the rational-division loop, and no filtered colimit cone on loops in the generators has that apex."
 5.3.6.1,Notation,5.3.6,430,412,planned,,
 5.3.6.2,Proposition,5.3.6,430,412,planned,,
 5.3.6.3,Remark,5.3.6,430,412,planned,,
