@@ -213,4 +213,26 @@ theorem exists_reverse_printedIndEquivalence_of_generatorComparison
     AbelianGroupInfinityIndComparison.discreteRestrictedYoneda_isFullyFaithful hInd hEss hGen
   exact ⟨E, hE, hCompat⟩
 
+/-- For every divisor greater than one, the original finite loop gives the
+failure of filtered generation once the two generator functors are compared. -/
+theorem exists_rationalDivisionLoop_of_generatorComparison
+    (hGen : AreHomotopic (printedYonedaEmbedding base) (inclusionNerve ≫ discreteRestrictedYoneda))
+    {n : ℕ} (hn : 1 < n) :
+    ∃ (E : printedInd ⟶ nerve FiniteLoopIndObstruction.Ab) (b : loop ⟶ printedInd),
+      SimplicialMap.IsCategoricalEquivalence E ∧
+      AreHomotopic (generatorMap ≫ E) inclusionNerve ∧
+      Nonempty (HomotopyCategory.mk (functionSpaceVertexEquiv loop
+        (nerve FiniteLoopIndObstruction.Ab) (b ≫ E)) ≅
+        HomotopyCategory.mk (FiniteLoopIndObstruction.rationalLoopVertex n)) ∧
+      ∀ {J : SSet.{1}}, IsKappaFiltered J Cardinal.aleph0.{1} →
+        ∀ q : simplicialRightCone J ⟶ functionSpaceInd,
+          q.app (op ⦋0⦌) (simplicialRightConeVertex J) = functionSpaceVertexEquiv loop printedInd b →
+          (∀ v : J _⦋0⦌, ∃ a : loop ⟶ liftedBase,
+            (simplicialRightConeDiagram.app J ≫ q).app (op ⦋0⦌) v =
+              functionSpaceVertexEquiv loop printedInd (a ≫ generatorMap)) →
+          ¬ IsColimitDiagram q := by
+  obtain ⟨E, hE, hCompat⟩ := exists_reverse_printedIndEquivalence_of_generatorComparison hGen
+  obtain ⟨b, hb, hNoColimit⟩ := FiniteLoopIndTransport.exists_loop_no_filteredColimit E hE hCompat hn
+  exact ⟨E, b, hE, hCompat, hb, hNoColimit⟩
+
 end HigherToposTheory.AbelianGroupPrintedIndEquivalence
