@@ -101,6 +101,72 @@ theorem uncurry_discreteRestrictedYoneda_app (n : SimplexCategoryᵒᵖ)
     _ = _ := congrArg (fun t : (nerve (AsSmall.{1} FGᵒᵖ)).obj n ↦
         discreteSpaces.{0}.app n ((t.prod' y) ⋙ homEvaluation)) ha
 
+/-- The value at the original vertices `G` and `A` is the vertex of the
+constant Kan complex on the type of homomorphisms. -/
+theorem discreteRestrictedYoneda_vertex (G : FG) (A : FiniteLoopIndObstruction.Ab) :
+    (uncurry discreteRestrictedYoneda).app (op ⦋0⦌)
+      ⟨printedYonedaEvaluationVertex (A := base) (nerveEquiv.symm G), nerveEquiv.symm A⟩ =
+    spaces.ofKan (discreteKan (inclusion.obj G ⟶ AsSmall.down.obj A)) := by
+  let x : ((SSet.uliftFunctor.{1, 0}).obj (nerve FGᵒᵖ)).obj (op ⦋0⦌) :=
+    ULift.up (nerveEquiv.symm (op G))
+  have hv : oppositeBaseIso.inv.app (op ⦋0⦌) x =
+      printedYonedaEvaluationVertex (A := base) (nerveEquiv.symm G) := by
+    apply ULift.ext
+    apply (opObjEquiv (X := base) (n := op ⦋0⦌)).injective
+    change opObjEquiv ((nerveOpIso FG).hom.app (op ⦋0⦌) (nerveEquiv.symm (op G))) =
+      nerveEquiv.symm G
+    apply nerveEquiv.injective
+    change (opObjEquiv ((nerveOpIso FG).hom.app (op ⦋0⦌) (nerveEquiv.symm (op G)))).obj
+      (0 : Fin 1) = G
+    rw [nerveOpIso_hom_app_obj, Subsingleton.elim (0 : Fin 1).rev 0]
+    rfl
+  let y : (nerve FiniteLoopIndObstruction.Ab).obj (op ⦋0⦌) := nerveEquiv.symm A
+  change (uncurry discreteRestrictedYoneda).app (op ⦋0⦌)
+    ⟨printedYonedaEvaluationVertex (A := base) (nerveEquiv.symm G), y⟩ = _
+  rw [← hv, uncurry_discreteRestrictedYoneda_app (op ⦋0⦌) x y]
+  have he : ((x.down ⋙ (AsSmall.up : FGᵒᵖ ⥤ AsSmall.{1} FGᵒᵖ)).prod'
+      y) ⋙ homEvaluation =
+      nerveEquiv.symm (inclusion.obj G ⟶ AsSmall.down.obj A) :=
+    ComposableArrows.ext₀ rfl
+  rw [he]
+  exact discreteSpaces_vertex _
+
+/-- On an original indexing edge and an edge of abelian groups, evaluation is
+precomposition in the indexing variable and postcomposition in the group variable. -/
+theorem discreteRestrictedYoneda_edge {G H : FG} {A B : FiniteLoopIndObstruction.Ab}
+    (f : H ⟶ G) (g : A ⟶ B) :
+    (uncurry discreteRestrictedYoneda).app (op ⦋1⦌)
+      ⟨ULift.up (opObjEquiv.symm (ComposableArrows.mk₁ f)), ComposableArrows.mk₁ g⟩ =
+    discreteSpaces.{0}.app (op ⦋1⦌)
+      (ComposableArrows.mk₁ (↾fun (h : inclusion.obj G ⟶ AsSmall.down.obj A) ↦
+        inclusion.map f ≫ h ≫ AsSmall.down.map g)) := by
+  let x : ((SSet.uliftFunctor.{1, 0}).obj (nerve FGᵒᵖ)).obj (op ⦋1⦌) :=
+    ULift.up (ComposableArrows.mk₁ f.op)
+  let z : ((SSet.uliftFunctor.{1, 0}).obj base.op).obj (op ⦋1⦌) :=
+    ULift.up (opObjEquiv.symm (ComposableArrows.mk₁ f))
+  have hz : oppositeBaseIso.inv.app (op ⦋1⦌) x = z := by
+    apply ULift.ext
+    apply (opObjEquiv (X := base) (n := op ⦋1⦌)).injective
+    change opObjEquiv ((nerveOpIso FG).hom.app (op ⦋1⦌) (ComposableArrows.mk₁ f.op)) =
+      ComposableArrows.mk₁ f
+    have hl := nerveOpIso_hom_app_obj FG (ComposableArrows.mk₁ f.op) (0 : Fin 2)
+    have hr := nerveOpIso_hom_app_obj FG (ComposableArrows.mk₁ f.op) (1 : Fin 2)
+    refine ComposableArrows.ext₁ hl hr ?_
+    exact nerveOpIso_hom_app_map FG (ComposableArrows.mk₁ f.op)
+      (homOfLE (show (0 : Fin 2) ≤ 1 by decide))
+  let y : (nerve FiniteLoopIndObstruction.Ab).obj (op ⦋1⦌) := ComposableArrows.mk₁ g
+  change (uncurry discreteRestrictedYoneda).app (op ⦋1⦌) ⟨z, y⟩ = _
+  rw [← hz, uncurry_discreteRestrictedYoneda_app (op ⦋1⦌) x y]
+  apply congrArg (fun t : (nerve (Type 0)).obj (op ⦋1⦌) ↦ discreteSpaces.{0}.app (op ⦋1⦌) t)
+  let t : ComposableArrows (Type 0) 1 :=
+    ((x.down ⋙ (AsSmall.up : FGᵒᵖ ⥤ AsSmall.{1} FGᵒᵖ)).prod' y) ⋙ homEvaluation
+  let k : (inclusion.obj G ⟶ AsSmall.down.obj A) ⟶ (inclusion.obj H ⟶ AsSmall.down.obj B) :=
+    ↾fun h ↦ inclusion.map f ≫ h ≫ AsSmall.down.map g
+  change t = ComposableArrows.mk₁ k
+  refine ComposableArrows.ext₁ rfl rfl ?_
+  change t.hom = 𝟙 _ ≫ k ≫ 𝟙 _
+  exact ((Category.id_comp _).trans (Category.comp_id k)).symm
+
 end
 
 end HigherToposTheory.AbelianGroupInfinityIndComparison
