@@ -904,6 +904,99 @@ private theorem generatorHomAction_heq {B : SmallSimplicialCategory.{0}} {x y x'
   subst u v u' v'
   rw [eq_of_heq hf, eq_of_heq hg]
 
+private abbrev generatorEnrichmentUnit : coherentRealization.obj base ⟶ realizationSingularCategory base :=
+  cgEnrichmentUnit (coherentRealization.obj base)
+
+private abbrev singularGenerator (G : FG) : realizationSingularCategory base :=
+  generatorEnrichmentUnit.obj (realizedGenerator G)
+
+private theorem printedGeneratorUnitEdge_obj_original {A B : FG} (k : A ⟶ B) (i : Fin 2) :
+    (printedGeneratorUnitEdge k).obj (generatorEndpoint i) =
+      singularGenerator ((ComposableArrows.mk₁ k).obj i) :=
+  (congrArg (fun E : cosimplicialThickening.obj ⦋1⦌ ⟶ realizationSingularCategory base ↦
+    E.obj (generatorEndpoint i)) (printedGeneratorUnitEdge_eq k)).trans
+    (congrArg generatorEnrichmentUnit.obj (coherentGeneratorEdge_obj k i))
+
+private def transportedPrintedGeneratorLabel {A B : FG} (k : A ⟶ B) :
+    𝟙_ SSet.{0} ⟶ (singularGenerator A ⟶[SSet.{0}] singularGenerator B) :=
+  generatorPoint (printedGeneratorUnitEdge k) ≫ eqToHom
+    (congrArg₂ (fun x y : realizationSingularCategory base ↦ x ⟶[SSet.{0}] y)
+      (printedGeneratorUnitEdge_obj_original k 0) (printedGeneratorUnitEdge_obj_original k 1))
+
+private theorem point_transport_heq {C : Type*} [Category C] {s a b : C}
+    (h : a = b) (m : s ⟶ a) : HEq (m ≫ eqToHom h) m := by
+  subst b
+  exact heq_of_eq (Category.comp_id m)
+
+private theorem transportedPrintedGeneratorLabel_heq {A B : FG} (k : A ⟶ B) :
+    HEq (transportedPrintedGeneratorLabel k) (generatorPoint (printedGeneratorUnitEdge k)) :=
+  point_transport_heq _ _
+
+private theorem transportedPrintedGeneratorLabel_unit {A B : FG} (k : A ⟶ B) :
+    transportedPrintedGeneratorLabel k =
+      coherentGeneratorLabel k ≫ generatorEnrichmentUnit.map (realizedGenerator A) (realizedGenerator B) := by
+  have h := generatorPoint_homMap_heq generatorEnrichmentUnit (coherentGeneratorEdge k)
+    (coherentGeneratorEdge_obj k 0) (coherentGeneratorEdge_obj k 1)
+    (printedGeneratorUnitEdge k) (printedGeneratorUnitEdge_eq k).symm
+  have hl : HEq
+      (coherentGeneratorLabel k ≫ generatorEnrichmentUnit.map (realizedGenerator A) (realizedGenerator B))
+      (generatorPoint (printedGeneratorUnitEdge k)) := by
+    unfold coherentGeneratorLabel
+    rw [Category.assoc]
+    exact h
+  exact eq_of_heq ((transportedPrintedGeneratorLabel_heq k).trans hl.symm)
+
+set_option backward.isDefEq.respectTransparency false in
+private theorem printedGeneratorEdgeMap_forward_action {G H G' H' : FG} (f : G' ⟶ G) (g : H ⟶ H') :
+    HEq ((printedGeneratorValueIso G H).inv ≫ printedGeneratorEdgeMap f g ≫
+      (printedGeneratorValueIso G' H').hom)
+      (generatorPairAction (B := realizationSingularCategory base)
+        (printedGeneratorUnitEdge f) (printedGeneratorUnitEdge g)) := by
+  -- Keep the reversed edge in its native opposite category; only its Hom point
+  -- is compared with the forward one, using uniqueness of the length-one path.
+  have h : HEq ((printedGeneratorValueIso G H).inv ≫ printedGeneratorEdgeMap f g ≫
+      (printedGeneratorValueIso G' H').hom)
+      (generatorHomAction (B := realizationSingularCategory base)
+        (generatorEndpointPath ≫ (reversedPrintedGeneratorUnitEdge f).map
+          (generatorEndpoint 0) (generatorEndpoint 1))
+        (generatorEndpointPath ≫ (printedGeneratorUnitEdge g).map
+          (generatorEndpoint 0) (generatorEndpoint 1))) :=
+    printedGeneratorEdgeMap_singular f g
+  have hr := reversedPrintedGeneratorUnitEdge_path f
+  exact h.trans (congr_arg_heq (fun p ↦ generatorHomAction (B := realizationSingularCategory base)
+    p (generatorPoint (printedGeneratorUnitEdge g))) hr)
+
+private theorem printedGeneratorPairAction_transport {G H G' H' : FG} (f : G' ⟶ G) (g : H ⟶ H') :
+    HEq (generatorPairAction (B := realizationSingularCategory base)
+        (printedGeneratorUnitEdge f) (printedGeneratorUnitEdge g))
+      (generatorHomAction (B := realizationSingularCategory base)
+        (transportedPrintedGeneratorLabel f) (transportedPrintedGeneratorLabel g)) :=
+  generatorHomAction_heq (B := realizationSingularCategory base)
+    (printedGeneratorUnitEdge_obj_original f 1) (printedGeneratorUnitEdge_obj_original g 0)
+    (printedGeneratorUnitEdge_obj_original f 0) (printedGeneratorUnitEdge_obj_original g 1)
+    (transportedPrintedGeneratorLabel_heq f).symm (transportedPrintedGeneratorLabel_heq g).symm
+
+private theorem printedGeneratorEdgeMap_unit_action {G H G' H' : FG} (f : G' ⟶ G) (g : H ⟶ H') :
+    (printedGeneratorValueIso G H).inv ≫ printedGeneratorEdgeMap f g ≫ (printedGeneratorValueIso G' H').hom =
+      generatorHomAction (B := realizationSingularCategory base)
+        (coherentGeneratorLabel f ≫ generatorEnrichmentUnit.map (realizedGenerator G') (realizedGenerator G))
+        (coherentGeneratorLabel g ≫ generatorEnrichmentUnit.map (realizedGenerator H) (realizedGenerator H')) := by
+  have h : (printedGeneratorValueIso G H).inv ≫ printedGeneratorEdgeMap f g ≫
+      (printedGeneratorValueIso G' H').hom = generatorHomAction (B := realizationSingularCategory base)
+        (transportedPrintedGeneratorLabel f) (transportedPrintedGeneratorLabel g) :=
+    eq_of_heq ((printedGeneratorEdgeMap_forward_action f g).trans (printedGeneratorPairAction_transport f g))
+  rw [h, transportedPrintedGeneratorLabel_unit, transportedPrintedGeneratorLabel_unit]
+
+set_option backward.isDefEq.respectTransparency false in
+private theorem generatorHomToPrinted_edge {G H G' H' : FG} (f : G' ⟶ G) (g : H ⟶ H') :
+    generatorHomToPrinted G H ≫ printedGeneratorEdgeMap f g =
+      coherentGeneratorEdgeMap f g ≫ generatorHomToPrinted G' H' := by
+  apply (cancel_mono (printedGeneratorValueIso G' H').hom).1
+  simp only [generatorHomToPrinted, Category.assoc, printedGeneratorEdgeMap_unit_action,
+    Iso.inv_hom_id, Category.comp_id]
+  exact (generatorHomAction_naturality generatorEnrichmentUnit
+    (coherentGeneratorLabel f) (coherentGeneratorLabel g)).symm
+
 private abbrev includedHomAction {G H G' H' : FG} (f : G' ⟶ G) (g : H ⟶ H') :
     (inclusion.obj G ⟶ inclusion.obj H) ⟶ (inclusion.obj G' ⟶ inclusion.obj H') :=
   ↾fun h ↦ inclusion.map f ≫ h ≫ inclusion.map g
@@ -955,6 +1048,37 @@ private theorem restrictedGeneratorEdgeMap_const {G H G' H' : FG} (f : G' ⟶ G)
     (transportArrow_heq (restrictedGeneratorValue_eq_const G H).symm
       (restrictedGeneratorValue_eq_const G' H').symm _).symm))
 
+set_option backward.isDefEq.respectTransparency false in
+private theorem restrictedGeneratorValueIso_edge {G H G' H' : FG} (f : G' ⟶ G) (g : H ⟶ H') :
+    (restrictedGeneratorValueIso G H).hom ≫ restrictedGeneratorEdgeMap f g =
+      generatorHomAction (B := discreteSimplicialCategory (Cat.of FG)) (ordinaryGeneratorLabel f)
+        (ordinaryGeneratorLabel g) ≫ (restrictedGeneratorValueIso G' H').hom := by
+  let e := eqToIso (restrictedGeneratorValue_eq_const G H)
+  let e' := eqToIso (restrictedGeneratorValue_eq_const G' H')
+  let F := SimplicialObject.const (Type 0)
+  let k := includedHomAction f g
+  let j (X Y : FG) := (discreteGeneratorHomIso X Y).hom ≫
+    F.map (Functor.FullyFaithful.ofFullyFaithful inclusion).homEquiv.toIso.hom
+  let a := generatorHomAction (B := discreteSimplicialCategory (Cat.of FG))
+    (ordinaryGeneratorLabel f) (ordinaryGeneratorLabel g)
+  have h : j G H ≫ F.map k = a ≫ j G' H' := by
+    apply SSet.hom_ext
+    intro d
+    apply ConcreteCategory.hom_ext
+    intro t
+    change inclusion.map f ≫ inclusion.map t ≫ inclusion.map g = inclusion.map (f ≫ t ≫ g)
+    simp only [Functor.map_comp]
+  rw [restrictedGeneratorEdgeMap_const]
+  change (j G H ≫ e.inv) ≫ e.hom ≫ F.map k ≫ e'.inv = a ≫ j G' H' ≫ e'.inv
+  simp only [Category.assoc, Iso.inv_hom_id_assoc, reassoc_of% h]
+
+private theorem generatorHomToRestricted_edge {G H G' H' : FG} (f : G' ⟶ G) (g : H ⟶ H') :
+    coherentGeneratorEdgeMap f g ≫ generatorHomToRestricted G' H' =
+      generatorHomToRestricted G H ≫ restrictedGeneratorEdgeMap f g := by
+  simp only [generatorHomToRestricted, Category.assoc, restrictedGeneratorValueIso_edge]
+  exact (reassoc_of% (coherentGeneratorEdgeMap_augmentation f g))
+    (restrictedGeneratorValueIso G' H').hom
+
 private theorem const_map_cancel_of_components {X Y : SSet.{0}} {A : Type}
     (u : X ⟶ Y) (hu : Function.Surjective (mapπ₀ u))
     (p q : Y ⟶ (SimplicialObject.const (Type 0)).obj A) (h : u ≫ p = u ≫ q) : p = q := by
@@ -975,6 +1099,25 @@ private theorem const_map_cancel_of_components {X Y : SSet.{0}} {A : Type}
   exact (ConcreteCategory.congr_hom (p.naturality δ) t).symm.trans
     ((hv (Y.map δ t)).trans (ConcreteCategory.congr_hom (q.naturality δ) t))
 
+/-- The generator comparison commutes with the actual evaluated edge for an
+original contravariant indexing morphism and covariant parameter morphism. -/
+theorem printedToRestrictedGeneratorValue_edge {G H G' H' : FG} (f : G' ⟶ G) (g : H ⟶ H') :
+    printedGeneratorEdgeMap f g ≫ printedToRestrictedGeneratorValue G' H' =
+      printedToRestrictedGeneratorValue G H ≫ restrictedGeneratorEdgeMap f g := by
+  -- In constant coordinates, the unit leg can be cancelled using surjectivity on π₀.
+  let e := eqToIso (restrictedGeneratorValue_eq_const G' H')
+  apply (cancel_mono e.hom).1
+  apply const_map_cancel_of_components (generatorHomToPrinted G H)
+  · exact (isIso_iff_bijective _).1 (simplicialGeometricWeakEquivalences_invertedBy_components _
+      (generatorHomToPrinted_weakEquivalence G H)) |>.2
+  · have h := calc
+      generatorHomToPrinted G H ≫ printedGeneratorEdgeMap f g ≫ printedToRestrictedGeneratorValue G' H' =
+          coherentGeneratorEdgeMap f g ≫ generatorHomToRestricted G' H' := by
+        rw [← Category.assoc, generatorHomToPrinted_edge, Category.assoc, generatorHom_comparison]
+      _ = generatorHomToRestricted G H ≫ restrictedGeneratorEdgeMap f g := generatorHomToRestricted_edge f g
+      _ = generatorHomToPrinted G H ≫ printedToRestrictedGeneratorValue G H ≫ restrictedGeneratorEdgeMap f g := by
+        rw [← generatorHom_comparison, Category.assoc]
+    exact (Category.assoc _ _ _).symm.trans ((congrArg (· ≫ e.hom) h).trans (Category.assoc _ _ _))
 
 end
 
