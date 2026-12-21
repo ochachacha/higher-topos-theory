@@ -2,6 +2,7 @@ module
 
 public import HigherToposTheory.Chapter5.FiniteLoopIndTransport
 import HigherToposTheory.Chapter5.AbelianGroupDiscretePresheafFaithfulness
+import HigherToposTheory.Chapter5.AbelianGroupIndEssentialImage
 import LeanFormalizations.Quasicategories.JoyalEquivalenceCriterion
 import LeanFormalizations.Quasicategories.KanCategoricalEquivalences
 
@@ -185,5 +186,31 @@ theorem exists_loop_no_filteredColimit
   obtain ⟨E, hE, _, _, hgen⟩ := exists_reverse_printedIndEquivalence hFF hInd hEss hGen
   obtain ⟨b, _, hb⟩ := FiniteLoopIndTransport.exists_loop_no_filteredColimit E hE hgen (n := 2) (by decide)
   exact ⟨b, hb⟩
+
+set_option backward.isDefEq.respectTransparency false in
+/-- The generator comparison gives the actual abelian-group model of printed
+Ind, with the specified inclusion of finitely generated groups. -/
+theorem exists_reverse_printedIndEquivalence_of_generatorComparison
+    (hGen : AreHomotopic (printedYonedaEmbedding base) (inclusionNerve ≫ discreteRestrictedYoneda)) :
+    ∃ E : printedInd ⟶ nerve FiniteLoopIndObstruction.Ab,
+      SimplicialMap.IsCategoricalEquivalence E ∧
+        AreHomotopic (generatorMap ≫ E) inclusionNerve := by
+  have hInd (x : (nerve FiniteLoopIndObstruction.Ab) _⦋0⦌) :
+      IsIndObject base Cardinal.aleph0.{1} (discreteRestrictedYoneda.app (op ⦋0⦌) x) := by
+    obtain ⟨A, rfl⟩ := (nerveEquiv (C := FiniteLoopIndObstruction.Ab)).symm.surjective x
+    exact AbelianGroupIndEssentialImage.isIndObject_discreteRestrictedYoneda hGen A
+  have hEss (y : printedInd _⦋0⦌) :
+      ∃ x : (nerve FiniteLoopIndObstruction.Ab) _⦋0⦌,
+        Nonempty (HomotopyCategory.mk (discreteRestrictedYoneda.app (op ⦋0⦌) x) ≅
+          HomotopyCategory.mk (printedIndInclusion.app (op ⦋0⦌) y)) := by
+    have hy : IsIndObject base Cardinal.aleph0.{1} (printedIndInclusion.app (op ⦋0⦌) y) :=
+      (mem_fullSubcategory_obj_zero
+        (fun F ↦ IsIndObject base Cardinal.aleph0.{1} (HomotopyCategory.objEquiv F))
+        y.val).1 y.property
+    obtain ⟨A, hA⟩ := AbelianGroupIndEssentialImage.exists_discreteRestrictedYoneda_iso_of_isIndObject hGen hy
+    exact ⟨nerveEquiv.symm A, hA⟩
+  obtain ⟨E, hE, _, _, hCompat⟩ := exists_reverse_printedIndEquivalence
+    AbelianGroupInfinityIndComparison.discreteRestrictedYoneda_isFullyFaithful hInd hEss hGen
+  exact ⟨E, hE, hCompat⟩
 
 end HigherToposTheory.AbelianGroupPrintedIndEquivalence
