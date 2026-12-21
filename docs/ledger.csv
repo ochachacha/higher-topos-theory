@@ -1640,7 +1640,7 @@ A.3.2.11,Notation,A.3.2,880,862,planned,,
 A.3.2.12,Definition,A.3.2,880,862,planned,,
 A.3.2.13,Remark,A.3.2,880,862,planned,,
 A.3.2.14,Remark,A.3.2,880,862,proved,HigherToposTheory.EnrichedModel.weakEquivalence_strictInversionComparison | HigherToposTheory.EnrichedModel.weakEquivalence_derivedInversionMap | HigherToposTheory.EnrichedModel.enrichedInvertibility_iff_derived,The canonical comparison from the actual replacement pushout is a weak equivalence for cofibrant classifiers. The replacement pushout preserves weak equivalences under the original walking arrow. The strict and arbitrary-classifier replacement forms of invertibility are equivalent.
-A.3.2.15,Remark,A.3.2,881,863,planned,,
+A.3.2.15,Remark,A.3.2,881,863,proved,HigherToposTheory.EnrichedModel.enrichedPointCylinder_isGood | HigherToposTheory.EnrichedModel.enrichedInversionUnit_isTrivialCofibration | HigherToposTheory.EnrichedModel.enrichedEndpointHomotopy | HigherToposTheory.EnrichedModel.enrichedEndpointHomotopy_over,The literal replacement of the walking arrow gives a good cylinder for the enriched point. The inversion inclusion admits a retraction for fibrant targets. A fibration carrying the classified arrow to a strict identity gives a left homotopy of the original endpoints on the explicit cylinder in the actual slice.
 A.3.2.16,Definition,A.3.2,881,863,planned,,
 A.3.2.17,Remark,A.3.2,881,863,planned,,
 A.3.2.18,Example,A.3.2,881,863,planned,,
