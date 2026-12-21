@@ -3,6 +3,13 @@ module
 public import HigherToposTheory.Chapter1.DiscreteSpaces
 public import HigherToposTheory.Chapter4.FullSubcategoryFactorization
 public import HigherToposTheory.Chapter2.InnerFibrationsJoyal
+public import HigherToposTheory.Chapter5.AbelianGroupInfinityIndComparison
+public import HigherToposTheory.Chapter6.OrdinarySimplicialObjects
+import all HigherToposTheory.Chapter2.OrdinaryNerveRightMapping
+import all HigherToposTheory.Chapter4.CategoricalIntervals
+import LeanFormalizations.Quasicategories.KanCategoricalEquivalences
+import all HigherToposTheory.Chapter5.AbelianGroupIndCompletion
+import all HigherToposTheory.Chapter5.AbelianGroupInfinityIndComparison
 
 /-!
 # Discrete mapping objects for the abelian-group Ind comparison
@@ -448,6 +455,171 @@ theorem discreteSpaces_postcomp_isFullyFaithful (K : SSet.{u + 1}) :
   let := ihom_comp_fullSubcategory_toFullVertexImage_isIso
     (K := K) _ (toFullVertexImage discreteSpaces.{u})
   exact .of_isIso _
+
+namespace AbelianGroupInfinityIndComparison
+
+open SSet
+
+/-- Ordinary restricted Yoneda, on the same source and opposite indexing
+category as `homEvaluation`. -/
+def ordinaryRestrictedYoneda : FiniteLoopIndObstruction.Ab ⥤ AsSmall.{1} FGᵒᵖ ⥤ Type :=
+  AsSmall.down ⋙ Presheaf.restrictedYoneda inclusion ⋙
+    ((AsSmall.equiv (C := FGᵒᵖ)).congrLeft (E := Type)).functor
+
+/-- Density of the inclusion survives passage to the finitely generated
+representative model and gives full faithfulness on the actual presheaves. -/
+def ordinaryRestrictedYonedaFullyFaithful : ordinaryRestrictedYoneda.FullyFaithful := by
+  letI := AbelianGroupIndCompletion.inclusion_dense ℤ
+  letI : inclusion.IsDense := inferInstanceAs
+    (FGModuleRepr.embed ℤ ⋙ AbelianGroupIndCompletion.inclusion ℤ).IsDense
+  unfold ordinaryRestrictedYoneda
+  exact (AsSmall.equiv (C := ModuleCat.{0} ℤ)).symm.fullyFaithfulFunctor.comp
+    ((Functor.FullyFaithful.ofFullyFaithful (Presheaf.restrictedYoneda inclusion)).comp
+      ((AsSmall.equiv (C := FGᵒᵖ)).congrLeft (E := Type)).fullyFaithfulFunctor)
+
+/-- Raise the morphism universe of the value category so that the ordinary
+nerve functor-category comparison applies in `SSet.{1}`. -/
+def raisedOrdinaryRestrictedYoneda :
+    FiniteLoopIndObstruction.Ab ⥤ AsSmall.{1} FGᵒᵖ ⥤ AsSmall.{1} (Type 0) :=
+  ordinaryRestrictedYoneda ⋙ ((AsSmall.equiv (C := Type 0)).congrRight
+    (E := AsSmall.{1} FGᵒᵖ)).functor
+
+/-- Raising the values uses an ordinary equivalence of functor categories. -/
+def raisedOrdinaryRestrictedYonedaFullyFaithful : raisedOrdinaryRestrictedYoneda.FullyFaithful :=
+  ordinaryRestrictedYonedaFullyFaithful.comp
+    ((AsSmall.equiv (C := Type 0)).congrRight (E := AsSmall.{1} FGᵒᵖ)).fullyFaithfulFunctor
+
+private def typesNerveIso : nerve (AsSmall.{1} (Type 0)) ≅ nerve (Type 0) :=
+  NatIso.ofComponents (fun _ ↦ Equiv.toIso
+    { toFun := fun x ↦ x ⋙ AsSmall.down
+      invFun := fun x ↦ x ⋙ AsSmall.up
+      left_inv := fun _ ↦ rfl
+      right_inv := fun _ ↦ rfl }) (fun _ ↦ rfl)
+
+private def indexNerveIso : (SSet.uliftFunctor.{1, 0}).obj base.op ≅ nerve (AsSmall.{1} FGᵒᵖ) :=
+  oppositeBaseIso ≪≫ nerveAsSmallIso.{0, 0, 1} FGᵒᵖ
+
+private def indexRestrictionIso (Y : SSet.{1}) :
+    (ihom (nerve (AsSmall.{1} FGᵒᵖ))).obj Y ≅
+      (ihom ((SSet.uliftFunctor.{1, 0}).obj base.op)).obj Y where
+  hom := (MonoidalClosed.pre indexNerveIso.hom).app Y
+  inv := (MonoidalClosed.pre indexNerveIso.inv).app Y
+  hom_inv_id := by
+    rw [← NatTrans.comp_app, ← MonoidalClosed.pre_map, indexNerveIso.inv_hom_id,
+      MonoidalClosed.pre_id, NatTrans.id_app]
+  inv_hom_id := by
+    rw [← NatTrans.comp_app, ← MonoidalClosed.pre_map, indexNerveIso.hom_inv_id,
+      MonoidalClosed.pre_id, NatTrans.id_app]
+
+/-- The ordinary nerve functor-category comparison, transported to the
+actual opposite base and the nerve of small types. -/
+def ordinaryRestrictedYonedaNerveIso :
+    nerve (AsSmall.{1} FGᵒᵖ ⥤ AsSmall.{1} (Type 0)) ≅
+      (ihom ((SSet.uliftFunctor.{1, 0}).obj base.op)).obj (nerve (Type 0)) :=
+  nerveFunctorCategoryIso _ _ ≪≫ indexRestrictionIso _ ≪≫ (ihom _).mapIso typesNerveIso
+
+/-- The actual discrete restricted Yoneda is the nerve of ordinary restricted
+Yoneda, compared by evaluation and followed by discrete postcomposition. -/
+theorem discreteRestrictedYoneda_factorization :
+    discreteRestrictedYoneda = nerveMap raisedOrdinaryRestrictedYoneda ≫
+      ordinaryRestrictedYonedaNerveIso.hom ≫ (ihom _).map discreteSpaces.{0} := by
+  apply uncurry_injective
+  rw [← Category.assoc, uncurry_natural_right]
+  simp only [ordinaryRestrictedYonedaNerveIso, Iso.trans_hom, Functor.mapIso_hom,
+    ← Category.assoc]
+  rw [uncurry_natural_right, indexRestrictionIso, uncurry_pre_app, uncurry_natural_left,
+    nerveFunctorCategoryIso_hom, uncurry_nerveFunctorCategoryComparison]
+  apply SSet.hom_ext
+  intro n
+  apply ConcreteCategory.hom_ext
+  rintro ⟨a, y⟩
+  obtain ⟨x, rfl⟩ := (isIso_iff_bijective (oppositeBaseIso.inv.app n)).1
+    (by infer_instance) |>.2 a
+  rw [uncurry_discreteRestrictedYoneda_app n x y]
+  have ha : indexNerveIso.hom.app n (oppositeBaseIso.inv.app n x) =
+      x.down ⋙ (AsSmall.up : FGᵒᵖ ⥤ AsSmall.{1} FGᵒᵖ) := by
+    have hx : oppositeBaseIso.hom.app n (oppositeBaseIso.inv.app n x) = x :=
+      ConcreteCategory.congr_hom (NatTrans.congr_app oppositeBaseIso.inv_hom_id n) x
+    simp only [indexNerveIso, Iso.trans_hom, NatTrans.comp_app, ConcreteCategory.comp_apply, hx]
+    exact nerveAsSmallIso_hom_app n x
+  let z : (nerve (AsSmall.{1} FGᵒᵖ) ⊗ nerve (AsSmall.{1} FGᵒᵖ ⥤ AsSmall.{1} (Type 0))).obj n :=
+    ⟨indexNerveIso.hom.app n (oppositeBaseIso.inv.app n x),
+      (nerveMap raisedOrdinaryRestrictedYoneda).app n y⟩
+  let eval : (nerve (AsSmall.{1} FGᵒᵖ × (AsSmall.{1} FGᵒᵖ ⥤ AsSmall.{1} (Type 0)))).obj n → _ :=
+    fun t ↦ discreteSpaces.{0}.app n (typesNerveIso.hom.app n
+      ((nerveMap (ordinaryDiagramEvaluation _ _)).app n t))
+  change _ = eval ((nerveProdComparison _ _).app n z)
+  calc
+    _ = eval (z.1.prod' z.2) := by
+      have h := congrArg (fun t : (nerve (AsSmall.{1} FGᵒᵖ)).obj n ↦
+        eval (t.prod' z.2)) ha
+      exact h.symm
+    _ = _ := congrArg eval (nerveProdComparison_app _ _ n z).symm
+
+private theorem nerveMap_isFullyFaithful_of_fullyFaithful {C D : Type u}
+    [SmallCategory C] [SmallCategory D] (F : C ⥤ D) (hF : F.FullyFaithful) :
+    SimplicialMap.IsFullyFaithful (nerveMap F) := by
+  apply (SimplicialMap.isFullyFaithful_iff_hasSimplicialHomotopyInverse_rightMappingSpaceMap _).2
+  intro x y
+  obtain ⟨a, rfl⟩ := (nerveEquiv (C := C)).symm.surjective x
+  obtain ⟨b, rfl⟩ := (nerveEquiv (C := C)).symm.surjective y
+  have hconst : IsIso (ordinaryNerveHomConstantMap F a b) := by
+    rw [NatTrans.isIso_iff_isIso_app]
+    intro n
+    apply (isIso_iff_bijective _).2
+    have h : (⇑((ordinaryNerveHomConstantMap F a b).app n)) =
+        fun t : ULift (a ⟶ b) ↦ ULift.up (F.map t.down) := by
+      funext t
+      exact ordinaryNerveHomConstantMap_app F n t.down
+    rw [h]
+    exact ULift.up_bijective.comp (hF.homEquiv.bijective.comp ULift.down_bijective)
+  have hmap : IsIso (ordinaryNerveRightMappingMap F a b) := by
+    apply (isIso_comp_right_iff _ (ordinaryNerveRightMappingIso (F.obj a) (F.obj b)).hom).1
+    rw [ordinaryNerveRightMappingIso_naturality]
+    infer_instance
+  unfold ordinaryNerveRightMappingMap rightMappingSpaceMapOfEq at hmap
+  have : IsIso (rightMappingSpaceMap (nerveMap F) (nerveEquiv.symm a) (nerveEquiv.symm b)) :=
+    (isIso_comp_right_iff _ (eqToHom _)).1 hmap
+  exact hasSimplicialHomotopyInverse_of_isIso _
+
+open LeanFormalizations.Quasicategories in
+private theorem simplicialFullyFaithful_comp {X Y Z : SSet.{u}}
+    [X.Quasicategory] [Y.Quasicategory] [Z.Quasicategory] {f : X ⟶ Y} {g : Y ⟶ Z}
+    (hf : SimplicialMap.IsFullyFaithful f) (hg : SimplicialMap.IsFullyFaithful g) :
+    SimplicialMap.IsFullyFaithful (f ≫ g) := by
+  rw [SimplicialMap.isFullyFaithful_iff_hasSimplicialHomotopyInverse_sharedRightMappingSpaceMap]
+    at hf hg ⊢
+  intro x y
+  let a := f.app (op ⦋0⦌) x
+  let b := f.app (op ⦋0⦌) y
+  let c := g.app (op ⦋0⦌) a
+  let d := g.app (op ⦋0⦌) b
+  let := LeanFormalizations.Quasicategories.rightMappingSpace_kanComplex x y
+  let := LeanFormalizations.Quasicategories.rightMappingSpace_kanComplex a b
+  let := LeanFormalizations.Quasicategories.rightMappingSpace_kanComplex c d
+  let F := LeanFormalizations.Quasicategories.rightMappingSpaceMap f x y
+  let G := LeanFormalizations.Quasicategories.rightMappingSpaceMap g a b
+  rw [LeanFormalizations.Quasicategories.rightMappingSpaceMap_comp]
+  exact (categoricalEquivalences_iff_hasSimplicialHomotopyInverse_of_kan (F ≫ G)).1
+    (categoricalEquivalences.comp_mem _ _
+      ((categoricalEquivalences_iff_hasSimplicialHomotopyInverse_of_kan F).2 (hf x y))
+      ((categoricalEquivalences_iff_hasSimplicialHomotopyInverse_of_kan G).2 (hg a b)))
+
+/-- Restricted Yoneda into the printed presheaves of the finitely generated
+abelian-group nerve is fully faithful as a map of simplicial sets. -/
+theorem discreteRestrictedYoneda_isFullyFaithful :
+    SimplicialMap.IsFullyFaithful discreteRestrictedYoneda := by
+  rw [discreteRestrictedYoneda_factorization]
+  let := quasicategory_ihom ((SSet.uliftFunctor.{1, 0}).obj base.op) (nerve (Type 0))
+  let := quasicategory_ihom ((SSet.uliftFunctor.{1, 0}).obj base.op) spaces.{0}
+  exact simplicialFullyFaithful_comp
+    (nerveMap_isFullyFaithful_of_fullyFaithful _ raisedOrdinaryRestrictedYonedaFullyFaithful)
+    (simplicialFullyFaithful_comp
+      ((SimplicialMap.isGeometricEquivalence_iff _).1
+        (SimplicialMap.IsCategoricalEquivalence.of_isIso ordinaryRestrictedYonedaNerveIso.hom)).1
+      (discreteSpaces_postcomp_isFullyFaithful _))
+
+end AbelianGroupInfinityIndComparison
 
 end
 
