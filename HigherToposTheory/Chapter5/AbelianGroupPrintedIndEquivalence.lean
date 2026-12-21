@@ -1,8 +1,10 @@
 module
 
 public import HigherToposTheory.Chapter5.FiniteLoopIndTransport
+import all HigherToposTheory.Chapter4.NerveHomotopyTheorems
 import HigherToposTheory.Chapter5.AbelianGroupDiscretePresheafFaithfulness
 import HigherToposTheory.Chapter5.AbelianGroupIndEssentialImage
+import all HigherToposTheory.Chapter5.IndDensityClassifierComparison
 import LeanFormalizations.Quasicategories.JoyalEquivalenceCriterion
 import LeanFormalizations.Quasicategories.KanCategoricalEquivalences
 
@@ -26,6 +28,81 @@ open FiniteLoopIndTransport (printedInd generatorMap liftedBase functionSpaceInd
 open FiniteLoopIndObstruction (loop)
 open LeanFormalizations.Quasicategories
   (categoricalEquivalences_iff_essSurj_and_hasSimplicialHomotopyInverse)
+
+universe u
+
+/-- An ordinary natural isomorphism gives a homotopy of nerve maps whose
+components are equivalences, not just a simplicial cylinder. -/
+private theorem areHomotopic_nerveMap_of_natIso {C D : Type u}
+    [Category.{u} C] [Category.{u} D] {F G : C ⥤ D} (α : F ≅ G) :
+    AreHomotopic (nerveMap F) (nerveMap G) := by
+  refine IndDensityClassifierComparison.areHomotopic_of_pointwise_invertible_cylinder
+    (nerveNatTransCylinder α.hom) (ι₀_nerveNatTransCylinder α.hom)
+    (ι₁_nerveNatTransCylinder α.hom) ?_
+  intro x
+  obtain ⟨c, rfl⟩ := (nerveEquiv (C := C)).symm.surjective x
+  let i := α.app c
+  obtain ⟨h₀⟩ := (nerve.nonempty_compStruct_iff i.hom i.inv (𝟙 _)).2 i.hom_inv_id
+  obtain ⟨h₁⟩ := (nerve.nonempty_compStruct_iff i.inv i.hom (𝟙 _)).2 i.inv_hom_id
+  rw [nerve.edgeMk_id] at h₀ h₁
+  let invEdge : (nerve.edgeMk i.hom).InvStruct := ⟨nerve.edgeMk i.inv, h₀, h₁⟩
+  refine ⟨invEdge.ofEq ?_⟩
+  change ComposableArrows.mk₁ i.hom = SSet.yonedaEquiv
+    (IntervalCorrespondence.intervalEdge (nerveEquiv.symm c) ≫ nerveNatTransCylinder α.hom)
+  rw [nerveNatTransCylinder_eq]
+  refine ComposableArrows.ext₁ (by rfl) (by rfl) ?_
+  change i.hom = 𝟙 _ ≫ (F.map (𝟙 c) ≫ i.hom) ≫ 𝟙 _
+  simp only [F.map_id, Category.id_comp, Category.comp_id]
+
+/-- Naturality of the nerve counit identifies the ordinary functor with the
+functor induced by its nerve, after composing with the two counit functors. -/
+private theorem nerveCounit_naturality {C D : Type u} [Category.{u} C] [Category.{u} D]
+    (F : C ⥤ D) :
+    mapHomotopyCategory (nerveMap F) ⋙
+        (nerveFunctorCompHoFunctorIso.hom.app (Cat.of D)).toFunctor =
+      (nerveFunctorCompHoFunctorIso.hom.app (Cat.of C)).toFunctor ⋙ F :=
+  congrArg Cat.Hom.toFunctor (nerveFunctorCompHoFunctorIso.hom.naturality F.toCatHom)
+
+/-- Between maps from an ordinary nerve into a quasicategory categorically
+equivalent to an ordinary nerve, a natural isomorphism on homotopy categories
+lifts to a homotopy of the actual simplicial maps. -/
+theorem areHomotopic_of_mapHomotopyCategory_iso_of_nerve_equivalence
+    {C D : Type u} [Category.{u} C] [Category.{u} D]
+    {Y : SSet.{u}} [Y.Quasicategory] (e : nerve D ⟶ Y)
+    (he : SimplicialMap.IsCategoricalEquivalence e) {f g : nerve C ⟶ Y}
+    (α : mapHomotopyCategory f ≅ mapHomotopyCategory g) : AreHomotopic f g := by
+  obtain ⟨r, _, hre⟩ := (categoricalEquivalences_iff_exists_inverse e).1 he.categoricalEquivalences
+  let F : C ⥤ D :=
+    (nerveFunctor.fullyfaithful.preimage (X := Cat.of C) (Y := Cat.of D) (f ≫ r)).toFunctor
+  let G : C ⥤ D :=
+    (nerveFunctor.fullyfaithful.preimage (X := Cat.of C) (Y := Cat.of D) (g ≫ r)).toFunctor
+  have hF : nerveMap F = f ≫ r :=
+    nerveFunctor.fullyfaithful.map_preimage (X := Cat.of C) (Y := Cat.of D) _
+  have hG : nerveMap G = g ≫ r :=
+    nerveFunctor.fullyfaithful.map_preimage (X := Cat.of C) (Y := Cat.of D) _
+  have β : mapHomotopyCategory (nerveMap F) ≅ mapHomotopyCategory (nerveMap G) := by
+    rw [hF, hG]
+    have hcomp (k : nerve C ⟶ Y) :
+        mapHomotopyCategory (k ≫ r) = mapHomotopyCategory k ⋙ mapHomotopyCategory r :=
+      congrArg Cat.Hom.toFunctor (hoFunctor.map_comp k r)
+    rw [hcomp f, hcomp g]
+    exact Functor.isoWhiskerRight α (mapHomotopyCategory r)
+  let counitC := Cat.equivOfIso (nerveFunctorCompHoFunctorIso.app (Cat.of C))
+  let counitD := Cat.equivOfIso (nerveFunctorCompHoFunctorIso.app (Cat.of D))
+  have γ : counitC.functor ⋙ F ≅ counitC.functor ⋙ G :=
+    (eqToIso (nerveCounit_naturality F)).symm ≪≫
+      Functor.isoWhiskerRight β counitD.functor ≪≫ eqToIso (nerveCounit_naturality G)
+  have δ : F ≅ G := (counitC.congrLeft (E := D)).fullyFaithfulInverse.preimageIso γ
+  have hfg : AreHomotopic (f ≫ r) (g ≫ r) := by
+    rw [← hF, ← hG]
+    exact areHomotopic_nerveMap_of_natIso δ
+  have hr : AreHomotopic (r ≫ e) (𝟙 Y) :=
+    (areHomotopic_iff_functionSpaceIsoClass_eq _ _).2 hre
+  have hf : AreHomotopic ((f ≫ r) ≫ e) f := by
+    simpa only [Category.assoc, Category.comp_id] using hr.comp_left f
+  have hg : AreHomotopic ((g ≫ r) ≫ e) g := by
+    simpa only [Category.assoc, Category.comp_id] using hr.comp_left g
+  exact hf.symm.trans ((hfg.comp_right e).trans hg)
 
 /-- The inclusion of the literal printed Ind-subcategory. -/
 abbrev printedIndInclusion : printedInd ⟶ printedPresheaves base :=
