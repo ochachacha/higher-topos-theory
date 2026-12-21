@@ -222,6 +222,52 @@ theorem kanComponentFunctions_eval (X Y : KanCat.{u}) (n : SimplexCategoryᵒᵖ
   rw [point_app] at h₀
   exact h₀
 
+private theorem kanComponentLabel_post (X Y : KanCat.{u}) :
+    (show (ihom X.obj).obj Y.obj ⟶ (ihom X.obj).obj (componentKan Y).obj from
+      eHomWhiskerLeft SSet.{u} X (kanComponentLabel Y)) =
+      (ihom X.obj).map (componentLabel Y.obj) := by
+  apply uncurry_injective
+  rw [uncurry_ihom_map]
+  ext n p
+  obtain ⟨x, s⟩ := p
+  rfl
+
+private theorem kanComponentLabel_pre (X Y : KanCat.{u}) :
+    (show (ihom (componentKan X).obj).obj (componentKan Y).obj ⟶
+        (ihom X.obj).obj (componentKan Y).obj from
+      eHomWhiskerRight SSet.{u} (kanComponentLabel X) (componentKan Y)) =
+      (pre (componentLabel X.obj)).app (componentKan Y).obj := by
+  apply uncurry_injective
+  rw [uncurry_pre]
+  ext n p
+  obtain ⟨x, s⟩ := p
+  rfl
+
+/-- The literal component labels are natural on the entire enriched mapping object. -/
+theorem kanComponentLabel_naturality (X Y : KanCat.{u}) :
+    eHomWhiskerLeft SSet.{u} X (kanComponentLabel Y) =
+      kanDiscreteComponents.map X Y ≫ eHomWhiskerRight SSet.{u} (kanComponentLabel X)
+        (kanDiscreteComponents.obj Y) := by
+  have h : (ihom X.obj).map (componentLabel Y.obj) =
+      (kanComponentHom X Y : (ihom X.obj).obj Y.obj ⟶
+        (ihom (componentKan X).obj).obj (componentKan Y).obj) ≫
+        (pre (componentLabel X.obj)).app (componentKan Y).obj := by
+    let F : (ihom X.obj).obj Y.obj ⟶ (SimplicialObject.const (Type u)).obj
+        (π₀ X.obj → π₀ Y.obj) := kanComponentFunctions X Y
+    change _ = (F ≫ curry (discreteEvaluation (π₀ X.obj) (π₀ Y.obj))) ≫
+      (pre (componentLabel X.obj)).app (componentKan Y).obj
+    apply uncurry_injective
+    rw [← Category.id_comp ((ihom X.obj).map (componentLabel Y.obj)),
+      uncurry_natural_right, uncurry_pre_app]
+    change kanEval X Y ≫ componentLabel Y.obj = (componentLabel X.obj ▷ _) ≫
+      uncurry (F ≫ curry (discreteEvaluation _ _))
+    rw [uncurry_natural_left, uncurry_curry]
+    ext n p
+    obtain ⟨x, s⟩ := p
+    exact kanComponentFunctions_eval X Y n x s
+  exact (kanComponentLabel_post X Y).trans (h.trans
+    (congrArg (fun k ↦ kanComponentHom X Y ≫ k) (kanComponentLabel_pre X Y).symm))
+
 end
 
 end HigherToposTheory
