@@ -510,6 +510,7 @@ public import HigherToposTheory.Chapter3.EnrichedHomWordComparison
 public import HigherToposTheory.Chapter3.EnrichedModel.FullModel
 public import HigherToposTheory.Chapter3.EnrichedModel.ChangeOfBaseQuillen
 public import HigherToposTheory.Chapter3.EnrichedModel.DerivedInversion
+public import HigherToposTheory.Chapter3.EnrichedModel.InvertibilityReflection
 public import HigherToposTheory.Chapter3.EnrichedModel.WalkingAttachmentProjectiveUnit
 public import HigherToposTheory.Chapter3.EnrichedModel.EnrichedHomHomotopyLimits
 public import HigherToposTheory.Chapter3.CartesianMappingSimplexOpposite
