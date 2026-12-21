@@ -1072,6 +1072,9 @@ public import HigherToposTheory.Chapter7.StrictInitialTruncation
 public import HigherToposTheory.Chapter7.InitialSourceMonomorphisms
 public import HigherToposTheory.Chapter7.ClosedComplementLocality
 public import HigherToposTheory.Chapter7.CoveringDimension
+public import HigherToposTheory.Chapter5.FilteredSpaceColimits
+public import HigherToposTheory.Chapter5.FilteredSpaceLimitPreservation
+public import HigherToposTheory.Chapter5.FilteredSpaceLimitConverse
 public import HigherToposTheory.Chapter7.CoveringNervePresheaf
 public import HigherToposTheory.Chapter7.TopologicalProperMaps
 public import HigherToposTheory.Chapter7.PointedObjects
