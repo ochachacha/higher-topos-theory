@@ -508,6 +508,7 @@ public import HigherToposTheory.Chapter3.CovariantMappingSimplexComparisons
 public import HigherToposTheory.Chapter3.CovariantMappingSimplexMixedHoms
 public import HigherToposTheory.Chapter3.EnrichedHomWordComparison
 public import HigherToposTheory.Chapter3.EnrichedModel.EnrichedObjectFirstPresentation
+public import HigherToposTheory.Chapter3.EnrichedModel.EnrichedLocalFibrations
 public import HigherToposTheory.Chapter3.EnrichedModel.FullModel
 public import HigherToposTheory.Chapter3.EnrichedModel.DerivedInversion
 public import HigherToposTheory.Chapter3.EnrichedModel.DerivedMonoidalLocalization
