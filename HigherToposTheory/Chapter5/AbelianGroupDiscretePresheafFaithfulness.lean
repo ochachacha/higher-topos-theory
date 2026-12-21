@@ -2,6 +2,7 @@ module
 
 public import HigherToposTheory.Chapter1.DiscreteSpaces
 public import HigherToposTheory.Chapter4.FullSubcategoryFactorization
+public import HigherToposTheory.Chapter2.InnerFibrationsJoyal
 
 /-!
 # Discrete mapping objects for the abelian-group Ind comparison
@@ -352,6 +353,101 @@ instance discreteSpaces_toFullVertexImage_isIso : IsIso (toFullVertexImage discr
 theorem discreteSpaces_isFullyFaithful : SimplicialMap.IsFullyFaithful discreteSpaces.{u} :=
   (isCategoricalEquivalence_toFullVertexImage_iff discreteSpaces.{u}).mp
     (.of_isIso (toFullVertexImage discreteSpaces.{u}))
+
+/-- A simplex of the functor simplicial set lifts through a full subcategory
+if each of its vertex functors lifts. -/
+theorem ihom_fullSubcategory_lift_simplex {B K : SSet.{u}}
+    (P : ObjectProperty B.HomotopyCategory) (n : SimplexCategory)
+    (x : ((ihom K).obj B).obj (op n))
+    (hx : ∀ v : ⦋0⦌ ⟶ n, ((ihom K).obj B).map v.op x ∈
+      Set.range (((ihom K).map (fullSubcategory B P).ι).app (op ⦋0⦌))) :
+    x ∈ Set.range (((ihom K).map (fullSubcategory B P).ι).app (op n)) := by
+  let F := fullSubcategory B P
+  let q : SSet.stdSimplex.obj n ⟶ (ihom K).obj B := SSet.yonedaEquiv.symm x
+  have hq : SSet.Subcomplex.range (uncurry q) ≤ F := by
+    apply range_le_fullSubcategory_of_vertices P (uncurry q)
+    intro w
+    obtain ⟨a, b⟩ := w
+    let v : ⦋0⦌ ⟶ n := SSet.stdSimplex.objEquiv b
+    obtain ⟨y, hy⟩ := hx v
+    let r : SSet.stdSimplex.obj ⦋0⦌ ⟶ (ihom K).obj (F : SSet.{u}) :=
+      SSet.yonedaEquiv.symm y
+    have h : SSet.stdSimplex.map v ≫ q = r ≫ (ihom K).map F.ι := by
+      change SSet.stdSimplex.map v ≫ SSet.yonedaEquiv.symm x =
+        SSet.yonedaEquiv.symm y ≫ (ihom K).map (fullSubcategory B P).ι
+      rw [SSet.yonedaEquiv_symm_naturality_left, ← hy]
+      exact SSet.yonedaEquiv_symm_comp y ((ihom K).map (fullSubcategory B P).ι)
+    have hu := congrArg uncurry h
+    rw [uncurry_natural_left, uncurry_natural_right] at hu
+    let t : (SSet.stdSimplex.{u}.obj ⦋0⦌).obj (op ⦋0⦌) :=
+      SSet.stdSimplex.objEquiv.symm (𝟙 _)
+    have ht : (SSet.stdSimplex.map v).app (op ⦋0⦌) t = b := by
+      change SSet.stdSimplex.objEquiv.symm (𝟙 _ ≫ v) = b
+      rw [Category.id_comp, Equiv.symm_apply_apply]
+    have hw := ConcreteCategory.congr_hom (NatTrans.congr_app hu (op ⦋0⦌))
+      (show (K ⊗ SSet.stdSimplex.obj ⦋0⦌).obj (op ⦋0⦌) from (a, t))
+    change (uncurry q).app (op ⦋0⦌) (a, (SSet.stdSimplex.map v).app _ t) =
+      ((uncurry r).app (op ⦋0⦌) (a, t)).val at hw
+    rw [ht] at hw
+    rw [hw]
+    exact (mem_fullSubcategory_obj_zero P _).1 ((uncurry r).app (op ⦋0⦌) (a, t)).property
+  let l := SSet.Subcomplex.lift (uncurry q) hq
+  have hl : curry l ≫ (ihom K).map F.ι = q := by
+    rw [← curry_natural_right, SSet.Subcomplex.lift_ι, curry_uncurry]
+  refine ⟨SSet.yonedaEquiv (curry l), ?_⟩
+  rw [← SSet.yonedaEquiv_comp, hl, Equiv.apply_symm_apply]
+
+/-- Postcomposition by a full-subcategory inclusion, even when presented
+using an isomorphic source, is an isomorphism onto its strict full vertex image. -/
+theorem ihom_comp_fullSubcategory_toFullVertexImage_isIso {A B K : SSet.{u}}
+    (P : ObjectProperty B.HomotopyCategory)
+    (e : A ⟶ (fullSubcategory B P : SSet.{u})) [IsIso e] :
+    IsIso (toFullVertexImage ((ihom K).map (e ≫ (fullSubcategory B P).ι))) := by
+  let i := (fullSubcategory B P).ι
+  let j := (ihom K).map (e ≫ i)
+  have hj : Mono j := by
+    dsimp only [j]
+    infer_instance
+  have hval (d : SimplexCategoryᵒᵖ) (x : ((ihom K).obj A).obj d) :
+      ((toFullVertexImage j).app d x).val = j.app d x := by
+    have h := NatTrans.congr_app (toFullVertexImage_ι j) d
+    rw [NatTrans.comp_app] at h
+    exact ConcreteCategory.congr_hom h x
+  rw [NatTrans.isIso_iff_isIso_app]
+  intro d
+  apply (isIso_iff_bijective _).2
+  constructor
+  · intro x y h
+    apply (mono_iff_injective (j.app d)).1 ((NatTrans.mono_iff_mono_app j).1 hj d)
+    exact (hval d x).symm.trans ((congrArg Subtype.val h).trans (hval d y))
+  · obtain ⟨n⟩ := d
+    intro x
+    have hx (v : ⦋0⦌ ⟶ n) : ((ihom K).obj B).map v.op x.val ∈
+        Set.range (((ihom K).map i).app (op ⦋0⦌)) := by
+      obtain ⟨y, hy⟩ := x.property v
+      exact ⟨((ihom K).map e).app _ y, by
+        change j.app _ y = ((ihom K).obj B).map v.op x.val at hy
+        simpa only [j, Functor.map_comp, NatTrans.comp_app, ConcreteCategory.comp_apply]
+          using hy⟩
+    obtain ⟨y, hy⟩ := ihom_fullSubcategory_lift_simplex P n x.val hx
+    obtain ⟨z, hz⟩ := (isIso_iff_bijective (((ihom K).map e).app (op n))).1
+      (by infer_instance) |>.2 y
+    refine ⟨z, Subtype.ext ((hval _ _).trans ?_)⟩
+    have hc : j.app (op n) z = ((ihom K).map i).app (op n) (((ihom K).map e).app (op n) z) := by
+      simp only [j, Functor.map_comp, NatTrans.comp_app, ConcreteCategory.comp_apply]
+    exact hc.trans ((congrArg (((ihom K).map i).app (op n)) hz).trans hy)
+
+/-- Postcomposition by the actual discrete-spaces map is fully faithful for
+any indexing simplicial set in the presheaf universe. -/
+theorem discreteSpaces_postcomp_isFullyFaithful (K : SSet.{u + 1}) :
+    SimplicialMap.IsFullyFaithful ((ihom K).map discreteSpaces.{u}) := by
+  let := quasicategory_ihom K (nerve (Type u))
+  let := quasicategory_ihom K spaces.{u}
+  apply (isCategoricalEquivalence_toFullVertexImage_iff _).mp
+  rw [← toFullVertexImage_ι discreteSpaces.{u}]
+  let := ihom_comp_fullSubcategory_toFullVertexImage_isIso
+    (K := K) _ (toFullVertexImage discreteSpaces.{u})
+  exact .of_isIso _
 
 end
 
