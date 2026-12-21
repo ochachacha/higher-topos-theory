@@ -599,6 +599,157 @@ private theorem printedGeneratorEvaluation_vertex (G H : FG) :
   rw [printedYonedaPresheaf_eq_restriction, printedYonedaEmbedding, uncurry_curry]
   rfl
 
+private theorem generatorNerve_face {H H' : FG} (g : H ⟶ H') (i : Fin 2) :
+    base.map (SimplexCategory.δ (n := 0) i.rev).op (ComposableArrows.mk₁ g) =
+      nerveEquiv.symm ((ComposableArrows.mk₁ g).obj i) := by
+  apply ComposableArrows.ext₀
+  exact congrArg (ComposableArrows.mk₁ g).obj (show
+    (SimplexCategory.δ (n := 0) i.rev).toOrderHom 0 = i by fin_cases i <;> rfl)
+
+private theorem generatorOppositeNerve_face {G G' : FG} (f : G' ⟶ G) (i : Fin 2) :
+    base.op.map (SimplexCategory.δ (n := 0) i.rev).op
+        (opObjEquiv.symm (ComposableArrows.mk₁ f)) =
+      opObjEquiv.symm (nerveEquiv.symm ((ComposableArrows.mk₁ f).obj i.rev)) := by
+  change base.op.δ i.rev (opObjEquiv.symm (ComposableArrows.mk₁ f)) = _
+  refine (SSet.op_δ base i.rev (opObjEquiv.symm (ComposableArrows.mk₁ f))).trans ?_
+  apply congrArg (opObjEquiv (X := base) (n := op ⦋0⦌)).symm
+  change base.map (SimplexCategory.δ (n := 0) i.rev.rev).op (ComposableArrows.mk₁ f) = _
+  exact generatorNerve_face f i.rev
+
+private theorem spaceEdge_vertex (s : spaces.{0}.obj (op ⦋1⦌)) (i : Fin 2) :
+    spaces.vertexEquiv (spaces.{0}.map (SimplexCategory.δ (n := 0) i.rev).op s) =
+      s.obj (generatorEndpoint i) := by
+  have hi : (SimplexCategory.δ (n := 0) i.rev).toOrderHom 0 = i := by
+    fin_cases i <;> rfl
+  change s.obj (generatorEndpoint ((SimplexCategory.δ (n := 0) i.rev).toOrderHom 0)) = _
+  exact congrArg (fun j ↦ s.obj (generatorEndpoint j)) hi
+
+private theorem evaluation_map_pair {X Y Z : SSet.{1}} (E : X ⊗ Y ⟶ Z)
+    {n m : SimplexCategoryᵒᵖ} (d : n ⟶ m) (x : X.obj n) (y : Y.obj n)
+    (x' : X.obj m) (y' : Y.obj m) (hx : X.map d x = x') (hy : Y.map d y = y') :
+    Z.map d (E.app n (x, y)) = E.app m (x', y') := by
+  let z : (X ⊗ Y).obj n := (x, y)
+  have hn : Z.map d (E.app n (x, y)) = E.app m ((X ⊗ Y).map d (x, y)) :=
+    congrArg (fun k : (X ⊗ Y).obj n ⟶ Z.obj m ↦ k z) (E.naturality d).symm
+  have hp : (X ⊗ Y).map d (x, y) = (x', y') := Prod.ext hx hy
+  exact hn.trans (congrArg (fun z : (X ⊗ Y).obj m ↦ E.app m z) hp)
+
+private theorem printedGeneratorEdge_face {G H G' H' : FG}
+    (f : G' ⟶ G) (g : H ⟶ H') (i : Fin 2) :
+    spaces.{0}.map (SimplexCategory.δ (n := 0) i.rev).op (printedGeneratorEdge f g) =
+      (uncurry (printedYonedaEmbedding base)).app (op ⦋0⦌)
+        ⟨printedYonedaEvaluationVertex (nerveEquiv.symm ((ComposableArrows.mk₁ f).obj i.rev)),
+          ULift.up (nerveEquiv.symm ((ComposableArrows.mk₁ g).obj i))⟩ := by
+  exact evaluation_map_pair (uncurry (printedYonedaEmbedding base)) _ _ _ _ _
+    (congrArg ULift.up (generatorOppositeNerve_face f i))
+    (congrArg ULift.up (generatorNerve_face g i))
+
+set_option backward.isDefEq.respectTransparency false in
+/-- The objects underlying the two endpoints of the actual printed evaluation edge. -/
+theorem printedGeneratorEdge_value {G H G' H' : FG}
+    (f : G' ⟶ G) (g : H ⟶ H') (i : Fin 2) :
+    ((printedGeneratorEdge f g).obj (generatorEndpoint i)).obj =
+      printedGeneratorValue ((ComposableArrows.mk₁ f).obj i.rev) ((ComposableArrows.mk₁ g).obj i) := by
+  have hface := printedGeneratorEdge_face f g i
+  have heval := printedGeneratorEvaluation_vertex ((ComposableArrows.mk₁ f).obj i.rev)
+    ((ComposableArrows.mk₁ g).obj i)
+  exact (congrArg (fun K : KanCat.{0} ↦ K.obj) (spaceEdge_vertex (printedGeneratorEdge f g) i).symm).trans
+    ((congrArg (fun v ↦ (spaces.vertexEquiv v).obj) hface).trans
+      (congrArg (fun v ↦ (spaces.vertexEquiv v).obj) heval))
+
+/-- The actual endpoint action transported to the original printed generator values. -/
+def printedGeneratorEdgeMap {G H G' H' : FG} (f : G' ⟶ G) (g : H ⟶ H') :
+    printedGeneratorValue G H ⟶ printedGeneratorValue G' H' :=
+  eqToHom (printedGeneratorEdge_value f g 0).symm ≫
+    spaceEdgeAction (printedGeneratorEdge f g) ≫ eqToHom (printedGeneratorEdge_value f g 1)
+
+private theorem transportArrow_heq {C : Type*} [Category C] {a b a' b' : C}
+    (ha : a = a') (hb : b = b') (m : a ⟶ b) :
+    HEq (eqToHom ha.symm ≫ m ≫ eqToHom hb) m := by
+  subst a'
+  subst b'
+  exact heq_of_eq (by simp)
+
+private theorem arrow_into_eqToIso_heq {C : Type*} [Category C] {a b a' b' : C}
+    (ha : a = a') (hb : b = b') (m : a ⟶ b) :
+    HEq ((eqToIso ha).inv ≫ m ≫ (eqToIso hb).hom) m := by
+  subst a'
+  subst b'
+  exact heq_of_eq (by simp)
+
+/-- The coherent opposite of the printed unit edge in the index variable. -/
+abbrev reversedPrintedGeneratorUnitEdge {G G' : FG} (f : G' ⟶ G) :=
+  (simplicialNerveOppositeIso (ForgetEnrichment SSet.{0} (realizationSingularCategory base))).hom.app
+    (op ⦋1⦌) (opObjEquiv.symm (printedGeneratorUnitEdge f))
+
+set_option backward.isDefEq.respectTransparency false in
+/-- In realization–singular Hom coordinates, the transported endpoint map is the
+actual enriched action by the reversed index and forward parameter points. -/
+theorem printedGeneratorEdgeMap_singular {G H G' H' : FG} (f : G' ⟶ G) (g : H ⟶ H') :
+    HEq ((printedGeneratorValueIso G H).inv ≫ printedGeneratorEdgeMap f g ≫
+      (printedGeneratorValueIso G' H').hom)
+      (generatorHomAction (B := realizationSingularCategory base)
+        (generatorEndpointPath ≫ (reversedPrintedGeneratorUnitEdge f).map
+          (generatorEndpoint 0) (generatorEndpoint 1))
+        (generatorEndpointPath ≫ (printedGeneratorUnitEdge g).map
+          (generatorEndpoint 0) (generatorEndpoint 1))) := by
+  have hv := arrow_into_eqToIso_heq
+    (printedYonedaPresheaf_vertex (A := base) (nerveEquiv.symm H) (nerveEquiv.symm G))
+    (printedYonedaPresheaf_vertex (A := base) (nerveEquiv.symm H') (nerveEquiv.symm G'))
+    (printedGeneratorEdgeMap f g)
+  have he : HEq (printedGeneratorEdgeMap f g) (spaceEdgeAction (printedGeneratorEdge f g)) :=
+    transportArrow_heq (printedGeneratorEdge_value f g 0) (printedGeneratorEdge_value f g 1) _
+  have ha := printedGeneratorEdge_action f g
+  exact HEq.trans hv (HEq.trans he ha)
+
+private theorem generatorEndpointPath_unique
+    (p q : 𝟙_ SSet.{0} ⟶ (generatorEndpoint 0 ⟶[SSet.{0}] generatorEndpoint 1)) : p = q := by
+  let : Subsingleton (SimplicialThickening.Path (generatorEndpoint 0).as (generatorEndpoint 1).as) :=
+    SimplicialThickening.Path.subsingleton_of_forall_not_lt fun ⟨i⟩ h₀ h₁ ↦
+      (show ∀ i : Fin 2, 0 < i → ¬ i < 1 by decide) i h₀ h₁
+  apply SSet.hom_ext
+  intro d
+  apply ConcreteCategory.hom_ext
+  intro t
+  exact nerve.ext_of_isThin
+    (C := SimplicialThickening.Path (generatorEndpoint 0).as (generatorEndpoint 1).as)
+    (funext fun _ ↦ Subsingleton.elim _ _)
+
+private theorem reversedPrintedGeneratorUnitEdge_path {G G' : FG} (f : G' ⟶ G) :
+    generatorEndpointPath ≫ (reversedPrintedGeneratorUnitEdge f).map
+        (generatorEndpoint 0) (generatorEndpoint 1) =
+      generatorEndpointPath ≫ (printedGeneratorUnitEdge f).map
+        (generatorEndpoint 0) (generatorEndpoint 1) := by
+  change generatorEndpointPath ≫
+      (NativeCoherentOpposite.revForward ⦋1⦌).map (generatorEndpoint 0) (generatorEndpoint 1) ≫
+      (printedGeneratorUnitEdge f).map (generatorEndpoint 0) (generatorEndpoint 1) = _
+  let m := (NativeCoherentOpposite.revForward ⦋1⦌).map (generatorEndpoint 0) (generatorEndpoint 1)
+  let k := (printedGeneratorUnitEdge f).map (generatorEndpoint 0) (generatorEndpoint 1)
+  exact (Category.assoc generatorEndpointPath m k).symm.trans
+    (congrArg (fun p ↦ p ≫ k) (generatorEndpointPath_unique (generatorEndpointPath ≫ m) _))
+
+/-- The edge in the coherent realization nerve before singular enrichment. -/
+def coherentGeneratorEdge {H H' : FG} (g : H ⟶ H') :
+    (simplicialNerveFunctor.obj (coherentRealization.obj base)).obj (op ⦋1⦌) :=
+  (coherentRealizationAdjunction.unit.app base).app (op ⦋1⦌) (ComposableArrows.mk₁ g)
+
+private theorem printedGeneratorUnitEdge_eq {H H' : FG} (g : H ⟶ H') :
+    printedGeneratorUnitEdge g = (coherentGeneratorEdge g).comp SSet.{0}
+      (cgEnrichmentUnit (coherentRealization.obj base)) := by
+  have h := Adjunction.comp_unit_app coherentRealizationAdjunction cgEnrichmentAdjunction base
+  exact congrArg (fun U : base ⟶ simplicialNerveFunctor.obj (realizationSingularCategory base) ↦
+    U.app (op ⦋1⦌) (ComposableArrows.mk₁ g)) h
+
+set_option backward.isDefEq.respectTransparency false in
+private theorem generatorHomAction_naturality {B D : SmallSimplicialCategory.{0}}
+    (F : B ⟶ D) {x y x' y' : B}
+    (f : 𝟙_ SSet.{0} ⟶ (x' ⟶[SSet.{0}] x)) (g : 𝟙_ SSet.{0} ⟶ (y ⟶[SSet.{0}] y')) :
+    generatorHomAction (B := B) f g ≫ F.map x' y' =
+      F.map x y ≫ generatorHomAction (B := D) (f ≫ F.map x' x) (g ≫ F.map y y') := by
+  unfold generatorHomAction
+  simp only [Category.assoc, F.map_comp, lift_map_assoc, Category.id_comp,
+    comp_lift_assoc, Category.comp_id, comp_toUnit_assoc]
+
 /-- The endpoint map of the actual restricted evaluation edge is the constant
 Kan-complex map of pre- and postcomposition. The endpoint identifications are
 encoded by heterogeneous equality, since they depend on the evaluated simplex. -/
