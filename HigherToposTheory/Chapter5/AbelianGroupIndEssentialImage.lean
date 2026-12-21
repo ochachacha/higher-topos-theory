@@ -3,6 +3,8 @@ module
 public import HigherToposTheory.Chapter5.AbelianGroupInfinityIndComparison
 public import HigherToposTheory.Chapter5.IndDensityClassifierComparison
 import HigherToposTheory.Chapter4.CofinalComposition
+import HigherToposTheory.Chapter5.AbelianGroupRestrictedYonedaColimit
+import HigherToposTheory.Chapter5.FilteredStageUnion
 import all HigherToposTheory.Chapter5.FilteredSpaceColimits
 import HigherToposTheory.Chapter6.UniversalColimits
 import LeanFormalizations.Quasicategories.CategoricalEquivalenceCoproducts
@@ -79,12 +81,12 @@ theorem exists_colimitDiagram_of_areHomotopic_base {I C : SSet.{u}} [C.Quasicate
     (isIso_homMk_iff_nonempty_invStruct _).2 ⟨(coherentIso.invStructHom.map k).ofEq rfl⟩
   exact ⟨asIso (SSet.HomotopyCategory.homMk e)⟩
 
-/-- Every actual diagram of lifted small ordinary shape in the abelian-group
-nerve has a colimit cone with exactly that base. -/
-theorem exists_colimitDiagram_of_small_shape {I : Type} [SmallCategory I]
+/-- An actual nerve diagram of lifted small ordinary shape is represented by
+an ordinary functor with an ordinary colimit cocone. -/
+theorem exists_ordinaryColimit_of_small_shape {I : Type} [SmallCategory I]
     (d : nerve (AsSmall.{1} I) ⟶ nerve FiniteLoopIndObstruction.Ab) :
-    ∃ q : simplicialRightCone (nerve (AsSmall.{1} I)) ⟶ nerve FiniteLoopIndObstruction.Ab,
-      simplicialRightConeDiagram.app _ ≫ q = d ∧ IsColimitDiagram q := by
+    ∃ (F : AsSmall.{1} I ⥤ FiniteLoopIndObstruction.Ab) (c : Cocone F),
+      nerveMap F = d ∧ Nonempty (IsColimit c) := by
   let F : AsSmall.{1} I ⥤ FiniteLoopIndObstruction.Ab :=
     (nerveFunctor.fullyfaithful.preimage (X := Cat.of (AsSmall.{1} I))
       (Y := Cat.of FiniteLoopIndObstruction.Ab) d).toFunctor
@@ -103,6 +105,15 @@ theorem exists_colimitDiagram_of_small_shape {I : Type} [SmallCategory I]
       Functor.associator _ _ _ ≪≫ Functor.isoWhiskerLeft F a.counitIso ≪≫ F.rightUnitor
   let cF := (Cocone.precompose α.inv).obj c
   have hcF : IsColimit cF := (IsColimit.precomposeHomEquiv α.symm c).symm hc
+  exact ⟨F, cF, hF, ⟨hcF⟩⟩
+
+/-- Every actual diagram of lifted small ordinary shape in the abelian-group
+nerve has a colimit cone with exactly that base. -/
+theorem exists_colimitDiagram_of_small_shape {I : Type} [SmallCategory I]
+    (d : nerve (AsSmall.{1} I) ⟶ nerve FiniteLoopIndObstruction.Ab) :
+    ∃ q : simplicialRightCone (nerve (AsSmall.{1} I)) ⟶ nerve FiniteLoopIndObstruction.Ab,
+      simplicialRightConeDiagram.app _ ≫ q = d ∧ IsColimitDiagram q := by
+  obtain ⟨F, cF, hF, ⟨hcF⟩⟩ := exists_ordinaryColimit_of_small_shape d
   exact ⟨nerveCoconeDiagram cF, (nerveCoconeDiagram_inl cF).trans hF,
     (isColimitDiagram_nerveCoconeDiagram_iff cF).2 ⟨hcF⟩⟩
 
@@ -123,7 +134,21 @@ private noncomputable def nerveShrinkPosetIso (A : Type 1) [PartialOrder A] [Sma
   · intro x
     exact Subsingleton.elim (α := (e.functor.obj (e.inverse.obj x) ⟶ x)) _ _
 
-open AbelianGroupInfinityIndComparison in
+open AbelianGroupInfinityIndComparison
+
+private theorem exists_small_poset_of_printedInd_density
+    {X : (printedPresheaves base) _⦋0⦌} (hX : IsIndObject base Cardinal.aleph0.{0} X) :
+    ∃ (I : Type) (_ : PartialOrder I)
+      (i : nerve (AsSmall.{1} I) ⟶ printedYonedaDensityIndex base X),
+      IsKappaFiltered (nerve (AsSmall.{1} I)) Cardinal.aleph0.{0} ∧ IsCofinal i := by
+  let : FunctorToTypes.Small.{0} (printedYonedaDensityIndex base X) :=
+    printedYonedaDensityIndex_degreewiseSmall base X
+  obtain ⟨A, hA, hsmall, j, hfiltered, hj⟩ :=
+    exists_small_cofinal_filteredPoset hX.isKappaFiltered_printedYonedaDensityIndex
+  let e := nerveShrinkPosetIso A
+  exact ⟨Shrink.{0} A, inferInstance, e.hom ≫ j, (isKappaFiltered_iff_of_iso e _).2 hfiltered,
+    IsCofinal.comp (isCofinal_of_isIso e.hom) hj⟩
+
 /-- The actual density index of a printed Ind-object has a cofinal filtered
 poset of lifted small shape. Its diagram of included generators in the
 abelian-group nerve has a literal colimit cone. -/
@@ -135,15 +160,61 @@ theorem exists_colimitDiagram_of_printedInd_density
       IsKappaFiltered (nerve (AsSmall.{1} I)) Cardinal.aleph0.{0} ∧ IsCofinal i ∧
         simplicialRightConeDiagram.app _ ≫ q =
           i ≫ printedYonedaDensityProjection base X ≫ inclusionNerve ∧ IsColimitDiagram q := by
-  let : FunctorToTypes.Small.{0} (printedYonedaDensityIndex base X) :=
-    printedYonedaDensityIndex_degreewiseSmall base X
-  obtain ⟨A, hA, hsmall, j, hfiltered, hj⟩ :=
-    exists_small_cofinal_filteredPoset hX.isKappaFiltered_printedYonedaDensityIndex
-  let e := nerveShrinkPosetIso A
-  let i := e.hom ≫ j
+  obtain ⟨I, _, i, hI, hi⟩ := exists_small_poset_of_printedInd_density hX
   obtain ⟨q, hbase, hq⟩ := exists_colimitDiagram_of_small_shape
     (i ≫ printedYonedaDensityProjection base X ≫ inclusionNerve)
-  exact ⟨Shrink.{0} A, inferInstance, i, q, (isKappaFiltered_iff_of_iso e _).2 hfiltered,
-    IsCofinal.comp (isCofinal_of_isIso e.hom) hj, hbase, hq⟩
+  exact ⟨I, inferInstance, i, q, hI, hi, hbase, hq⟩
+
+set_option backward.isDefEq.respectTransparency false in
+/-- Given the coherent comparison on generators, every printed Ind-object is
+isomorphic in the ambient presheaf homotopy category to the actual restricted
+Yoneda presheaf of a small abelian group. -/
+theorem exists_discreteRestrictedYoneda_iso_of_isIndObject
+    (hY : AreHomotopic (printedYonedaEmbedding base) (inclusionNerve ≫ discreteRestrictedYoneda))
+    {X : (printedPresheaves base) _⦋0⦌} (hX : IsIndObject base Cardinal.aleph0.{1} X) :
+    ∃ A : FiniteLoopIndObstruction.Ab, Nonempty
+      (SSet.HomotopyCategory.mk (discreteRestrictedYoneda.app (op ⦋0⦌) (nerveEquiv.symm A)) ≅
+        SSet.HomotopyCategory.mk X) := by
+  have hX₀ : IsIndObject base Cardinal.aleph0.{0} X :=
+    (isKappaFiltered_lift_iff.{1, 0, 1} _ _).1 (by simpa only [Cardinal.lift_aleph0] using hX)
+  obtain ⟨I, _, i, hI, hi⟩ := exists_small_poset_of_printedInd_density hX₀
+  have hI₀ : IsKappaFiltered (nerve I) Cardinal.aleph0.{0} :=
+    (isKappaFiltered_iff_shared _ _).2 ((isKappaFiltered_ulift_iff (nerve I) _).1
+      ((isKappaFiltered_iff_shared _ _).1
+        ((isKappaFiltered_iff_of_iso (nerveAsSmallIso.{0, 0, 1} I) _).2 hI)))
+  let : CategoryTheory.IsFiltered I := isFiltered_poset_of_isKappaFiltered_nerve hI₀
+  let p := i ≫ printedYonedaDensityProjection base X
+  obtain ⟨F, c, hF, ⟨hc⟩⟩ := exists_ordinaryColimit_of_small_shape (p ≫ inclusionNerve)
+  let q := nerveCoconeDiagram c ≫ discreteRestrictedYoneda
+  have hq : IsColimitDiagram q :=
+    AbelianGroupRestrictedYonedaColimit.nerveCoconeDiagram_discreteRestrictedYoneda_isColimitDiagram hc
+  have hqb : simplicialRightConeDiagram.app _ ≫ q = p ≫ (inclusionNerve ≫ discreteRestrictedYoneda) := by
+    change simplicialJoinInl (nerve (AsSmall.{1} I)) Δ[0] ≫
+      (nerveCoconeDiagram c ≫ discreteRestrictedYoneda) = _
+    rw [← Category.assoc, nerveCoconeDiagram_inl, hF, Category.assoc]
+  obtain ⟨r, hrb, hr, ⟨e⟩⟩ := exists_colimitDiagram_of_areHomotopic_base hq
+    (by rw [hqb]; exact hY.symm.comp_left p)
+  let t := simplicialRightConeFunctor.map i ≫ printedYonedaDensityCone base X
+  have ht : IsColimitDiagram t :=
+    (hi.isColimitDiagram_reindex_iff _).2 (isColimitDiagram_printedYonedaDensityCone base X)
+  have htb : simplicialRightConeDiagram.app _ ≫ t = p ≫ printedYonedaEmbedding base := by
+    dsimp only [t, p]
+    rw [← Category.assoc, ← simplicialRightConeDiagram.naturality, Category.assoc,
+      printedYonedaDensityCone_diagram]
+    rfl
+  obtain ⟨f⟩ := isomorphic_colimitConeApex_of_same_base hr ht (hrb.trans htb.symm)
+  have hqApex : colimitConeApex q =
+      discreteRestrictedYoneda.app (op ⦋0⦌) (nerveEquiv.symm c.pt) := by
+    change SSet.yonedaEquiv (simplicialJoinInr _ _ ≫ (nerveCoconeDiagram c ≫ discreteRestrictedYoneda)) = _
+    rw [← Category.assoc, nerveCoconeDiagram_inr, SSet.yonedaEquiv_comp, Equiv.apply_symm_apply]
+  have htApex : colimitConeApex t = X := by
+    change SSet.yonedaEquiv (simplicialRightConePoint.app _ ≫
+      (simplicialRightConeFunctor.map i ≫ printedYonedaDensityCone base X)) = X
+    have h := (simplicialRightConePoint.naturality i).symm
+    change simplicialRightConePoint.app _ ≫ simplicialRightConeFunctor.map i =
+      𝟙 (Δ[0] : SSet.{1}) ≫ simplicialRightConePoint.app _ at h
+    rw [← Category.assoc, h, Category.id_comp, printedYonedaDensityCone_apex, SSet.yonedaEquiv_const]
+  exact ⟨c.pt, ⟨eqToIso (congrArg SSet.HomotopyCategory.mk hqApex.symm) ≪≫ e ≪≫ f ≪≫
+    eqToIso (congrArg SSet.HomotopyCategory.mk htApex)⟩⟩
 
 end HigherToposTheory.AbelianGroupIndEssentialImage
