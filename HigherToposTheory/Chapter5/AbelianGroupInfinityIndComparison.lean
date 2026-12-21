@@ -2,6 +2,9 @@ module
 
 public import HigherToposTheory.Chapter1.DiscreteSpaces
 public import HigherToposTheory.Chapter2.OrdinaryCoherentBase
+public import HigherToposTheory.Chapter2.TruncatedKanComplexes
+import HigherToposTheory.Chapter2.LowKanTruncation
+import HigherToposTheory.Chapter2.HomotopicMorphisms
 public import HigherToposTheory.Chapter4.NerveHomotopyTheorems
 public import HigherToposTheory.Chapter4.OrdinaryNerveUniverse
 public import HigherToposTheory.Chapter5.AbelianGroupIndCompletion
@@ -1118,6 +1121,72 @@ theorem printedToRestrictedGeneratorValue_edge {G H G' H' : FG} (f : G' ⟶ G) (
       _ = generatorHomToPrinted G H ≫ printedToRestrictedGeneratorValue G H ≫ restrictedGeneratorEdgeMap f g := by
         rw [← generatorHom_comparison, Category.assoc]
     exact (Category.assoc _ _ _).symm.trans ((congrArg (· ≫ e.hom) h).trans (Category.assoc _ _ _))
+
+/-- Restricted Yoneda takes a generator pair to a discrete homotopy type. -/
+theorem restrictedGeneratorValue_zeroTruncated (G H : FG) :
+    IsHomotopyTruncated 0 (restrictedGeneratorValue G H) := by
+  rw [restrictedGeneratorValue_eq_const]
+  exact isHomotopyTruncated_zero_const _
+
+/-- The actual printed Yoneda evaluation at a generator pair is zero-truncated. -/
+theorem printedGeneratorValue_zeroTruncated (G H : FG) :
+    IsHomotopyTruncated 0 (printedGeneratorValue G H) :=
+  (isHomotopyTruncated_iff_of_geometricWeakEquivalence
+    (printedToRestrictedGeneratorValue_weakEquivalence G H) 0).2
+    (restrictedGeneratorValue_zeroTruncated G H)
+
+private theorem exists_generatorPair
+    (z : ((SSet.uliftFunctor.{1, 0}).obj base.op ⊗
+      (SSet.uliftFunctor.{1, 0}).obj base).obj (op ⦋0⦌)) :
+    ∃ G H : FG, z = (printedYonedaEvaluationVertex (nerveEquiv.symm G),
+      ULift.up (nerveEquiv.symm H)) := by
+  obtain ⟨⟨x⟩, ⟨y⟩⟩ := z
+  refine ⟨nerveEquiv (opObjEquiv x), nerveEquiv y, ?_⟩
+  have hx : nerveEquiv.symm (nerveEquiv (opObjEquiv x) : FG) = opObjEquiv x :=
+    nerveEquiv.symm_apply_apply _
+  have hy : nerveEquiv.symm (nerveEquiv y : FG) = y := nerveEquiv.symm_apply_apply _
+  change (ULift.up x, ULift.up y) =
+    (ULift.up (opObjEquiv.symm (nerveEquiv.symm (nerveEquiv (opObjEquiv x) : FG))),
+      ULift.up (nerveEquiv.symm (nerveEquiv y : FG)))
+  rw [hx, hy, Equiv.symm_apply_apply]
+  rfl
+
+set_option backward.isDefEq.respectTransparency false in
+/-- Every vertex of the whole uncurried printed generator diagram is
+zero-truncated. -/
+theorem printedGeneratorEvaluation_zeroTruncated
+    (z : ((SSet.uliftFunctor.{1, 0}).obj base.op ⊗
+      (SSet.uliftFunctor.{1, 0}).obj base).obj (op ⦋0⦌)) :
+    IsHomotopyTruncated 0
+      (spaces.vertexEquiv ((uncurry (printedYonedaEmbedding base)).app (op ⦋0⦌) z)).obj := by
+  obtain ⟨G, H, rfl⟩ := exists_generatorPair z
+  rw [printedGeneratorEvaluation_vertex]
+  exact printedGeneratorValue_zeroTruncated G H
+
+/-- The corresponding restricted generator diagram takes values in zero-truncated
+spaces at every vertex of its domain. -/
+theorem restrictedGeneratorEvaluation_zeroTruncated
+    (z : ((SSet.uliftFunctor.{1, 0}).obj base.op ⊗
+      (SSet.uliftFunctor.{1, 0}).obj base).obj (op ⦋0⦌)) :
+    IsHomotopyTruncated 0 (spaces.vertexEquiv
+      ((uncurry (inclusionNerve ≫ discreteRestrictedYoneda)).app (op ⦋0⦌) z)).obj := by
+  obtain ⟨G, H, rfl⟩ := exists_generatorPair z
+  rw [uncurry_natural_left]
+  exact restrictedGeneratorValue_zeroTruncated G H
+
+set_option backward.isDefEq.respectTransparency false in
+/-- An equivalence of the whole evaluated generator diagrams gives the
+comparison of the actual curried generator functors. -/
+theorem generatorComparison_of_uncurry
+    (h : AreHomotopic (uncurry (printedYonedaEmbedding base))
+      (uncurry (inclusionNerve ≫ discreteRestrictedYoneda))) :
+    AreHomotopic (printedYonedaEmbedding base) (inclusionNerve ≫ discreteRestrictedYoneda) := by
+  have : (printedPresheaves base).Quasicategory := functorSimplicialSet_quasicategory _ _
+  apply (areHomotopic_iff_areLeftHomotopic _ _).2
+  change AreLeftHomotopic (C := functorSimplicialSet ((SSet.uliftFunctor.{1, 0}).obj base.op) spaces.{0})
+    (printedYonedaEmbedding base) (inclusionNerve ≫ discreteRestrictedYoneda)
+  simpa only [curry_uncurry] using
+    (areLeftHomotopic_curry_iff _ _).2 ((areHomotopic_iff_areLeftHomotopic _ _).1 h)
 
 end
 
