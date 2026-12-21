@@ -22,6 +22,121 @@ open HigherToposTheory.EnrichedModel.ObjectFirst
 
 namespace HigherToposTheory.EnrichedModel
 
+section StrongLocalization
+
+noncomputable section
+
+universe w u
+
+attribute [local instance] enrichedCategory
+
+variable {V : Type u} [Category.{w} V] [MonoidalCategory V] [ModelCategory V]
+  [(weakEquivalences V).IsMonoidal]
+
+/-- The homotopy category for the strong change of enrichment used by the original model. -/
+abbrev strongHomotopyCategory (C : EnrichedCat.{w,u,w} V) :=
+  ForgetEnrichment (localizedBase V) (TransportEnrichment (homotopyBase V) C)
+
+/-- The object in the strong localization corresponding to an original enriched object. -/
+abbrev strongHomotopyObject {C : EnrichedCat.{w,u,w} V} (x : C) :
+    strongHomotopyCategory C :=
+  ForgetEnrichment.of (localizedBase V) (C := TransportEnrichment (homotopyBase V) C) x
+
+/-- The strong-localization class of the given point of the original Hom. -/
+abbrev strongHomotopyArrow {C : EnrichedCat.{w,u,w} V} {x y : C}
+    (f : 𝟙_ V ⟶ (x ⟶[V] y)) : strongHomotopyObject x ⟶ strongHomotopyObject y :=
+  ForgetEnrichment.homOf (localizedBase V)
+    (Functor.LaxMonoidal.ε (homotopyBase V) ≫ (homotopyBase V).map f)
+
+/-- Invertibility of the original point in the strong change of enrichment. -/
+abbrev IsStrongEnrichedEquivalence {C : EnrichedCat.{w,u,w} V} {x y : C}
+    (f : 𝟙_ V ⟶ (x ⟶[V] y)) : Prop :=
+  IsIso (strongHomotopyArrow f)
+
+variable [MonoidalModelPushoutProduct V]
+  [∀ X : V, PreservesColimit (Functor.empty.{0} V) (tensorLeft X)]
+  [∀ X : V, PreservesColimit (Functor.empty.{0} V) (tensorRight X)]
+
+variable {C D : EnrichedCat.{w,u,w} V}
+
+/-- The fixed-endpoint comparison in the strong localization of the original model. -/
+theorem lifts_strongHomotopyIso_iff (allCofibrant : ∀ X : V, IsCofibrant X) (F : C ⟶ D) (hF : HasHomFibrations F)
+    (hD : IsLocallyFibrant (V := V) D) {x y' : C} {y : D}
+    (h : F.obj y' = y) (f : 𝟙_ V ⟶ (F.obj x ⟶[V] y)) :
+    (∃ e : strongHomotopyObject x ≅ strongHomotopyObject y',
+      (forgetHo F).map e.hom ≫ eqToHom (congrArg strongHomotopyObject h) = strongHomotopyArrow f) ↔
+    ∃ g : 𝟙_ V ⟶ (x ⟶[V] y'), IsStrongEnrichedEquivalence g ∧
+      g ≫ FilteredEnrichedColimits.mapHom F rfl h = f := by
+  let : IsCofibrant (𝟙_ V) := allCofibrant _
+  let S := homotopyCategoryToStrong (C := C) allCofibrant
+  let T := homotopyCategoryToStrong (C := D) allCofibrant
+  have mapEq (a : homotopyObject (V := V) x ⟶ homotopyObject (V := V) y') :
+      T.map ((homotopyFunctor F).map a ≫ eqToHom (congrArg (homotopyObject (V := V) (C := D)) h)) =
+        (forgetHo F).map (S.map a) ≫ eqToHom (congrArg strongHomotopyObject h) := by
+    subst y
+    simp only [eqToHom_refl, Category.comp_id]
+    exact (Category.comp_id _).symm
+  have arrowEq : T.map (homotopyArrow (C := D) f) = strongHomotopyArrow f :=
+    homotopyCategoryToStrong_map_arrow allCofibrant f
+  have homEq : mapHomToEndpoint F (x := x) h = FilteredEnrichedColimits.mapHom F rfl h := by
+    subst y
+    rw [mapHomToEndpoint_rfl, FilteredEnrichedColimits.mapHom_rfl]
+  constructor
+  · rintro ⟨e, he⟩
+    let i := S.preimageIso e
+    have hi : S.map i.hom = e.hom := S.map_preimage _
+    have hLift := T.map_injective ((mapEq i.hom).trans (by rw [hi, he, arrowEq]))
+    obtain ⟨g, hg, hgf⟩ := (lifts_homotopyIso_iff F hF hD h f).1 ⟨i, hLift⟩
+    let : IsIso (homotopyArrow g) := hg
+    have hg' : IsIso (S.map (homotopyArrow g)) := inferInstance
+    have hMap : S.map (homotopyArrow g) = strongHomotopyArrow g :=
+      homotopyCategoryToStrong_map_arrow allCofibrant g
+    have hgStrong : IsIso (strongHomotopyArrow g) := hMap ▸ hg'
+    exact ⟨g, hgStrong, homEq ▸ hgf⟩
+  · rintro ⟨g, hg, hgf⟩
+    have hg' : IsEnrichedEquivalence g := by
+      have : IsIso (S.map (homotopyArrow g)) :=
+        (homotopyCategoryToStrong_map_arrow allCofibrant g).symm ▸ hg
+      exact isIso_of_reflects_iso _ S
+    obtain ⟨i, hi⟩ := (lifts_homotopyIso_iff F hF hD h f).2 ⟨g, hg', homEq.symm ▸ hgf⟩
+    exact ⟨S.mapIso i, (mapEq i.hom).symm.trans ((congrArg T.map hi).trans arrowEq)⟩
+
+/-- In the original strong localization, isomorphism lifting agrees with lifting the strict
+points of the original Homs. -/
+theorem strongHomotopyIsofibration_iff_equivalenceLifting
+    (allCofibrant : ∀ X : V, IsCofibrant X) (F : C ⟶ D) (hF : HasHomFibrations F)
+    (hD : IsLocallyFibrant (V := V) D) :
+    (∀ (x : strongHomotopyCategory C) (y : strongHomotopyCategory D) (e : (forgetHo F).obj x ≅ y),
+      ∃ (y' : strongHomotopyCategory C) (h : (forgetHo F).obj y' = y) (g : x ≅ y'),
+        (forgetHo F).map g.hom ≫ eqToHom h = e.hom) ↔
+    ∀ (x : C) (y : D) (f : 𝟙_ V ⟶ (F.obj x ⟶[V] y)), IsStrongEnrichedEquivalence f →
+      ∃ (y' : C) (h : F.obj y' = y) (g : 𝟙_ V ⟶ (x ⟶[V] y')),
+        IsStrongEnrichedEquivalence g ∧ g ≫ FilteredEnrichedColimits.mapHom F rfl h = f := by
+  let : IsCofibrant (𝟙_ V) := allCofibrant _
+  constructor
+  · intro hl x y f hf
+    let i := @asIso _ _ _ _ (strongHomotopyArrow f) hf
+    obtain ⟨z, hz, e, he⟩ := hl (strongHomotopyObject x) (strongHomotopyObject y) i
+    have h : F.obj z = y := hz
+    obtain ⟨g, hg, heq⟩ := (lifts_strongHomotopyIso_iff allCofibrant F hF hD h f).1 ⟨e, he⟩
+    exact ⟨z, h, g, hg, heq⟩
+  · intro hl x y e
+    let T := homotopyCategoryToStrong (C := D) allCofibrant
+    let i := T.preimageIso (X := homotopyObject (V := V) (F.obj x))
+      (Y := homotopyObject (V := V) (C := D) y) e
+    obtain ⟨f, hf, hClass⟩ := represents_homotopyIso hD i
+    have he : strongHomotopyArrow f = e.hom :=
+      (homotopyCategoryToStrong_map_arrow allCofibrant f).symm.trans
+        ((congrArg T.map hClass).trans (T.map_preimage _))
+    let : IsIso (strongHomotopyArrow f) := he.symm ▸ (inferInstance : IsIso e.hom)
+    obtain ⟨z, hz, g, hg, heq⟩ := hl x y f inferInstance
+    obtain ⟨l, hLift⟩ := (lifts_strongHomotopyIso_iff allCofibrant F hF hD hz f).2 ⟨g, hg, heq⟩
+    exact ⟨z, hz, l, hLift.trans he⟩
+
+end
+
+end StrongLocalization
+
 noncomputable section
 
 universe w u
@@ -285,9 +400,9 @@ theorem lifts_enrichedEquivalence_of_fibration
     (hProper : IsLeftProper (Enr (V := V))) (hInv : EnrichedInvertibility (V := V))
     (allCofibrant : ∀ K : V, IsCofibrant K)
     {C D : Enr (V := V)} (F : C ⟶ D) [Fibration F] [IsFibrant D]
-    (x : C) (y : D) (f : 𝟙_ V ⟶ (F.obj x ⟶[V] y)) (hf : IsEnrichedEquivalence f) :
+    (x : C) (y : D) (f : 𝟙_ V ⟶ (F.obj x ⟶[V] y)) (hf : IsStrongEnrichedEquivalence f) :
     ∃ (y' : C) (h : F.obj y' = y) (f' : 𝟙_ V ⟶ (x ⟶[V] y')),
-      IsEnrichedEquivalence f' ∧ f' ≫ mapHom F rfl h = f := by
+      IsStrongEnrichedEquivalence f' ∧ f' ≫ mapHom F rfl h = f := by
   let classifier : walkingArrow (𝟙_ V) ⟶ D := WalkingArrow.desc (𝟙_ V) (F.obj x) y f
   let : IsIso (localizedClassifiedEdge classifier) := hf
   obtain ⟨l, hx, hl, hlIso⟩ :=
@@ -398,14 +513,14 @@ def terminalEnrichedCat_isTerminal {T : V} (hT : IsTerminal T) :
 variable [ModelCategory V]
 
 theorem terminalEnrichedCat_isLocallyFibrant {T : V} (hT : IsTerminal T) :
-    IsLocallyFibrant (terminalEnrichedCat hT) := by
+    IsLocallyFibrant (V := V) (terminalEnrichedCat hT) := by
   intro x y
   change IsFibrant T
   exact (isFibrant_iff_of_isTerminal (𝟙 T) hT).2 inferInstance
 
 theorem isLocallyFibrant_iff_terminalCollapse_hasHomFibrations
     {T : V} (hT : IsTerminal T) (C : EnrichedCat.{w,u,w} V) :
-    IsLocallyFibrant C ↔ HasHomFibrations (terminalCollapse hT C) := by
+    IsLocallyFibrant (V := V) C ↔ HasHomFibrations (terminalCollapse hT C) := by
   constructor
   · intro hC x y
     exact (isFibrant_iff_of_isTerminal (hT.from (x ⟶[V] y)) hT).1 (hC x y)
@@ -419,12 +534,12 @@ local notation "H" => LocalizedMonoidal (MorphismProperty.Q (weakEquivalences V)
   (weakEquivalences V) (Iso.refl _)
 
 theorem homotopyArrow_eId {C : EnrichedCat.{w,u,w} V} (x : C) :
-    homotopyArrow (eId V x) = 𝟙 (homotopyObject x) :=
+    strongHomotopyArrow (eId V x) = 𝟙 (strongHomotopyObject x) :=
   ForgetEnrichment.homOf_eId H (show TransportEnrichment Q C from x)
 
 theorem isEnrichedEquivalence_eId {C : EnrichedCat.{w,u,w} V} (x : C) :
-    IsEnrichedEquivalence (eId V x) := by
-  change IsIso (homotopyArrow (eId V x))
+    IsStrongEnrichedEquivalence (eId V x) := by
+  change IsIso (strongHomotopyArrow (eId V x))
   rw [homotopyArrow_eId]
   infer_instance
 
@@ -433,23 +548,27 @@ theorem terminalCollapse_equivalenceLifting {T : V} (hT : IsTerminal T)
     (C : EnrichedCat.{w,u,w} V)
     (x : C) (y : terminalEnrichedCat hT)
     (f : 𝟙_ V ⟶ ((terminalCollapse hT C).obj x ⟶[V] y))
-    (_ : IsEnrichedEquivalence f) :
+    (_ : IsStrongEnrichedEquivalence f) :
     ∃ (y' : C) (h : (terminalCollapse hT C).obj y' = y) (g : 𝟙_ V ⟶ (x ⟶[V] y')),
-      IsEnrichedEquivalence g ∧
+      IsStrongEnrichedEquivalence g ∧
         g ≫ FilteredEnrichedColimits.mapHom (terminalCollapse hT C) rfl h = f := by
   have h : (terminalCollapse hT C).obj x = y :=
     Subsingleton.elim PUnit.unit (show PUnit.{w + 1} from y)
   exact ⟨x, h, eId V x, isEnrichedEquivalence_eId x, hT.hom_ext _ _⟩
 
+variable [MonoidalModelPushoutProduct V]
+  [∀ X : V, PreservesColimit (Functor.empty.{0} V) (tensorLeft X)]
+  [∀ X : V, PreservesColimit (Functor.empty.{0} V) (tensorRight X)]
+
 /-- The ordinary isofibration condition for the collapse, via the strict lifting comparison. -/
-theorem terminalCollapse_homotopyIsofibration [IsCofibrant (𝟙_ V)]
-    {T : V} (hT : IsTerminal T) (C : EnrichedCat.{w,u,w} V) (hC : IsLocallyFibrant C) :
-    ∀ (x : homotopyCategory C) (y : homotopyCategory (terminalEnrichedCat hT))
+theorem terminalCollapse_homotopyIsofibration (allCofibrant : ∀ X : V, IsCofibrant X)
+    {T : V} (hT : IsTerminal T) (C : EnrichedCat.{w,u,w} V) (hC : IsLocallyFibrant (V := V) C) :
+    ∀ (x : strongHomotopyCategory C) (y : strongHomotopyCategory (terminalEnrichedCat hT))
       (e : (forgetHo (terminalCollapse hT C)).obj x ≅ y),
-      ∃ (y' : homotopyCategory C) (h : (forgetHo (terminalCollapse hT C)).obj y' = y)
+      ∃ (y' : strongHomotopyCategory C) (h : (forgetHo (terminalCollapse hT C)).obj y' = y)
         (g : x ≅ y'),
         (forgetHo (terminalCollapse hT C)).map g.hom ≫ eqToHom h = e.hom :=
-  (homotopyIsofibration_iff_equivalenceLifting (terminalCollapse hT C)
+  (strongHomotopyIsofibration_iff_equivalenceLifting allCofibrant (terminalCollapse hT C)
     ((isLocallyFibrant_iff_terminalCollapse_hasHomFibrations hT C).1 hC)
     (terminalEnrichedCat_isLocallyFibrant hT)).2 (terminalCollapse_equivalenceLifting hT C)
 
@@ -476,22 +595,23 @@ variable {V : Type u} [Category.{w} V] [MonoidalCategory V] [ModelCategory V]
 isomorphism lifting on the original localized homotopy categories. -/
 def IsLocalFibration {C D : EnrichedCat.{w,u,w} V} (F : C ⟶ D) : Prop :=
   HasHomFibrations F ∧
-    ∀ (x : homotopyCategory C) (y : homotopyCategory D) (e : (forgetHo F).obj x ≅ y),
-      ∃ (y' : homotopyCategory C) (h : (forgetHo F).obj y' = y) (g : x ≅ y'),
+    ∀ (x : strongHomotopyCategory C) (y : strongHomotopyCategory D) (e : (forgetHo F).obj x ≅ y),
+      ∃ (y' : strongHomotopyCategory C) (h : (forgetHo F).obj y' = y) (g : x ≅ y'),
         (forgetHo F).map g.hom ≫ eqToHom h = e.hom
 
-variable [HasInitial V]
+variable [HasInitial V] [MonoidalModelPushoutProduct V]
   [∀ X : V, PreservesColimit (Functor.empty.{0} V) (tensorLeft X)]
   [∀ X : V, PreservesColimit (Functor.empty.{0} V) (tensorRight X)]
   [ModelCategory (EnrichedCat.{w,u,w} V)]
 
 variable {I J : Type w} {S T : I → V} {K L : J → V} {g : ∀ t, S t ⟶ T t}
 
+omit [MonoidalModelPushoutProduct V] in
 private theorem locallyFibrant_of_enrichedFibrant
     (hV : weakSaturation.{w} (ofHoms g) = cofibrations V)
     (hE : cofibrations (EnrichedCat.{w,u,w} V) = weakSaturation.{w} (mixedGenerators g))
     (hW : weakEquivalences (EnrichedCat.{w,u,w} V) = enrichedWeakEquivalences V)
-    (C : EnrichedCat.{w,u,w} V) [IsFibrant C] : IsLocallyFibrant C := by
+    (C : EnrichedCat.{w,u,w} V) [IsFibrant C] : IsLocallyFibrant (V := V) C := by
   let F := terminalCollapse (terminalIsTerminal (C := V)) C
   let : Fibration F := (isFibrant_iff_of_isTerminal F
     (terminalEnrichedCat_isTerminal terminalIsTerminal)).1 inferInstance
@@ -508,24 +628,24 @@ private theorem localFibration_of_enrichedFibration
     IsLocalFibration F := by
   let := allCofibrant (𝟙_ V)
   have hF := hasHomFibrations_of_fibration hV hE hW F
-  refine ⟨hF, (homotopyIsofibration_iff_equivalenceLifting F hF
+  refine ⟨hF, (strongHomotopyIsofibration_iff_equivalenceLifting allCofibrant F hF
     (locallyFibrant_of_enrichedFibrant hV hE hW D)).2 ?_⟩
   exact lifts_enrichedEquivalence_of_fibration hV hE hW hProper hInv allCofibrant F
 
 omit [ModelCategory (EnrichedCat.{w,u,w} V)] in
 /-- Replace a target object by one in the image of the weak comparison, with
 an actual enriched equivalence over the strict identity of its base object. -/
-private theorem verticalEquivalenceClassifier [IsCofibrant (𝟙_ V)]
+private theorem verticalEquivalenceClassifier (allCofibrant : ∀ X : V, IsCofibrant X)
     {C C' D : EnrichedCat.{w,u,w} V} (u : C ⟶ C') (p : C' ⟶ D)
-    (hu : enrichedWeakEquivalences V u) (hp : HasHomFibrations p) (hD : IsLocallyFibrant D)
+    (hu : enrichedWeakEquivalences V u) (hp : HasHomFibrations p) (hD : IsLocallyFibrant (V := V) D)
     (hF : IsLocalFibration (u ≫ p)) (z : C') :
     ∃ (x : C) (a : walkingArrow (𝟙_ V) ⟶ C'),
       a.obj Obj.source = u.obj x ∧ a.obj Obj.target = z ∧
       IsIso (localizedClassifiedEdge a) ∧ a ≫ p = identityArrowClassifier (p.obj z) := by
-  obtain ⟨x, ⟨e⟩⟩ := hu.2.mem_essImage (homotopyObject z)
-  let Lifts (F : homotopyCategory C ⥤ homotopyCategory D) :=
-    ∀ (x : homotopyCategory C) (y : homotopyCategory D) (e : F.obj x ≅ y),
-      ∃ (x' : homotopyCategory C) (h : F.obj x' = y) (l : x ≅ x'),
+  obtain ⟨x, ⟨e⟩⟩ := hu.2.mem_essImage (strongHomotopyObject z)
+  let Lifts (F : strongHomotopyCategory C ⥤ strongHomotopyCategory D) :=
+    ∀ (x : strongHomotopyCategory C) (y : strongHomotopyCategory D) (e : F.obj x ≅ y),
+      ∃ (x' : strongHomotopyCategory C) (h : F.obj x' = y) (l : x ≅ x'),
         F.map l.hom ≫ eqToHom h = e.hom
   have hLifts : Lifts (forgetHo (u ≫ p)) := hF.2
   have hpLifts : Lifts (forgetHo u ⋙ forgetHo p) := (forgetHo_comp u p) ▸ hLifts
@@ -533,7 +653,7 @@ private theorem verticalEquivalenceClassifier [IsCofibrant (𝟙_ V)]
   let a₀ : C := x'
   let d := p.obj (u.obj a₀)
   have h' : p.obj z = d := h
-  obtain ⟨a, ha, hpa⟩ := (lifts_homotopyIso_iff p hp hD h' (eId V d)).1
+  obtain ⟨a, ha, hpa⟩ := (lifts_strongHomotopyIso_iff allCofibrant p hp hD h' (eId V d)).1
     ⟨e', he.trans (homotopyArrow_eId d).symm⟩
   let f : walkingArrow.{w,w,u} (𝟙_ V) ⟶ C' := WalkingArrow.desc (𝟙_ V) (u.obj a₀) z a
   refine ⟨a₀, f, rfl, rfl, ha, ?_⟩
@@ -568,7 +688,7 @@ private theorem liftAlongOriginalCofibration
   have hD := locallyFibrant_of_enrichedFibrant hV hE hW D
   have hP := hasHomFibrations_of_fibration hV hE hW p
   choose x a hx hy ha haOver using fun b : Missing G ↦
-    verticalEquivalenceClassifier u p hu hP hD hF (α.obj b.val)
+    verticalEquivalenceClassifier allCofibrant u p hu hP hD hF (α.obj b.val)
   let q := factorizationData (cofibrations _) (trivialFibrations _) (walkingArrowToIsomorphism V)
   let : Cofibration q.i := (cofibration_iff _).2 q.hi
   let : WeakEquivalence q.p := (weakEquivalence_iff _).2 q.hp.2
@@ -664,7 +784,7 @@ theorem isFibrant_iff_isLocallyFibrant
     (hW : weakEquivalences (EnrichedCat.{w,u,w} V) = enrichedWeakEquivalences V)
     (hProper : IsLeftProper (EnrichedCat.{w,u,w} V)) (hInv : EnrichedInvertibility (V := V))
     (allCofibrant : ∀ X : V, IsCofibrant X) (C : EnrichedCat.{w,u,w} V) :
-    IsFibrant C ↔ IsLocallyFibrant C := by
+    IsFibrant C ↔ IsLocallyFibrant (V := V) C := by
   constructor
   · intro hC
     let := hC
@@ -677,7 +797,7 @@ theorem isFibrant_iff_isLocallyFibrant
     let : IsFibrant T := (isFibrant_iff_of_isTerminal (𝟙 T) hT).2 inferInstance
     have hF : IsLocalFibration F :=
       ⟨(isLocallyFibrant_iff_terminalCollapse_hasHomFibrations terminalIsTerminal C).1 hC,
-        terminalCollapse_homotopyIsofibration terminalIsTerminal C hC⟩
+        terminalCollapse_homotopyIsofibration allCofibrant terminalIsTerminal C hC⟩
     exact (isFibrant_iff_of_isTerminal F hT).2
       ((fibration_iff_isLocalFibration j hJ hV hE hW hProper hInv allCofibrant F).2 hF)
 

@@ -1,7 +1,7 @@
 module
 
 import HigherToposTheory.Chapter3.EnrichedModel.EnrichedLocalFibrations
-import HigherToposTheory.Chapter1.ProjectiveDiagramModel
+import HigherToposTheory.Chapter1.CartesianKanMonoidalModel
 import HigherToposTheory.Chapter1.SimplicialGeometricEnrichment
 
 /-!
@@ -28,6 +28,17 @@ open scoped SSet.modelCategoryQuillen
 
 private abbrev V := SSet.{0}
 local instance : ModelCategory V := kanQuillenModelCategory
+local instance : MonoidalModelPushoutProduct V where
+  cofibration P Q hP hQ :=
+    (kanQuillen_cartesian_pushoutProduct
+      (Functor.PushoutObjObj.ofHasPushout (curriedTensor V) P.hom Q.hom) hP hQ).1
+  weakEquivalence_left P Q hP hQ h :=
+    ((mem_trivialCofibrations_iff _).1 ((kanQuillen_cartesian_pushoutProduct
+      (Functor.PushoutObjObj.ofHasPushout (curriedTensor V) P.hom Q.hom) hP hQ).2 (.inl h))).2
+  weakEquivalence_right P Q hP hQ h :=
+    ((mem_trivialCofibrations_iff _).1 ((kanQuillen_cartesian_pushoutProduct
+      (Functor.PushoutObjObj.ofHasPushout (curriedTensor V) P.hom Q.hom) hP hQ).2 (.inr h))).2
+
 local instance : (weakEquivalences V).IsMonoidal := by
   change simplicialGeometricWeakEquivalences.IsMonoidal
   infer_instance
@@ -44,14 +55,14 @@ private theorem allCofibrant (X : V) : IsCofibrant X := by
   rw [isCofibrant_iff, SSet.modelCategoryQuillen.cofibration_iff]
   infer_instance
 
-private theorem targetLocallyFibrant : IsLocallyFibrant W := fun _ _ ↦
+private theorem targetLocallyFibrant : IsLocallyFibrant (V := V) W := fun _ _ ↦
   (isFibrant_iff_of_isTerminal (𝟙 (𝟙_ V)) CartesianMonoidalCategory.isTerminalTensorUnit).2
     inferInstance
 
 private theorem projectionIsLocalFibration : IsLocalFibration F := by
   let : IsCofibrant (𝟙_ V) := allCofibrant _
   have hF : HasHomFibrations F := fun _ _ ↦ inferInstanceAs (Fibration (𝟙 (𝟙_ V)))
-  refine ⟨hF, (homotopyIsofibration_iff_equivalenceLifting F hF targetLocallyFibrant).2 ?_⟩
+  refine ⟨hF, (strongHomotopyIsofibration_iff_equivalenceLifting allCofibrant F hF targetLocallyFibrant).2 ?_⟩
   intro x y f hf
   let y' : C := (y, x.2)
   let g : 𝟙_ V ⟶ (x ⟶[V] y') := f
@@ -62,17 +73,17 @@ private theorem projectionIsLocalFibration : IsLocalFibration F := by
     infer_instance
   let : G.Full := fullFaithful.full
   let : G.Faithful := fullFaithful.faithful
-  have hm : G.map (homotopyArrow g) = homotopyArrow f := by
+  have hm : G.map (strongHomotopyArrow g) = strongHomotopyArrow f := by
     change (ε Q ≫ Q.map f) ≫ Q.map (𝟙 (𝟙_ V)) = ε Q ≫ Q.map f
     exact (congrArg ((ε Q ≫ Q.map f) ≫ ·) (Q.map_id (𝟙_ V))).trans (Category.comp_id _)
-  let : IsIso (G.map (homotopyArrow g)) := hm.symm ▸ hf
+  let : IsIso (G.map (strongHomotopyArrow g)) := hm.symm ▸ hf
   refine ⟨y', rfl, g, isIso_of_reflects_iso _ G, ?_⟩
   rw [FilteredEnrichedColimits.mapHom_rfl]
   exact Category.comp_id _
 
 private def targetEdge : 𝟙_ V ⟶ (F.obj x₀ ⟶[V] y₀) := 𝟙 _
 
-private theorem targetEdge_isEquivalence : IsEnrichedEquivalence targetEdge :=
+private theorem targetEdge_isEquivalence : IsStrongEnrichedEquivalence targetEdge :=
   isIso_localizedClassifiedEdge_walkingArrowToIsomorphism
 
 example (M : ModelCategory Enr) (hLP : IsLocallyPresentable.{0} Enr)
@@ -85,7 +96,7 @@ example (M : ModelCategory Enr) (hLP : IsLocallyPresentable.{0} Enr)
     letI := M
     IsFibrant W ∧ Fibration F ∧ IsLocalFibration F ∧
       ∃ (y' : C) (h : F.obj y' = y₀) (f' : 𝟙_ V ⟶ (x₀ ⟶[V] y')),
-        x₀ ≠ y' ∧ IsEnrichedEquivalence f' ∧
+        x₀ ≠ y' ∧ IsStrongEnrichedEquivalence f' ∧
           f' ≫ FilteredEnrichedColimits.mapHom F rfl h = targetEdge := by
   let := M
   let := hLP
