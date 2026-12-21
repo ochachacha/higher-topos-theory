@@ -1,6 +1,7 @@
 module
 
 public import HigherToposTheory.Chapter1.DiscreteSpaces
+public import HigherToposTheory.Chapter2.OrdinaryCoherentBase
 public import HigherToposTheory.Chapter4.NerveHomotopyTheorems
 public import HigherToposTheory.Chapter4.OrdinaryNerveUniverse
 public import HigherToposTheory.Chapter5.AbelianGroupIndCompletion
@@ -9,6 +10,7 @@ public import HigherToposTheory.Chapter5.PrintedPresheafDensity
 public import Mathlib.Algebra.Category.FGModuleCat.EssentiallySmall
 public import Mathlib.AlgebraicTopology.SimplicialSet.NerveAdjunction
 public import Mathlib.CategoryTheory.Functor.Currying
+import HigherToposTheory.Chapter4.NerveFunctorInvariance
 
 /-!
 # Restricted Yoneda for the abelian-group example
@@ -22,7 +24,8 @@ finite-loop obstruction.
 public section
 
 open CategoryTheory CartesianMonoidalCategory Limits MonoidalCategory MonoidalClosed Opposite SSet
-open scoped Simplicial
+open LeanFormalizations.Quasicategories (toKanHomotopyCategory)
+open scoped Simplicial SSet.modelCategoryQuillen
 
 namespace HigherToposTheory.AbelianGroupInfinityIndComparison
 
@@ -33,6 +36,56 @@ abbrev FG := FGModuleRepr ℤ
 
 /-- The base of the printed Ind-construction, in `SSet.{0}`. -/
 abbrev base : SSet.{0} := nerve FG
+
+/-- The original generator vertex in the coherent realization of `base`. -/
+abbrev realizedGenerator (G : FG) : coherentRealization.obj base :=
+  LeanFormalizations.Quasicategories.RightMappingComparison.vertex coherentRealization
+    coherentRealizationObjectsIso (nerveEquiv.symm G)
+
+/-- On the original generators, the realization augmentation maps the coherent
+Hom to the discrete enriched Hom of the ordinary generators. -/
+def generatorHomAugmentation (G H : FG) :
+    (realizedGenerator G ⟶[SSet.{0}] realizedGenerator H) ⟶
+      ((show discreteSimplicialCategory (Cat.of FG) from G) ⟶[SSet.{0}]
+        (show discreteSimplicialCategory (Cat.of FG) from H)) :=
+  (coherentRealizationOrdinaryAugmentation FG).map (realizedGenerator G) (realizedGenerator H) ≫
+    eqToHom (congrArg₂ (fun (x y : discreteSimplicialCategory (Cat.of FG)) ↦ x ⟶[SSet.{0}] y)
+      (coherentRealizationOrdinaryAugmentation_vertex G)
+      (coherentRealizationOrdinaryAugmentation_vertex H))
+
+private theorem discreteGeneratorHom_kan (x y : discreteSimplicialCategory (Cat.of FG)) :
+    (x ⟶[SSet.{0}] y).KanComplex := by
+  let K : SSet.{0} :=
+    (SimplicialObject.const (Type 0)).obj ((show FG from x) ⟶ (show FG from y))
+  let e : (x ⟶[SSet.{0}] y) ≅ K := NatIso.ofComponents (fun _ ↦ Iso.refl _) (by
+    intro d e a
+    apply ConcreteCategory.hom_ext
+    intro f
+    exact discreteSimplicialHom_restrict a f)
+  have : K.KanComplex := by
+    dsimp [K]
+    infer_instance
+  have : HomotopicalAlgebra.Fibration e.hom :=
+    (SSet.modelCategoryQuillen.fibration_iff _).2
+      ((HomotopicalAlgebra.fibrations SSet.{0}).of_isIso _)
+  exact HomotopicalAlgebra.isFibrant_of_fibration e.hom
+
+/-- The augmentation on the coherent Hom between two original generators is
+a geometric weak homotopy equivalence. -/
+theorem generatorHomAugmentation_weakEquivalence (G H : FG) :
+    simplicialGeometricWeakEquivalences (generatorHomAugmentation G H) := by
+  let : ∀ x y : discreteSimplicialCategory (Cat.of FG), (x ⟶[SSet.{0}] y).KanComplex :=
+    discreteGeneratorHom_kan
+  have he := SimplicialMap.IsCategoricalEquivalence.of_isIso (discreteSimplicialNerveIso FG).hom
+  rw [discreteSimplicialNerveIso_hom] at he
+  have ha : SimplicialFunctor.IsGeometricEquivalence (coherentRealizationOrdinaryAugmentation FG) :=
+    (SimplicialMap.isCategoricalEquivalence_iff_coherentNerveAdjunct _).1 he
+  have hff : SimplicialFunctor.IsFullyFaithful (coherentRealizationOrdinaryAugmentation FG) :=
+    ((SimplicialFunctor.isGeometricEquivalence_iff _).1 ha).1
+  unfold generatorHomAugmentation
+  apply (simplicialGeometricWeakEquivalences.cancel_right_of_respectsIso _ _).2
+  apply (simplicialGeometricWeakEquivalences_iff_isIso_toKanHomotopyCategory_map _).2
+  exact (SimplicialFunctor.isFullyFaithful_iff toKanHomotopyCategory _).1 hff _ _
 
 /-- The chosen model of the inclusion into integer modules. -/
 abbrev inclusion : FG ⥤ ModuleCat.{0} ℤ :=
