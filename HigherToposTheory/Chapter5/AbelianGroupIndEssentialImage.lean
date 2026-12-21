@@ -217,4 +217,129 @@ theorem exists_discreteRestrictedYoneda_iso_of_isIndObject
   exact ⟨c.pt, ⟨eqToIso (congrArg SSet.HomotopyCategory.mk hqApex.symm) ≪≫ e ≪≫ f ≪≫
     eqToIso (congrArg SSet.HomotopyCategory.mk htApex)⟩⟩
 
+/-- The base and the cone point are disjoint: the join color sends them to
+opposite endpoints of `Δ[1]`. -/
+private theorem mono_coneBaseAndPoint (I : SSet.{u}) :
+    Mono (coprod.desc (simplicialRightConeDiagram.app I) (simplicialRightConePoint.app I)) := by
+  let P : SSet.{u} := Δ[0]
+  let i : I ⟶ simplicialRightCone I := simplicialRightConeDiagram.app I
+  let p : P ⟶ simplicialRightCone I := simplicialRightConePoint.app I
+  let j := coprod.desc i p
+  have hi : Mono i := LeanFormalizations.Quasicategories.mono_inl I P
+  have hp : Mono p := LeanFormalizations.Quasicategories.mono_inr I P
+  apply (NatTrans.mono_iff_mono_app j).2
+  rintro ⟨⟨n⟩⟩
+  apply (mono_iff_injective _).2
+  let d := op ⦋n⦌
+  let l := (coprod.inl : I ⟶ I ⨿ P).app d
+  let r := (coprod.inr : P ⟶ I ⨿ P).app d
+  have hd : IsColimit (BinaryCofan.mk l r) :=
+    mapIsColimitOfPreservesOfIsColimit ((evaluation _ (Type u)).obj d) _ _ (coprodIsCoprod I P)
+  have hcover (x : (I ⨿ P).obj d) : (∃ a, l a = x) ∨ (∃ b, r b = x) := by
+    change x ∈ Set.range l ∪ Set.range r
+    rw [show Set.range l ∪ Set.range r = Set.univ from
+      ((Types.binaryCofan_isColimit_iff _).1 ⟨hd⟩).2.2.sup_eq_top]
+    trivial
+  have hl (a : I.obj d) : j.app d (l a) = i.app d a :=
+    ConcreteCategory.congr_hom (NatTrans.congr_app (coprod.inl_desc i p) d) a
+  have hr (b : P.obj d) : j.app d (r b) = p.app d b :=
+    ConcreteCategory.congr_hom (NatTrans.congr_app (coprod.inr_desc i p) d) b
+  have hne (a : I.obj d) (b : P.obj d) : i.app d a ≠ p.app d b := by
+    intro e
+    change i.app (op ⦋n⦌) a = p.app (op ⦋n⦌) b at e
+    have he : SSet.yonedaEquiv.symm a ≫ i = SSet.yonedaEquiv.symm b ≫ p := by
+      rw [SSet.yonedaEquiv_symm_comp, SSet.yonedaEquiv_symm_comp, e]
+    have hcolor := congrArg (fun f ↦ f ≫ LeanFormalizations.Quasicategories.color I P) he
+    change (SSet.yonedaEquiv.symm a ≫ LeanFormalizations.Quasicategories.simplicialJoinInl I P) ≫
+      LeanFormalizations.Quasicategories.color I P =
+        (SSet.yonedaEquiv.symm b ≫ LeanFormalizations.Quasicategories.simplicialJoinInr I P) ≫
+          LeanFormalizations.Quasicategories.color I P at hcolor
+    rw [Category.assoc, Category.assoc, LeanFormalizations.Quasicategories.inl_color,
+      LeanFormalizations.Quasicategories.inr_color,
+      LeanFormalizations.Quasicategories.pre_endpoint,
+      LeanFormalizations.Quasicategories.pre_endpoint] at hcolor
+    exact LeanFormalizations.Quasicategories.endpoints_ne n hcolor
+  intro x y e
+  rcases hcover x with ⟨a, rfl⟩ | ⟨a, rfl⟩ <;> rcases hcover y with ⟨b, rfl⟩ | ⟨b, rfl⟩
+  · rw [hl, hl] at e
+    exact congrArg l ((mono_iff_injective _).1 ((NatTrans.mono_iff_mono_app _).1 hi d) e)
+  · rw [hl, hr] at e
+    exact (hne _ _ e).elim
+  · rw [hr, hl] at e
+    exact (hne _ _ e.symm).elim
+  · rw [hr, hr] at e
+    exact congrArg r ((mono_iff_injective _).1 ((NatTrans.mono_iff_mono_app _).1 hp d) e)
+
+/-- Change the base of a colimit cone along a coherent homotopy while keeping
+its apex map fixed. -/
+private theorem exists_colimitDiagram_of_areHomotopic_base_fixed_apex {I C : SSet.{u}}
+    [C.Quasicategory] {q : simplicialRightCone I ⟶ C} (hq : IsColimitDiagram q) {b : I ⟶ C}
+    (h : AreHomotopic (simplicialRightConeDiagram.app I ≫ q) b) :
+    ∃ r : simplicialRightCone I ⟶ C, simplicialRightConeDiagram.app I ≫ r = b ∧
+      IsColimitDiagram r ∧ simplicialRightConePoint.app I ≫ r = simplicialRightConePoint.app I ≫ q := by
+  let P : SSet.{u} := Δ[0]
+  let i : I ⟶ simplicialRightCone I := simplicialRightConeDiagram.app I
+  let p : P ⟶ simplicialRightCone I := simplicialRightConePoint.app I
+  let j := coprod.desc i p
+  let face (K : SSet.{u}) (v : coherentIso.{u} _⦋0⦌) := lift (𝟙 K) (SSet.const v)
+  have natural {K L : SSet.{u}} (f : K ⟶ L) (v : coherentIso.{u} _⦋0⦌) :
+      f ≫ face L v = face K v ≫ (f ▷ coherentIso.{u}) := by
+    apply CartesianMonoidalCategory.hom_ext <;> simp [face, SSet.comp_const]
+  obtain ⟨H, h₀, h₁⟩ := exists_coherentCylinder_of_functionSpaceIsoClass_eq
+    ((areHomotopic_iff_functionSpaceIsoClass_eq _ _).1 h)
+  change face I coherentIso.x₀ ≫ H = i ≫ q at h₀
+  change face I coherentIso.x₁ ≫ H = b at h₁
+  -- The cylinder varies on the base and is constant on the cone point.
+  let D := mapIsColimitOfPreservesOfIsColimit (tensorRight coherentIso.{u})
+    (coprod.inl : I ⟶ I ⨿ P) (coprod.inr : P ⟶ I ⨿ P) (coprodIsCoprod I P)
+  let K : (I ⨿ P) ⊗ coherentIso.{u} ⟶ C := D.desc (BinaryCofan.mk H (fst P _ ≫ p ≫ q))
+  have hKi : (coprod.inl ▷ coherentIso.{u}) ≫ K = H := BinaryCofan.IsColimit.inl_desc D _ _
+  have hKp : (coprod.inr ▷ coherentIso.{u}) ≫ K = fst P _ ≫ p ≫ q :=
+    BinaryCofan.IsColimit.inr_desc D _ _
+  have hK : face (I ⨿ P) coherentIso.x₀ ≫ K = j ≫ q := by
+    apply coprod.hom_ext
+    · rw [← Category.assoc, natural, Category.assoc, hKi, h₀]
+      rw [coprod.inl_desc_assoc]
+    · rw [← Category.assoc, natural, Category.assoc, hKp]
+      rw [coprod.inr_desc_assoc]
+      simp [face]
+  let : Mono j := mono_coneBaseAndPoint I
+  obtain ⟨L, l₀, lJ⟩ := exists_coherentCylinder_extension_of_mono j q K hK
+  let r := face (simplicialRightCone I) coherentIso.x₁ ≫ L
+  have restrict {T : SSet.{u}} (a : T ⟶ I ⨿ P) :
+      (a ≫ j) ≫ r = face T coherentIso.x₁ ≫ (a ▷ coherentIso.{u}) ≫ K := by
+    change (a ≫ j) ≫ face _ _ ≫ L = _
+    rw [← Category.assoc, natural, Category.assoc, comp_whiskerRight_assoc, lJ]
+  have hr : AreHomotopic q r := (areHomotopic_iff_functionSpaceIsoClass_eq _ _).2
+    (functionSpaceIsoClass_eq_of_coherentCylinder L l₀ rfl)
+  refine ⟨r, ?_, (isColimitDiagram_iff_of_areHomotopic hr).1 hq, ?_⟩
+  · have hi := restrict (coprod.inl : I ⟶ I ⨿ P)
+    rw [show coprod.inl ≫ j = i from coprod.inl_desc _ _, hKi, h₁] at hi
+    exact hi
+  · have hp := restrict (coprod.inr : P ⟶ I ⨿ P)
+    rw [show coprod.inr ≫ j = p from coprod.inr_desc _ _, hKp] at hp
+    simpa only [face, lift_fst_assoc, Category.id_comp] using hp
+
+open AbelianGroupSmallFilteredPresentation AbelianGroupRestrictedYonedaColimit in
+set_option backward.isDefEq.respectTransparency false in
+/-- Given the coherent comparison on generators, the actual restricted Yoneda
+presheaf of every small abelian group is a printed Ind-object. -/
+theorem isIndObject_discreteRestrictedYoneda
+    (hY : AreHomotopic (printedYonedaEmbedding base) (inclusionNerve ≫ discreteRestrictedYoneda))
+    (A : FiniteLoopIndObstruction.Ab) :
+    IsIndObject base Cardinal.aleph0.{1}
+      (discreteRestrictedYoneda.app (op ⦋0⦌) (nerveEquiv.symm A)) := by
+  let M := AsSmall.down.obj A
+  let p : nerve (Index M) ⟶ (SSet.uliftFunctor.{1, 0}).obj base :=
+    (nerveAsSmallIso.{0, 0, 1} (Stages M)).inv ≫
+      SSet.uliftFunctor.{1, 0}.map (nerveMap (representatives M))
+  obtain ⟨r, hrb, hr, hra⟩ := exists_colimitDiagram_of_areHomotopic_base_fixed_apex
+    (I := nerve (Index M)) (presentation_discreteRestrictedYoneda_isColimitDiagram M)
+    (b := p ≫ printedYonedaEmbedding base)
+    (by rw [presentation_discreteRestrictedYoneda_base]; exact hY.symm.comp_left p)
+  apply HasFilteredYonedaPresentation.isIndObject
+  refine ⟨nerve (Index M), index_degreewiseSmall M, index_isKappaFiltered M, p, r, hrb, hr, ?_⟩
+  rw [hra, presentation_discreteRestrictedYoneda_apex, Equiv.apply_symm_apply]
+  rfl
+
 end HigherToposTheory.AbelianGroupIndEssentialImage
