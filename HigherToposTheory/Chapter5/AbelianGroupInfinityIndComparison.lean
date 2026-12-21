@@ -106,6 +106,14 @@ theorem inclusionNerve_vertex (H : FG) :
       nerveEquiv.symm (AsSmall.up.obj (inclusion.obj H)) :=
   ComposableArrows.ext₀ rfl
 
+/-- The inclusion nerve acts on the actual edge of a generator morphism. -/
+theorem inclusionNerve_edge {H H' : FG} (g : H ⟶ H') :
+    inclusionNerve.app (op ⦋1⦌) (ULift.up (ComposableArrows.mk₁ g)) =
+      ComposableArrows.mk₁ (AsSmall.up.map (inclusion.map g) :
+        AsSmall.up.obj (inclusion.obj H) ⟶ AsSmall.up.obj (inclusion.obj H')) := by
+  refine ComposableArrows.ext₁ rfl rfl ?_
+  rfl
+
 /-- Evaluation of restricted Yoneda. On arrows it sends a map `h` to `g ∘ h ∘ f`. -/
 def homEvaluation : AsSmall.{1} FGᵒᵖ × FiniteLoopIndObstruction.Ab ⥤ Type :=
   Functor.prod (AsSmall.down ⋙ inclusion.op)
@@ -273,7 +281,7 @@ private theorem unit_retractSingularUnit {K : SSet.{0}} {T : TopCat.{0}}
       rfl
     _ = 𝟙 K := by rw [← h, e.hom_inv_id]
 
-private def restrictedGeneratorSingularIso (G H : FG) :
+def restrictedGeneratorSingularIso (G H : FG) :
     restrictedGeneratorValue G H ≅ TopCat.toSSet.obj
       (TopCat.discrete.obj (inclusion.obj G ⟶ inclusion.obj H)) :=
   eqToIso (restrictedGeneratorValue_eq_const G H) ≪≫
@@ -287,6 +295,67 @@ def printedToRestrictedGeneratorValue (G H : FG) :
   (printedGeneratorValueIso G H).hom ≫
     (cgGeometricRealization ⋙ cgSingular).map (generatorHomToRestricted G H) ≫
     retractSingularUnit (restrictedGeneratorSingularIso G H)
+
+private theorem map_retractSingularUnit {L K : SSet.{0}} {T : TopCat.{0}}
+    (f : L ⟶ K) (e : K ≅ TopCat.toSSet.obj T) :
+    (cgGeometricRealization ⋙ cgSingular).map f ≫ retractSingularUnit e ≫ e.hom =
+      cgSingularIso.hom.app (cgGeometricRealization.obj L) ≫
+        TopCat.toSSet.map ((sSetTopAdj.homEquiv L T).symm (f ≫ e.hom)) := by
+  simp only [retractSingularUnit, Category.assoc, Iso.inv_hom_id, Category.comp_id,
+    Functor.comp_map, cgSingularIso.hom.naturality_assoc]
+  congr 1
+  change TopCat.toSSet.map (toTop.map f) ≫
+      TopCat.toSSet.map ((sSetTopAdj.homEquiv K T).symm e.hom) = _
+  rw [sSetTopAdj.homEquiv_naturality_left_symm]
+  exact (TopCat.toSSet.map_comp (toTop.map f) _).symm
+
+/-- Under the two value identifications, the comparison is singular applied to the
+ordinary topological adjunct of the coherent-Hom augmentation into the discrete value. -/
+theorem printedToRestrictedGeneratorValue_toSSet (G H : FG) :
+    printedToRestrictedGeneratorValue G H ≫ (restrictedGeneratorSingularIso G H).hom =
+      (printedGeneratorValueIso G H).hom ≫ cgSingularIso.hom.app _ ≫
+        TopCat.toSSet.map ((sSetTopAdj.homEquiv _ _).symm
+          (generatorHomToRestricted G H ≫ (restrictedGeneratorSingularIso G H).hom)) := by
+  unfold printedToRestrictedGeneratorValue
+  simp only [Category.assoc, map_retractSingularUnit]
+
+/-- The square on evaluated values follows from the square on coherent Homs once the
+printed and restricted edge actions have been identified in singular coordinates. -/
+theorem printedToRestrictedGeneratorValue_comp {G H G' H' : FG}
+    (a : (realizedGenerator G ⟶[SSet.{0}] realizedGenerator H) ⟶
+      (realizedGenerator G' ⟶[SSet.{0}] realizedGenerator H'))
+    (b : TopCat.discrete.obj (inclusion.obj G ⟶ inclusion.obj H) ⟶
+      TopCat.discrete.obj (inclusion.obj G' ⟶ inclusion.obj H'))
+    (p : printedGeneratorValue G H ⟶ printedGeneratorValue G' H')
+    (q : restrictedGeneratorValue G H ⟶ restrictedGeneratorValue G' H')
+    (hp : p ≫ (printedGeneratorValueIso G' H').hom ≫ cgSingularIso.hom.app _ =
+      (printedGeneratorValueIso G H).hom ≫ cgSingularIso.hom.app _ ≫
+        TopCat.toSSet.map (toTop.map a))
+    (hq : q ≫ (restrictedGeneratorSingularIso G' H').hom =
+      (restrictedGeneratorSingularIso G H).hom ≫ TopCat.toSSet.map b)
+    (ha : a ≫ generatorHomToRestricted G' H' ≫ (restrictedGeneratorSingularIso G' H').hom =
+      (generatorHomToRestricted G H ≫ (restrictedGeneratorSingularIso G H).hom) ≫
+        TopCat.toSSet.map b) :
+    p ≫ printedToRestrictedGeneratorValue G' H' = printedToRestrictedGeneratorValue G H ≫ q := by
+  have h := sSetTopAdj.homEquiv_naturality_right_square a
+    (generatorHomToRestricted G' H' ≫ (restrictedGeneratorSingularIso G' H').hom)
+    (generatorHomToRestricted G H ≫ (restrictedGeneratorSingularIso G H).hom) b ha
+  apply (cancel_mono (restrictedGeneratorSingularIso G' H').hom).1
+  simp only [Category.assoc, hq, printedToRestrictedGeneratorValue_toSSet,
+    reassoc_of% printedToRestrictedGeneratorValue_toSSet, reassoc_of% hp]
+  let t := (sSetTopAdj.homEquiv _ _).symm
+    (generatorHomToRestricted G H ≫ (restrictedGeneratorSingularIso G H).hom)
+  let t' := (sSetTopAdj.homEquiv _ _).symm
+    (generatorHomToRestricted G' H' ≫ (restrictedGeneratorSingularIso G' H').hom)
+  let v : printedGeneratorValue G H ⟶ TopCat.toSSet.obj (toTop.obj _) :=
+    (printedGeneratorValueIso G H).hom ≫ cgSingularIso.hom.app _
+  have hs : TopCat.toSSet.map (toTop.map a) ≫ TopCat.toSSet.map t' =
+      TopCat.toSSet.map t ≫ TopCat.toSSet.map b :=
+    (TopCat.toSSet.map_comp (toTop.map a) t').symm.trans
+      ((congrArg TopCat.toSSet.map h).trans (TopCat.toSSet.map_comp t b))
+  exact ((Category.assoc v (TopCat.toSSet.map (toTop.map a)) (TopCat.toSSet.map t')).trans
+    ((Category.assoc _ _ _).trans ((congrArg (v ≫ ·) hs).trans
+      (Category.assoc _ _ _).symm)))
 
 /-- The comparison commutes strictly at each original generator pair: the
 realization–singular unit followed by the comparison gives the original
@@ -345,6 +414,40 @@ theorem discreteRestrictedYoneda_edge {G H : FG} {A B : FiniteLoopIndObstruction
   refine ComposableArrows.ext₁ rfl rfl ?_
   change t.hom = 𝟙 _ ≫ k ≫ 𝟙 _
   exact ((Category.id_comp _).trans (Category.comp_id k)).symm
+
+/-- The actual two-variable restricted evaluation edge on original generators is
+the edge of pre- and postcomposition on the ordinary included Hom. -/
+theorem restrictedGenerator_edge {G H G' H' : FG} (f : G' ⟶ G) (g : H ⟶ H') :
+    (uncurry discreteRestrictedYoneda).app (op ⦋1⦌)
+      ⟨ULift.up (opObjEquiv.symm (ComposableArrows.mk₁ f)),
+        inclusionNerve.app (op ⦋1⦌) (ULift.up (ComposableArrows.mk₁ g))⟩ =
+    discreteSpaces.{0}.app (op ⦋1⦌)
+      (ComposableArrows.mk₁ (↾fun (h : inclusion.obj G ⟶ inclusion.obj H) ↦
+        inclusion.map f ≫ h ≫ inclusion.map g)) := by
+  rw [inclusionNerve_edge]
+  exact discreteRestrictedYoneda_edge f (AsSmall.up.map (inclusion.map g))
+
+private abbrev spaceEdgeEndpoint (s : spaces.{0}.obj (op ⦋1⦌)) :=
+  SSet.const (X := 𝟙_ SSet.{0}) (nerveEquiv.symm
+    (thickeningEndpointPath (ULift.up (0 : Fin 2) : ULift.{0} (Fin 2)) (ULift.up 1)
+      (by decide))) ≫
+    s.map (SimplicialThickening.mk (ULift.up 0)) (SimplicialThickening.mk (ULift.up 1))
+
+/-- The endpoint map of the actual restricted evaluation edge is the constant
+Kan-complex map of pre- and postcomposition. The endpoint identifications are
+encoded by heterogeneous equality, since they depend on the evaluated simplex. -/
+theorem restrictedGenerator_edge_endpoint {G H G' H' : FG} (f : G' ⟶ G) (g : H ⟶ H') :
+    HEq (SSet.const (X := 𝟙_ SSet.{0}) (nerveEquiv.symm
+        (thickeningEndpointPath (ULift.up (0 : Fin 2) : ULift.{0} (Fin 2)) (ULift.up 1)
+          (by decide))) ≫
+        ((uncurry discreteRestrictedYoneda).app (op ⦋1⦌)
+          ⟨ULift.up (opObjEquiv.symm (ComposableArrows.mk₁ f)),
+            inclusionNerve.app (op ⦋1⦌) (ULift.up (ComposableArrows.mk₁ g))⟩).map
+          (SimplicialThickening.mk (ULift.up 0)) (SimplicialThickening.mk (ULift.up 1)))
+      (eHomEquiv SSet.{0} (discreteKanFunctor.map
+        (↾fun (h : inclusion.obj G ⟶ inclusion.obj H) ↦ inclusion.map f ≫ h ≫ inclusion.map g))) := by
+  exact (congr_arg_heq spaceEdgeEndpoint (restrictedGenerator_edge f g)).trans
+    (heq_of_eq (discreteSpaces_edge_endpoint _))
 
 end
 
