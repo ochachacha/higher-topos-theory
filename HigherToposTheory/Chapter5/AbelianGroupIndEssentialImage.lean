@@ -3,7 +3,12 @@ module
 public import HigherToposTheory.Chapter5.AbelianGroupInfinityIndComparison
 public import HigherToposTheory.Chapter5.IndDensityClassifierComparison
 import HigherToposTheory.Chapter4.CofinalComposition
-import HigherToposTheory.Chapter5.FilteredSpaceColimits
+import all HigherToposTheory.Chapter5.FilteredSpaceColimits
+import HigherToposTheory.Chapter6.UniversalColimits
+import LeanFormalizations.Quasicategories.CategoricalEquivalenceCoproducts
+import LeanFormalizations.Quasicategories.EquivalenceCoreCategoricalEquivalence
+import LeanFormalizations.Quasicategories.PrescribedEquivalenceExtension
+import all LeanFormalizations.Quasicategories.SimplicialJoinQuasicategory
 import Mathlib.Algebra.Category.ModuleCat.Colimits
 import Mathlib.AlgebraicTopology.SimplicialSet.NerveAdjunction
 import Mathlib.Order.Shrink
@@ -18,10 +23,61 @@ printed p. 410).
 
 public section
 
-open CategoryTheory Limits SSet
+open CategoryTheory Limits SSet MonoidalCategory CartesianMonoidalCategory Opposite
+open LeanFormalizations.Quasicategories
 open scoped Simplicial
 
+universe u
+
 namespace HigherToposTheory.AbelianGroupIndEssentialImage
+
+/-- Transport a colimit cone to a homotopic base diagram, with an isomorphism
+of the two apices in the homotopy category of the target. -/
+theorem exists_colimitDiagram_of_areHomotopic_base {I C : SSet.{u}} [C.Quasicategory]
+    {q : simplicialRightCone I ⟶ C} (hq : IsColimitDiagram q) {b : I ⟶ C}
+    (h : AreHomotopic (simplicialRightConeDiagram.app I ≫ q) b) :
+    ∃ r : simplicialRightCone I ⟶ C, simplicialRightConeDiagram.app I ≫ r = b ∧
+      IsColimitDiagram r ∧ Nonempty (SSet.HomotopyCategory.mk (colimitConeApex q) ≅
+        SSet.HomotopyCategory.mk (colimitConeApex r)) := by
+  let i := simplicialRightConeDiagram.app I
+  let p := simplicialRightConePoint.app I
+  let face (K : SSet.{u}) (v : coherentIso.{u} _⦋0⦌) :=
+    lift (𝟙 K) (SSet.const v)
+  have natural {K L : SSet.{u}} (f : K ⟶ L) (v : coherentIso.{u} _⦋0⦌) :
+      f ≫ face L v = face K v ≫ (f ▷ coherentIso.{u}) := by
+    apply CartesianMonoidalCategory.hom_ext <;> simp [face, SSet.comp_const]
+  let : Mono i := LeanFormalizations.Quasicategories.mono_inl _ _
+  obtain ⟨H, h₀, h₁⟩ := exists_coherentCylinder_of_functionSpaceIsoClass_eq
+    ((areHomotopic_iff_functionSpaceIsoClass_eq _ _).1 h)
+  obtain ⟨L, l₀, lI⟩ := exists_coherentCylinder_extension_of_mono i q H h₀
+  let r := face (simplicialRightCone I) coherentIso.x₁ ≫ L
+  have hb : i ≫ r = b := by
+    rw [← Category.assoc, natural, Category.assoc, lI]
+    exact h₁
+  have hr : AreHomotopic q r := (areHomotopic_iff_functionSpaceIsoClass_eq _ _).2
+    (functionSpaceIsoClass_eq_of_coherentCylinder L l₀ rfl)
+  refine ⟨r, hb, (isColimitDiagram_iff_of_areHomotopic hr).1 hq, ?_⟩
+  let k := lift (SSet.const (simplicialRightConeVertex I)) (𝟙 coherentIso.{u}) ≫ L
+  have endpoint (v : coherentIso.{u} _⦋0⦌) :
+      k.app (op ⦋0⦌) v = SSet.yonedaEquiv (p ≫ face (simplicialRightCone I) v ≫ L) := by
+    calc
+      k.app (op ⦋0⦌) v = SSet.yonedaEquiv ((SSet.const v : Δ[0] ⟶ _) ≫ k) := by
+        rw [← SSet.yonedaEquiv_symm_zero, SSet.yonedaEquiv_comp, Equiv.apply_symm_apply]
+      _ = _ := ?_
+    congr 1
+    dsimp only [k]
+    rw [← Category.assoc, ← Category.assoc]
+    congr 1
+    apply CartesianMonoidalCategory.hom_ext <;>
+      simp [p, face, simplicialRightConeVertex, SSet.comp_const, ← SSet.yonedaEquiv_symm_zero]
+  have hk₀ : k.app (op ⦋0⦌) coherentIso.x₀ = colimitConeApex q := by
+    rw [endpoint, l₀]
+    rfl
+  have hk₁ : k.app (op ⦋0⦌) coherentIso.x₁ = colimitConeApex r := endpoint _
+  let e := (coherentIso.hom.map k).ofEq hk₀ hk₁
+  let : IsIso (SSet.HomotopyCategory.homMk e) :=
+    (isIso_homMk_iff_nonempty_invStruct _).2 ⟨(coherentIso.invStructHom.map k).ofEq rfl⟩
+  exact ⟨asIso (SSet.HomotopyCategory.homMk e)⟩
 
 /-- Every actual diagram of lifted small ordinary shape in the abelian-group
 nerve has a colimit cone with exactly that base. -/
