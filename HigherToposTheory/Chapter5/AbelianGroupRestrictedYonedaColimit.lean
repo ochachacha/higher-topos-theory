@@ -3,6 +3,9 @@ module
 public import HigherToposTheory.Chapter5.AbelianGroupSmallFilteredPresentation
 public import HigherToposTheory.Chapter4.PointedColimitGeometricConverse
 public import HigherToposTheory.Chapter1.DiscreteSpaces
+public import HigherToposTheory.Chapter5.AbelianGroupInfinityIndComparison
+import all HigherToposTheory.Chapter5.PrintedYonedaMapping
+import all HigherToposTheory.Chapter5.AbelianGroupInfinityIndComparison
 import all HigherToposTheory.Chapter5.AbelianGroupIndCompletion
 import all HigherToposTheory.Chapter4.FilteredPointedRightCones
 import Mathlib.CategoryTheory.Limits.FunctorCategory.Basic
@@ -17,9 +20,9 @@ The pointwise colimit calculation for the presentation used in
 
 public section
 
-open CategoryTheory Limits Opposite SSet
+open CategoryTheory Limits MonoidalCategory MonoidalClosed Opposite SSet
 open LeanFormalizations.Quasicategories
-open scoped CategoryTheory.Join Simplicial
+open scoped CategoryTheory.Join CategoryTheory.Prod Simplicial
 
 namespace HigherToposTheory.AbelianGroupRestrictedYonedaColimit
 
@@ -99,6 +102,48 @@ theorem generatorHomNerveCocone_isColimitDiagram (A : ModuleCat.{0} ℤ) (G : FG
     infer_instance
   exact (isColimitDiagram_iff_geometric_pointedBaseInclusion (K := K) _).2
     (generatorHomNerveCocone_geometric A G)
+
+open AbelianGroupInfinityIndComparison
+
+abbrev generatorVertex (G : FGModuleRepr ℤ) :=
+  printedYonedaEvaluationVertex (A := base) (nerveEquiv.symm G)
+
+abbrev raisedGeneratorHom (G : FGModuleRepr ℤ) : AbelianGroupSmallFilteredPresentation.Ab ⥤ Type :=
+  AsSmall.down ⋙ generatorHom G
+
+private theorem generatorVertex_opposite (G : FGModuleRepr ℤ) :
+    oppositeBaseIso.inv.app (op ⦋0⦌) (ULift.up (nerveEquiv.symm (op G))) =
+      generatorVertex G := by
+  apply ULift.ext
+  apply (opObjEquiv (X := base) (n := op ⦋0⦌)).injective
+  change opObjEquiv ((nerveOpIso FG).hom.app (op ⦋0⦌) (nerveEquiv.symm (op G))) =
+    nerveEquiv.symm G
+  apply nerveEquiv.injective
+  change (opObjEquiv ((nerveOpIso FG).hom.app (op ⦋0⦌) (nerveEquiv.symm (op G)))).obj
+    (0 : Fin 1) = G
+  rw [nerveOpIso_hom_app_obj, Subsingleton.elim (0 : Fin 1).rev 0]
+  rfl
+
+/-- Evaluation at an original generator computes ordinary postcomposition on
+whole chains, followed by the discrete-spaces functor. -/
+theorem discreteRestrictedYoneda_eval_app (G : FGModuleRepr ℤ) (n : SimplexCategoryᵒᵖ)
+    (y : (nerve AbelianGroupSmallFilteredPresentation.Ab).obj n) :
+    (discreteRestrictedYoneda ≫ evalAtVertex (generatorVertex G) spaces.{0}).app n y =
+      discreteSpaces.{0}.app n (y ⋙ raisedGeneratorHom G) := by
+  rw [comp_evalAtVertex]
+  let x : ((SSet.uliftFunctor.{1, 0}).obj (nerve FGᵒᵖ)).obj n :=
+    ULift.up ((Functor.const _).obj (op G))
+  change (uncurry discreteRestrictedYoneda).app n
+    ⟨(SSet.const (generatorVertex G)).app n y, y⟩ = _
+  have hx : (SSet.const (generatorVertex G)).app n y = oppositeBaseIso.inv.app n x := by
+    let v : ((SSet.uliftFunctor.{1, 0}).obj (nerve FGᵒᵖ)) _⦋0⦌ :=
+      ULift.up (nerveEquiv.symm (op G))
+    have h := SSet.const_comp (X := nerve AbelianGroupSmallFilteredPresentation.Ab)
+      v oppositeBaseIso.inv
+    rw [generatorVertex_opposite G] at h
+    exact (ConcreteCategory.congr_hom (NatTrans.congr_app h n) y).symm
+  rw [hx, uncurry_discreteRestrictedYoneda_app]
+  rfl
 
 end
 
