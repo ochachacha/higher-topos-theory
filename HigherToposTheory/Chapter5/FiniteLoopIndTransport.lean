@@ -6,6 +6,8 @@ public import HigherToposTheory.Chapter5.AbelianGroupInfinityIndComparison
 public import HigherToposTheory.Chapter5.CompactYonedaInInd
 import HigherToposTheory.Chapter4.FullSubcategoryFactorization
 import HigherToposTheory.Chapter5.AdjointColimitPreservation
+import HigherToposTheory.Chapter5.KappaContinuity
+import LeanFormalizations.Quasicategories.JoyalEquivalenceCriterion
 
 /-!
 # Transport of the finite-loop obstruction to the printed Ind-subcategory
@@ -103,16 +105,112 @@ theorem finite_transported_generator_loop (E : printedInd ⟶ nerve FiniteLoopIn
   rw [functionSpaceVertexEquiv_post, Category.assoc]
   exact finite_of_homotopic_loop (hgen.comp_left a) (finite_included_loop a)
 
-/-- Transport the supplied cone without changing its indexing shape. If its apex
-maps to the original rational-division vertex and its stages come from loops of
-printed generators, it is not a colimit. A strict generator square is a special
-case of `hgen`, by `AreHomotopic.refl`. -/
-theorem no_filteredColimit {J : SSet.{1}} (hJ : IsKappaFiltered J Cardinal.aleph0.{1})
+-- Decode the actual cone over an ordinary nerve, not just a diagram with the same vertices.
+private theorem exists_ordinaryCocone {I D : Type 1} [SmallCategory I] [SmallCategory D]
+    (q : simplicialRightCone (nerve I) ⟶ nerve D) :
+    ∃ (F : I ⥤ D) (c : Cocone F), nerveCoconeDiagram c = q := by
+  let p : nerveFunctor.obj (Cat.of I) ⟶ nerveFunctor.obj (Cat.of D) :=
+    simplicialRightConeDiagram.app (nerve I) ≫ q
+  let F := (nerveFunctor.fullyfaithful.preimage p).toFunctor
+  have hF : nerveMap F = p := nerveFunctor.fullyfaithful.map_preimage p
+  let x := (simplicialUndercategoryVertexEquiv (nerveMap F)).symm ⟨q, hF.symm⟩
+  obtain ⟨c, hc⟩ := (nerveEquiv.symm.trans
+    (Equiv.ofBijective _ (ConcreteCategory.bijective_of_isIso
+      ((nerveCoconeIso F).hom.app (op ⦋0⦌))))).surjective x
+  refine ⟨F, c, ?_⟩
+  rw [nerveCoconeDiagram_eq_vertexEquiv]
+  change (simplicialUndercategoryVertexEquiv (nerveMap F)
+    ((nerveCoconeIso F).hom.app (op ⦋0⦌) (nerveEquiv.symm c))).val = q
+  rw [show (nerveCoconeIso F).hom.app (op ⦋0⦌) (nerveEquiv.symm c) = x from hc]
+  exact congrArg Subtype.val (Equiv.apply_symm_apply _ _)
+
+private theorem nerveCoconeDiagram_apex {I D : Type 1} [SmallCategory I] [SmallCategory D]
+    {F : I ⥤ D} (c : Cocone F) :
+    (nerveCoconeDiagram c).app (op ⦋0⦌) (simplicialRightConeVertex (nerve I)) =
+      nerveEquiv.symm c.pt := by
+  have h := congrArg (SSet.yonedaEquiv (X := nerve D) (n := ⦋0⦌)) (nerveCoconeDiagram_inr c)
+  rw [SSet.yonedaEquiv_comp] at h
+  exact h.trans ((SSet.yonedaEquiv (X := nerve D) (n := ⦋0⦌)).apply_symm_apply
+    (show nerve D _⦋0⦌ from nerveEquiv.symm c.pt))
+
+set_option backward.isDefEq.respectTransparency false in
+private theorem no_filteredColimit_ab_of_apex_iso {J : SSet.{1}}
+    (hJ : IsKappaFiltered J Cardinal.aleph0.{1}) {n : ℕ} (hn : 1 < n)
+    (q : simplicialRightCone J ⟶ functionSpaceAb)
+    (hapex : Nonempty (HomotopyCategory.mk (q.app (op ⦋0⦌) (simplicialRightConeVertex J)) ≅
+      HomotopyCategory.mk (rationalLoopVertex n)))
+    (hf : ∀ v : J _⦋0⦌, Module.Finite ℤ
+      (underlyingGroup ((simplicialRightConeDiagram.app J ≫ q).app (op ⦋0⦌) v))) :
+    ¬ IsColimitDiagram q := by
+  intro hcol
+  obtain ⟨I, hI, j, hIfilt, hj⟩ := exists_cofinal_filteredPoset hJ
+  let : PartialOrder I := hI
+  let D := (loop : SSet.{1}).HomotopyCategory ⥤ FiniteLoopIndObstruction.Ab
+  let e : functionSpaceAb ≅ nerve D :=
+    FiniteLoopIndObstruction.functorNerveIso loop (Cat.of FiniteLoopIndObstruction.Ab)
+  have : functionSpaceAb.Quasicategory := functorSimplicialSet_quasicategory _ _
+  let q' := simplicialRightConeFunctor.map j ≫ q
+  have hq' : IsColimitDiagram q' := (hj.isColimitDiagram_reindex_iff q).2 hcol
+  have hncol : IsColimitDiagram (q' ≫ e.hom) :=
+    (isColimitDiagram_comp_iff_of_categoricalEquivalences
+      (SSet.categoricalEquivalences.of_isIso e.hom) q').2 hq'
+  obtain ⟨F, c, hc⟩ := exists_ordinaryCocone (D := D) (q' ≫ e.hom)
+  obtain ⟨hcCol⟩ := (isColimitDiagram_nerveCoconeDiagram_iff c).1 (hc.symm ▸ hncol)
+  let d := nerveDecoder (D := D) e.hom
+  have hpt : c.pt = d.obj (HomotopyCategory.mk
+      (q.app (op ⦋0⦌) (simplicialRightConeVertex J))) := by
+    have hv := nerveCoconeDiagram_apex c
+    rw [hc] at hv
+    change e.hom.app (op ⦋0⦌) (q.app (op ⦋0⦌)
+      ((simplicialRightConeFunctor.map j).app (op ⦋0⦌) (simplicialRightConeVertex (nerve I)))) =
+      nerveEquiv.symm c.pt at hv
+    rw [simplicialRightConeVertex_map] at hv
+    exact nerveEquiv.symm.injective (hv.symm.trans (Equiv.symm_apply_apply _ _).symm)
+  obtain ⟨i⟩ := hapex
+  let u := eqToIso hpt ≪≫ d.mapIso i
+  -- Postcompose the ordinary cocone legs with the apex iso, leaving `F` fixed.
+  let r := nerveCoconeDiagram (c.extend u.hom) ≫ e.inv
+  have hr : IsColimitDiagram r :=
+    (isColimitDiagram_comp_iff_of_categoricalEquivalences
+      (SSet.categoricalEquivalences.of_isIso e.inv) _).2
+      ((isColimitDiagram_nerveCoconeDiagram_iff _).2 ⟨hcCol.extendIso u.hom⟩)
+  have hrpt : r.app (op ⦋0⦌) (simplicialRightConeVertex (nerve I)) = rationalLoopVertex n := by
+    change e.inv.app (op ⦋0⦌)
+      ((nerveCoconeDiagram (c.extend u.hom)).app (op ⦋0⦌) (simplicialRightConeVertex (nerve I))) = _
+    rw [nerveCoconeDiagram_apex]
+    change e.inv.app (op ⦋0⦌) (nerveEquiv.symm
+      (nerveEquiv (e.hom.app (op ⦋0⦌) (rationalLoopVertex n)))) = _
+    rw [(nerveEquiv (C := D)).symm_apply_apply]
+    change (e.hom ≫ e.inv).app (op ⦋0⦌) (rationalLoopVertex n) = _
+    rw [e.hom_inv_id]
+    rfl
+  have hbase : simplicialRightConeDiagram.app (nerve I) ≫ r =
+      j ≫ simplicialRightConeDiagram.app J ≫ q := by
+    have h := nerveCoconeDiagram_inl c
+    rw [hc] at h
+    change simplicialRightConeDiagram.app (nerve I) ≫ q' ≫ e.hom = nerveMap F at h
+    change simplicialRightConeDiagram.app (nerve I) ≫ nerveCoconeDiagram (c.extend u.hom) ≫ e.inv = _
+    have hext : simplicialRightConeDiagram.app (nerve I) ≫
+        nerveCoconeDiagram (c.extend u.hom) = nerveMap F := nerveCoconeDiagram_inl _
+    rw [← Category.assoc, hext, ← h]
+    simp only [Category.assoc, Iso.hom_inv_id, Category.comp_id]
+    dsimp only [q']
+    rw [← Category.assoc, ← simplicialRightConeDiagram.naturality, Category.assoc]
+    rfl
+  refine FiniteLoopIndObstruction.no_filteredColimit (isKappaFiltered_nerve_iff hJ.2.1 |>.2 hIfilt)
+    hn r hrpt (fun v ↦ ?_) hr
+  rw [hbase]
+  exact hf (j.app (op ⦋0⦌) v)
+
+/-- Transport the supplied cone through postcomposition by `E`. An equivalence of its
+image apex with the rational-division loop suffices, even though the generator stages
+are specified using the actual restriction of the cone. -/
+theorem no_filteredColimit_of_apex_iso {J : SSet.{1}} (hJ : IsKappaFiltered J Cardinal.aleph0.{1})
     (E : printedInd ⟶ nerve FiniteLoopIndObstruction.Ab) (hE : SimplicialMap.IsCategoricalEquivalence E)
     (hgen : AreHomotopic (generatorMap ≫ E) inclusionNerve)
     {n : ℕ} (hn : 1 < n) (q : simplicialRightCone J ⟶ functionSpaceInd)
-    (hapex : ((ihom (loop : SSet.{1})).map E).app (op ⦋0⦌)
-      (q.app (op ⦋0⦌) (simplicialRightConeVertex J)) = rationalLoopVertex n)
+    (hapex : Nonempty (HomotopyCategory.mk (((ihom (loop : SSet.{1})).map E).app (op ⦋0⦌)
+      (q.app (op ⦋0⦌) (simplicialRightConeVertex J))) ≅ HomotopyCategory.mk (rationalLoopVertex n)))
     (hstages : ∀ v : J _⦋0⦌, ∃ a : loop ⟶ liftedBase,
       (simplicialRightConeDiagram.app J ≫ q).app (op ⦋0⦌) v =
         functionSpaceVertexEquiv loop printedInd (a ≫ generatorMap)) :
@@ -124,7 +222,7 @@ theorem no_filteredColimit {J : SSet.{1}} (hJ : IsKappaFiltered J Cardinal.aleph
   have : functionSpaceAb.Quasicategory := functorSimplicialSet_quasicategory _ _
   have hF : SimplicialMap.IsCategoricalEquivalence F := hE.functorSimplicialSet_postcomp loop
   intro hcol
-  apply FiniteLoopIndObstruction.no_filteredColimit hJ hn (q ≫ F) hapex _
+  apply no_filteredColimit_ab_of_apex_iso hJ hn (q ≫ F) hapex _
     ((isColimitDiagram_comp_iff_of_isCategoricalEquivalence hF q).2 hcol)
   intro v
   obtain ⟨a, ha⟩ := hstages v
@@ -133,6 +231,59 @@ theorem no_filteredColimit {J : SSet.{1}} (hJ : IsKappaFiltered J Cardinal.aleph
     ((simplicialRightConeDiagram.app J ≫ q).app (op ⦋0⦌) v)))
   rw [ha]
   exact finite_transported_generator_loop E hgen a
+
+/-- The strict-apex case of `no_filteredColimit_of_apex_iso`. -/
+theorem no_filteredColimit {J : SSet.{1}} (hJ : IsKappaFiltered J Cardinal.aleph0.{1})
+    (E : printedInd ⟶ nerve FiniteLoopIndObstruction.Ab) (hE : SimplicialMap.IsCategoricalEquivalence E)
+    (hgen : AreHomotopic (generatorMap ≫ E) inclusionNerve)
+    {n : ℕ} (hn : 1 < n) (q : simplicialRightCone J ⟶ functionSpaceInd)
+    (hapex : ((ihom (loop : SSet.{1})).map E).app (op ⦋0⦌)
+      (q.app (op ⦋0⦌) (simplicialRightConeVertex J)) = rationalLoopVertex n)
+    (hstages : ∀ v : J _⦋0⦌, ∃ a : loop ⟶ liftedBase,
+      (simplicialRightConeDiagram.app J ≫ q).app (op ⦋0⦌) v =
+        functionSpaceVertexEquiv loop printedInd (a ≫ generatorMap)) :
+    ¬ IsColimitDiagram q :=
+  no_filteredColimit_of_apex_iso hJ E hE hgen hn q ⟨eqToIso (congrArg HomotopyCategory.mk hapex)⟩ hstages
+
+/-- Given the comparison `E` and its compatibility with the printed generators, the
+printed Ind-subcategory has an actual loop whose image is equivalent to rational
+division and which is not a filtered colimit of loops in those generators. -/
+theorem exists_loop_no_filteredColimit
+    (E : printedInd ⟶ nerve FiniteLoopIndObstruction.Ab) (hE : SimplicialMap.IsCategoricalEquivalence E)
+    (hgen : AreHomotopic (generatorMap ≫ E) inclusionNerve) {n : ℕ} (hn : 1 < n) :
+    ∃ b : loop ⟶ printedInd,
+      Nonempty (HomotopyCategory.mk (functionSpaceVertexEquiv loop (nerve FiniteLoopIndObstruction.Ab)
+        (b ≫ E)) ≅ HomotopyCategory.mk (rationalLoopVertex n)) ∧
+      ∀ {J : SSet.{1}}, IsKappaFiltered J Cardinal.aleph0.{1} →
+        ∀ q : simplicialRightCone J ⟶ functionSpaceInd,
+          q.app (op ⦋0⦌) (simplicialRightConeVertex J) = functionSpaceVertexEquiv loop printedInd b →
+          (∀ v : J _⦋0⦌, ∃ a : loop ⟶ liftedBase,
+            (simplicialRightConeDiagram.app J ≫ q).app (op ⦋0⦌) v =
+              functionSpaceVertexEquiv loop printedInd (a ≫ generatorMap)) →
+          ¬ IsColimitDiagram q := by
+  let F := (ihom (loop : SSet.{1})).map E
+  have : (printedPresheaves base).Quasicategory := functorSimplicialSet_quasicategory _ _
+  have : printedInd.Quasicategory := fullSubcategory_quasicategory _
+  have : functionSpaceInd.Quasicategory := functorSimplicialSet_quasicategory _ _
+  have : functionSpaceAb.Quasicategory := functorSimplicialSet_quasicategory _ _
+  have hF : SimplicialMap.IsCategoricalEquivalence F := hE.functorSimplicialSet_postcomp loop
+  have hEss : (mapHomotopyCategory F).EssSurj :=
+    ((LeanFormalizations.Quasicategories.categoricalEquivalences_iff_essSurj_and_hasSimplicialHomotopyInverse
+      F).1 hF.categoricalEquivalences).1
+  obtain ⟨x, ⟨i⟩⟩ := hEss.mem_essImage (HomotopyCategory.mk (rationalLoopVertex n))
+  let b := (functionSpaceVertexEquiv loop printedInd).symm (HomotopyCategory.objEquiv x)
+  have hb : functionSpaceVertexEquiv loop printedInd b = HomotopyCategory.objEquiv x :=
+    Equiv.apply_symm_apply _ _
+  have hx : Nonempty (HomotopyCategory.mk (F.app (op ⦋0⦌)
+      (functionSpaceVertexEquiv loop printedInd b)) ≅ HomotopyCategory.mk (rationalLoopVertex n)) := by
+    rw [hb]
+    exact ⟨eqToIso (congrArg (mapHomotopyCategory F).obj
+      (HomotopyCategory.objEquiv.symm_apply_apply x)) ≪≫ i⟩
+  refine ⟨b, ?_, ?_⟩
+  · rwa [← functionSpaceVertexEquiv_post]
+  · intro J hJ q hq hs
+    apply no_filteredColimit_of_apex_iso hJ E hE hgen hn q _ hs
+    rwa [hq]
 
 end
 
