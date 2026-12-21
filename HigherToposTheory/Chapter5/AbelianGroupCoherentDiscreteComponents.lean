@@ -2,6 +2,7 @@ module
 
 public import HigherToposTheory.Chapter2.LowKanTruncation
 public import HigherToposTheory.Chapter5.AbelianGroupDiscretePresheafFaithfulness
+import Mathlib.CategoryTheory.Monoidal.Closed.Enrichment
 import all HigherToposTheory.Chapter1.SimplicialGeometricComponents
 import all HigherToposTheory.Chapter5.AbelianGroupDiscretePresheafFaithfulness
 
@@ -112,6 +113,114 @@ theorem kanComponentFunctions_app_vertex (X Y : KanCat.{u}) {n : SimplexCategory
 def kanComponentHom (X Y : KanCat.{u}) :
     (X ⟶[SSet.{u}] Y) ⟶ (discreteKan (π₀ X.obj) ⟶[SSet.{u}] discreteKan (π₀ Y.obj)) :=
   kanComponentFunctions X Y ≫ (discreteKanHomIso _ _).hom
+
+private abbrev componentKan (X : KanCat.{u}) : KanCat.{u} := discreteKan (π₀ X.obj)
+
+private abbrev discreteKanMap {A B : Type u} (f : A → B) : discreteKan A ⟶ discreteKan B :=
+  discreteKanFunctor.map (↾f)
+
+private theorem discreteKanMap_point {A B : Type u} (f : A → B) :
+    eHomEquiv SSet.{u} (discreteKanMap f) =
+      vertexPoint (K := (SimplicialObject.const (Type u)).obj (A → B)) f ≫
+        (discreteKanHomIso A B).hom := by
+  apply (eHomEquiv SSet.{u}).symm.injective
+  rw [Equiv.symm_apply_apply]
+  apply ObjectProperty.hom_ext
+  change _ = uncurry' (vertexPoint f ≫ curry (discreteEvaluation A B))
+  rw [uncurry', uncurry_natural_left, uncurry_curry]
+  ext n a
+  rfl
+
+private theorem kanComponentHom_point {X Y : KanCat.{u}} (f : X ⟶ Y) :
+    eHomEquiv SSet.{u} f ≫ kanComponentHom X Y =
+      eHomEquiv SSet.{u} (discreteKanMap (mapπ₀ f.hom)) := by
+  obtain ⟨v, hv⟩ := point_surjective _ (eHomEquiv SSet.{u} f)
+  have hf : kanHomVertex v = f := by
+    rw [kanHomVertex, hv, Equiv.symm_apply_apply]
+  rw [← hv, kanComponentHom, discreteKanMap_point, ← Category.assoc]
+  congr 1
+  ext n x
+  obtain ⟨⟩ := x
+  change (kanComponentFunctions X Y).app n ((vertexPoint v).app n PUnit.unit) = mapπ₀ f.hom
+  have h := ConcreteCategory.congr_hom
+    ((vertexPoint v).naturality (⦋0⦌.const n.unop 0).op) PUnit.unit
+  change (vertexPoint v).app (op ⦋0⦌) PUnit.unit =
+    ((X ⟶[SSet.{u}] Y)).map (⦋0⦌.const n.unop 0).op ((vertexPoint v).app n PUnit.unit) at h
+  rw [kanComponentFunctions_app_vertex X Y _ (⦋0⦌.const n.unop 0), ← h, point_app, hf]
+
+private theorem kan_unit_lift_comp {X Y Z : KanCat.{u}} (f : X ⟶ Y) (g : Y ⟶ Z) :
+    lift (eHomEquiv SSet.{u} f) (eHomEquiv SSet.{u} g) ≫ eComp SSet.{u} X Y Z =
+      eHomEquiv SSet.{u} (f ≫ g) := by
+  rw [eHomEquiv_comp]
+  rw [← Category.assoc]
+  refine congrArg (fun k ↦ k ≫ eComp SSet.{u} X Y Z) ?_
+  apply CartesianMonoidalCategory.hom_ext
+  · simp only [lift_fst, Category.assoc, tensorHom_fst]
+    have h : (λ_ (𝟙_ SSet.{u})).inv ≫ fst _ _ = 𝟙 _ :=
+      Subsingleton.elim (α := (𝟙_ SSet.{u}) ⟶ 𝟙_ SSet.{u}) _ _
+    rw [← Category.assoc, h, Category.id_comp]
+  · simp only [lift_snd, Category.assoc, tensorHom_snd]
+    have h : (λ_ (𝟙_ SSet.{u})).inv ≫ snd _ _ = 𝟙 _ :=
+      Subsingleton.elim (α := (𝟙_ SSet.{u}) ⟶ 𝟙_ SSet.{u}) _ _
+    rw [← Category.assoc, h, Category.id_comp]
+
+private theorem discreteKanMap_components_comp {X Y Z : KanCat.{u}} (f : X ⟶ Y) (g : Y ⟶ Z) :
+    discreteKanMap (mapπ₀ (f ≫ g).hom) =
+      discreteKanMap (mapπ₀ f.hom) ≫ discreteKanMap (mapπ₀ g.hom) := by
+  apply ObjectProperty.hom_ext
+  ext n x
+  exact mapπ₀_comp_apply f.hom g.hom x
+
+/-- The actual simplicially enriched endofunctor sending a Kan complex to the discrete
+Kan complex on its connected components. -/
+def kanDiscreteComponents : EnrichedFunctor SSet.{u} KanCat.{u} KanCat.{u} where
+  obj := componentKan
+  map := kanComponentHom
+  map_id X := by
+    rw [← eHomEquiv_id, kanComponentHom_point, ← eHomEquiv_id]
+    congr 1
+    apply ObjectProperty.hom_ext
+    ext n x
+    exact mapπ₀_id_apply x
+  map_comp X Y Z := by
+    apply (cancel_mono (discreteKanHomIso (π₀ X.obj) (π₀ Z.obj)).inv).mp
+    apply disc_hom_ext
+    intro q
+    let f := (eHomEquiv SSet.{u}).symm (q ≫ fst _ _)
+    let g := (eHomEquiv SSet.{u}).symm (q ≫ snd _ _)
+    have hq : q = lift (eHomEquiv SSet.{u} f) (eHomEquiv SSet.{u} g) := by
+      simp only [f, g, Equiv.apply_symm_apply, lift_comp_fst_snd]
+    rw [hq]
+    simp only [← Category.assoc, lift_map, kan_unit_lift_comp, kanComponentHom_point,
+      discreteKanMap_components_comp]
+
+/-- The component of the discrete-components reflection is the literal simplicial label map. -/
+def kanComponentLabel (X : KanCat.{u}) : X ⟶ kanDiscreteComponents.obj X :=
+  ObjectProperty.homMk (componentLabel X.obj)
+
+private abbrev kanEval (X Y : KanCat.{u}) : X.obj ⊗ (X ⟶[SSet.{u}] Y) ⟶ Y.obj :=
+  uncurry (𝟙 ((ihom X.obj).obj Y.obj))
+
+/-- Evaluating a family and then labelling agrees in every degree with applying
+its function on components to the label of the input. -/
+theorem kanComponentFunctions_eval (X Y : KanCat.{u}) (n : SimplexCategoryᵒᵖ)
+    (x : X.obj.obj n) (s : ((X ⟶[SSet.{u}] Y)).obj n) :
+    (componentLabel Y.obj).app n ((uncurry (𝟙 ((ihom X.obj).obj Y.obj))).app n (x, s)) =
+      ((kanComponentFunctions X Y).app n s) ((componentLabel X.obj).app n x) := by
+  let i := ⦋0⦌.const n.unop 0
+  let x₀ := X.obj.map i.op x
+  let s₀ := ((X ⟶[SSet.{u}] Y)).map i.op s
+  have h := ConcreteCategory.congr_hom ((kanEval X Y).naturality i.op)
+    (show (X.obj ⊗ (X ⟶[SSet.{u}] Y)).obj n from (x, s))
+  change (kanEval X Y).app (op ⦋0⦌) (x₀, s₀) = Y.obj.map i.op ((kanEval X Y).app n (x, s)) at h
+  change π₀.mk (Y.obj.map i.op ((kanEval X Y).app n (x, s))) =
+    ((kanComponentFunctions X Y).app n s) (π₀.mk x₀)
+  rw [← h, kanComponentFunctions_app_vertex X Y s i, mapπ₀_mk]
+  apply congrArg π₀.mk
+  have h₀ := evalAt_vertex x₀ s₀
+  change (kanEval X Y).app (op ⦋0⦌) ((vertexPoint x₀).app (op ⦋0⦌) PUnit.unit, s₀) = _ at h₀
+  rw [point_app] at h₀
+  exact h₀
 
 end
 
