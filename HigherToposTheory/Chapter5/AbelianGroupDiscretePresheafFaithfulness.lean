@@ -221,6 +221,138 @@ private theorem discrete_hom_map {n : ℕ}
     (SSet.const_comp (X := 𝟙_ SSet.{u}) v (F.map i j ≫ e.inv))).symm.trans
     (by simp only [Category.assoc]))
 
+private theorem ordinaryChainSimplex_interval {n : ℕ}
+    (F : EnrichedFunctor SSet.{u} (OrdinalThickening.{u} n) KanCat.{u})
+    (hF : ∀ i, ∃ A : Type u, F.obj i = discreteKan A) :
+    ordinaryChainSimplex (intervalOrdinaryChain F) = F := by
+  refine EnrichedFunctor.ext SSet.{u} (fun _ ↦ rfl) fun i j ↦ ?_
+  change (ordinaryChainSimplex (intervalOrdinaryChain F)).map i j ≫ 𝟙 _ = F.map i j
+  rw [Category.comp_id]
+  by_cases h : i.as.down ≤ j.as.down
+  · obtain ⟨A, hi⟩ := hF i
+    obtain ⟨B, hj⟩ := hF j
+    rw [ordinaryChainSimplex_map _ _ _ h, discrete_hom_map F i j h A B hi hj]
+  · exact (simplicialThickening_isInitial_of_lt i j (lt_of_not_ge h)).hom_ext _ _
+
+private theorem intervalOrdinaryChain_ordinary {n : ℕ} (c : ComposableArrows KanCat.{u} n) :
+    intervalOrdinaryChain (ordinaryChainSimplex c) = c := by
+  refine CategoryTheory.Functor.ext (fun _ ↦ rfl) ?_
+  intro i j f
+  change (intervalOrdinaryChain (ordinaryChainSimplex c)).map f = 𝟙 _ ≫ c.map f ≫ 𝟙 _
+  rw [Category.id_comp, Category.comp_id]
+  apply (eHomEquiv SSet.{u}).injective
+  rw [intervalOrdinaryChain_map, ordinaryChainSimplex_map _ _ _ (leOfHom f)]
+  let v : ((intervalChain n).obj i ⟶[SSet.{u}] (intervalChain n).obj j) _⦋0⦌ :=
+    nerveEquiv.symm ((intervalChain n).map f)
+  change SSet.const (X := 𝟙_ SSet.{u}) v ≫ toUnit _ ≫ eHomEquiv SSet.{u} (c.map f) = _
+  rw [comp_toUnit_assoc, toUnit_unit, Category.id_comp]
+  rfl
+
+private theorem discreteKan_injective : Function.Injective (discreteKan.{u}) := by
+  intro A B h
+  exact congrArg (fun X : KanCat.{u} ↦ X.obj.obj (op ⦋0⦌)) h
+
+private def liftDiscreteChain {n : ℕ} (d : ComposableArrows KanCat.{u} n)
+    (A : Fin (n + 1) → Type u) (h : ∀ i, discreteKanFunctor.obj (A i) = d.obj i) :
+    ComposableArrows (Type u) n where
+  obj := A
+  map f := discreteKanFullyFaithful.preimage (eqToHom (h _) ≫ d.map f ≫ eqToHom (h _).symm)
+  map_id i := by
+    apply discreteKanFullyFaithful.map_injective
+    simp
+  map_comp f g := by
+    apply discreteKanFullyFaithful.map_injective
+    simp [discreteKanFullyFaithful.map_preimage, Category.assoc]
+
+private theorem liftDiscreteChain_comp {n : ℕ} (d : ComposableArrows KanCat.{u} n)
+    (A : Fin (n + 1) → Type u) (h : ∀ i, discreteKanFunctor.obj (A i) = d.obj i) :
+    liftDiscreteChain d A h ⋙ discreteKanFunctor = d := by
+  refine CategoryTheory.Functor.ext h ?_
+  intro i j f
+  change discreteKanFunctor.map (discreteKanFullyFaithful.preimage
+    (eqToHom (h i) ≫ d.map f ≫ eqToHom (h j).symm)) = _
+  exact discreteKanFullyFaithful.map_preimage _
+
+/-- An enriched simplex of spaces whose vertices are literal discrete Kan complexes
+comes from an ordinary chain of types and functions. -/
+theorem discreteSpaces_reconstruct_simplex {n : ℕ} (F : spaces.{u}.obj (op ⦋n⦌))
+    (hF : ∀ i, ∃ A : Type u, F.obj i = discreteKan A) :
+    ∃ c : ComposableArrows (Type u) n, discreteSpaces.{u}.app (op ⦋n⦌) c = F := by
+  choose A h using hF
+  let d := intervalOrdinaryChain F
+  have hd (i : Fin (n + 1)) : discreteKanFunctor.obj (A ⟨⟨i⟩⟩) = d.obj i := (h _).symm
+  refine ⟨liftDiscreteChain d (fun i ↦ A ⟨⟨i⟩⟩) hd, ?_⟩
+  change ordinaryChainSimplex (liftDiscreteChain d _ hd ⋙ discreteKanFunctor) = F
+  rw [liftDiscreteChain_comp]
+  exact ordinaryChainSimplex_interval F (fun i ↦ ⟨A i, h i⟩)
+
+/-- The discrete-spaces map is injective on actual simplices, not just on
+isomorphism classes of vertices. -/
+theorem discreteSpaces_app_injective (d : SimplexCategoryᵒᵖ) :
+    Function.Injective (discreteSpaces.{u}.app d) := by
+  obtain ⟨⟨n⟩⟩ := d
+  intro x y h
+  change ComposableArrows (Type u) n at x y
+  change ordinaryChainSimplex (x ⋙ discreteKanFunctor) =
+    ordinaryChainSimplex (y ⋙ discreteKanFunctor) at h
+  have h' : x ⋙ discreteKanFunctor = y ⋙ discreteKanFunctor := by
+    have w := congrArg intervalOrdinaryChain h
+    simpa only [intervalOrdinaryChain_ordinary] using w
+  have hobj (i : Fin (n + 1)) : x.obj i = y.obj i :=
+    discreteKan_injective (CategoryTheory.Functor.congr_obj h' i)
+  refine CategoryTheory.Functor.ext hobj ?_
+  intro i j f
+  apply discreteKanFullyFaithful.map_injective
+  rw [CategoryTheory.Functor.map_comp, CategoryTheory.Functor.map_comp, eqToHom_map, eqToHom_map]
+  exact CategoryTheory.Functor.congr_hom h' f
+
+private theorem spaces_vertex_restrict {n : ℕ} (F : spaces.{u}.obj (op ⦋n⦌))
+    (i : OrdinalThickening.{u} n) :
+    spaces.vertexEquiv (spaces.{u}.map (SimplexCategory.const ⦋0⦌ ⦋n⦌ i.as.down).op F) =
+      F.obj i := rfl
+
+private theorem discreteSpaces_toFullVertexImage_app_val (d : SimplexCategoryᵒᵖ)
+    (x : (nerve (Type u)).obj d) :
+    ((toFullVertexImage discreteSpaces.{u}).app d x).val = discreteSpaces.{u}.app d x := by
+  have h := NatTrans.congr_app (toFullVertexImage_ι discreteSpaces.{u}) d
+  rw [NatTrans.comp_app] at h
+  exact ConcreteCategory.congr_hom h x
+
+/-- The discrete-spaces map is surjective in every degree onto the full
+subcategory on its strict image vertices. -/
+theorem discreteSpaces_toFullVertexImage_app_surjective (d : SimplexCategoryᵒᵖ) :
+    Function.Surjective ((toFullVertexImage discreteSpaces.{u}).app d) := by
+  obtain ⟨⟨n⟩⟩ := d
+  intro F
+  have hF (i : OrdinalThickening.{u} n) : ∃ A : Type u, F.val.obj i = discreteKan A := by
+    let v := SimplexCategory.const ⦋0⦌ ⦋n⦌ i.as.down
+    obtain ⟨x, hx⟩ := F.property v
+    change discreteSpaces.{u}.app (op ⦋0⦌) x = spaces.{u}.map v.op F.val at hx
+    obtain ⟨A, rfl⟩ := nerveEquiv.symm.surjective x
+    rw [discreteSpaces_vertex] at hx
+    have h := congrArg spaces.vertexEquiv hx
+    rw [spaces.vertexEquiv_ofKan, spaces_vertex_restrict] at h
+    exact ⟨A, h.symm⟩
+  obtain ⟨c, hc⟩ := discreteSpaces_reconstruct_simplex F.val hF
+  let x : (nerve (Type u)).obj (op ⦋n⦌) := c
+  exact ⟨x, Subtype.ext ((discreteSpaces_toFullVertexImage_app_val _ x).trans hc)⟩
+
+/-- The canonical factorization of discrete spaces through their full strict
+vertex image is an isomorphism of simplicial sets. -/
+instance discreteSpaces_toFullVertexImage_isIso : IsIso (toFullVertexImage discreteSpaces.{u}) := by
+  rw [NatTrans.isIso_iff_isIso_app]
+  intro d
+  apply (isIso_iff_bijective _).2
+  refine ⟨?_, discreteSpaces_toFullVertexImage_app_surjective d⟩
+  intro x y h
+  apply discreteSpaces_app_injective d
+  simpa only [discreteSpaces_toFullVertexImage_app_val] using congrArg Subtype.val h
+
+/-- The actual simplicial map from types to spaces is fully faithful. -/
+theorem discreteSpaces_isFullyFaithful : SimplicialMap.IsFullyFaithful discreteSpaces.{u} :=
+  (isCategoricalEquivalence_toFullVertexImage_iff discreteSpaces.{u}).mp
+    (.of_isIso (toFullVertexImage discreteSpaces.{u}))
+
 end
 
 end HigherToposTheory
