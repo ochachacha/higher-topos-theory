@@ -1261,6 +1261,7 @@ public import HigherToposTheory.Chapter7.CoveringNervePresheaf
 public import HigherToposTheory.Chapter7.TopologicalProperMaps
 public import HigherToposTheory.Chapter7.PointedObjects
 public import HigherToposTheory.Chapter7.PointedGroupObjects
+public import HigherToposTheory.Chapter7.GroupObjectFiniteProducts
 public import HigherToposTheory.Chapter7.PostnikovTowerExtension
 public import HigherToposTheory.Chapter7.CoveringNerveSheafCriterion
 public import HigherToposTheory.Chapter7.FunctorFilteredColimits

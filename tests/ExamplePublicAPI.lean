@@ -1083,3 +1083,18 @@ example : List Lean.Name :=
     ``HigherToposTheory.MarkedSimplicialPresheafDiagram.projectiveTrivialCofibrations,
     ``HigherToposTheory.coherentMarkedStraightening_map_projectiveTrivialCofibration,
     ``HigherToposTheory.identityStraighteningProjectiveLift_kan_exact]
+
+-- GroupObjectFiniteProducts (HTT Proposition 7.2.2.4 and Corollary 7.2.2.5)
+example : List Lean.Name :=
+  [``AdmitsFiniteProducts, ``PreservesFinalObjects, ``PreservesBinaryProducts,
+    ``PreservesFiniteProductDiagrams, ``PreservesFiniteProductDiagrams.preservesFinalObjects,
+    ``PreservesFiniteProductDiagrams.preservesBinaryProducts,
+    ``PreservesFiniteLimitDiagrams.preservesFiniteProductDiagrams,
+    ``IsLeftExact.preservesFiniteProductDiagrams, ``preservesFiniteProductDiagrams_nerveMap,
+    ``admitsFiniteProducts_nerve, ``faceProductSpan, ``faceProductSpan_comp,
+    ``isGroupObject_iff_faceProductSpan, ``isLeftExactAt_of_isFinal,
+    ``IsGroupObject.comp_of_preservesFinalObjects_and_binaryProducts,
+    ``IsGroupObject.comp_of_preservesFiniteProductDiagrams,
+    ``mem_groupObjects_postcomp_of_preservesFiniteProductDiagrams,
+    ``range_groupObjects_postcomp_le, ``groupObjectsMapOfPreservesFiniteProducts,
+    ``groupObjectsMapOfPreservesFiniteProducts_ι]
