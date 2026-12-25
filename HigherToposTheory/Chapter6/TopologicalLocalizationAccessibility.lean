@@ -1,5 +1,6 @@
 module
 
+public import HigherToposTheory.Chapter6.PresentableTruncatedMorphisms
 public import HigherToposTheory.Chapter6.TopologicalLocalizationsPresentable
 
 import HigherToposTheory.Chapter2.CartesianFibrations
@@ -290,16 +291,6 @@ private theorem isColimitDiagram_arrow_of_endpoints {X K : SSet.{u}} [X.Quasicat
   · exact h₁
 
 /-! ### Section 1: Pullbacks commute with small `κ`-filtered colimits in presentable quasicategories -/
-
-/-- Every presentable quasicategory admits pullbacks (`IsCartesianFibration (arrowEndpoint X 1)`),
-in any ambient universe `max (w + 1) v`. -/
-theorem IsPresentableQuasicategory.isCartesianFibration_arrowTarget
-    {X : SSet.{max (w + 1) v}} [X.Quasicategory]
-    (hX : IsPresentableQuasicategory.{w, max (w + 1) v} X) :
-    IsCartesianFibration (arrowEndpoint X 1) := by
-  apply isCartesianFibration_arrowTarget_iff_cospanLimits.2
-  intro p
-  exact hX.exists_isInfinityLimit_of_finite (Λ[2, 2] : SSet.{max (w + 1) v}) p
 
 /-- For an accessible reflective localization `L ⊣ G : P ⇄ X` where `G` preserves small
 `κ`-filtered colimits and `P` has small universal colimits, every small `κ`-filtered shape `K`
