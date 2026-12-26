@@ -87,6 +87,58 @@ public theorem boundedActualComponent_naturality {K T : KanCat.{u}} (f : K ⟶ T
       homMk (homEdge N (spaces.ofKan K)) ≫ homMk (e.map (namedShape J hX a L ha hL haLex hLLex)) :=
   homEdge_naturality _ _
 
+
+set_option backward.isDefEq.respectTransparency false in
+/-- On fixed coordinates, the very same varying comparison intertwines the
+actions of the Kan map transported along the displayed readback isomorphisms. -/
+public theorem boundedActualComponent_fixedMate_naturality {K T : KanCat.{u}} (f : K ⟶ T) :
+    let V := boundedMappingFunctor J X
+    let W := namedShape J hX a L ha hL haLex hLLex
+    let H := boundedActualCoefficientCylinder J hX a L ha hL haLex hLLex
+    let N := boundedNaturalComparison J hX a L ha hL haLex hLLex H
+    let x := spaces.ofKan K
+    let y := spaces.ofKan T
+    let e := spacesEdgeOfHom f
+    ∀ {v₀ v₁ w₀ w₁ : spaces.{u}.HomotopyCategory}
+      (s₀ : HomotopyCategory.mk (V.app (op ⦋0⦌) x) ≅ v₀)
+      (s₁ : HomotopyCategory.mk (V.app (op ⦋0⦌) y) ≅ v₁)
+      (t₀ : HomotopyCategory.mk (W.app (op ⦋0⦌) x) ≅ w₀)
+      (t₁ : HomotopyCategory.mk (W.app (op ⦋0⦌) y) ≅ w₁)
+      (d₀ : v₀ ⟶ w₀) (d₁ : v₁ ⟶ w₁),
+      homMk (homEdge N x) ≫ t₀.hom = s₀.hom ≫ d₀ →
+      homMk (homEdge N y) ≫ t₁.hom = s₁.hom ≫ d₁ →
+      (s₀.inv ≫ homMk (e.map V) ≫ s₁.hom) ≫ d₁ =
+        d₀ ≫ (t₀.inv ≫ homMk (e.map W) ≫ t₁.hom) := by
+  dsimp only
+  intro v₀ v₁ w₀ w₁ s₀ s₁ t₀ t₁ d₀ d₁ h₀ h₁
+  let e := spacesEdgeOfHom f
+  let V := boundedMappingFunctor J X
+  let W := namedShape J hX a L ha hL haLex hLLex
+  have h := boundedActualComponent_naturality J hX a L ha hL haLex hLLex f
+  dsimp only at h
+  change (s₀.inv ≫ homMk (e.map V) ≫ s₁.hom) ≫ d₁ =
+    d₀ ≫ (t₀.inv ≫ homMk (e.map W) ≫ t₁.hom)
+  let N := boundedNaturalComparison J hX a L ha hL haLex hLLex
+    (boundedActualCoefficientCylinder J hX a L ha hL haLex hLLex)
+  have hd₀ : d₀ = s₀.inv ≫ homMk (homEdge N (spaces.ofKan K)) ≫ t₀.hom := by
+    rw [h₀, Iso.inv_hom_id_assoc]
+  have hd₁ : d₁ = s₁.inv ≫ homMk (homEdge N (spaces.ofKan T)) ≫ t₁.hom := by
+    rw [h₁, Iso.inv_hom_id_assoc]
+  rw [hd₀, hd₁]
+  simp only [Category.assoc, Iso.hom_inv_id_assoc]
+  rw [← Category.assoc (homMk (e.map V)), h, Category.assoc]
+
+/-- The chosen local replacement unit is natural on the underlying projective test maps. -/
+public theorem projectiveKanTestCoefficient_unit_naturality
+    (M : ModelCategory (Cᵒᵖ ⥤ SSet.{u}))
+    (dM : letI := M; MorphismProperty.FunctorialFactorizationData
+      (trivialCofibrations (Cᵒᵖ ⥤ SSet.{u})) (fibrations _))
+    {K T : KanCat.{u}} (f : K ⟶ T) :
+    let m := ((projectiveKanTestCoefficient hX).map f).hom
+    let R := letI := M; fibrantReplacement dM
+    m ≫ coefficientUnit M dM T.obj = coefficientUnit M dM K.obj ≫ R.map m := by
+  exact coefficientUnit_naturality M dM f.hom
+
 end
 
 end HigherToposTheory.HoyoisTestSpaceNaturality
