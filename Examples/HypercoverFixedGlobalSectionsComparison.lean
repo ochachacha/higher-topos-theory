@@ -19,31 +19,13 @@ attribute [local instance] kanQuillenModelCategory diagramSimplicialEnrichment
 private def baseTerminal : IsTerminal base :=
   IsTerminal.ofUniqueHom (fun _ => PUnit.unit) (fun _ _ => Subsingleton.elim _ _)
 
-section
-
-variable (M I : ModelCategory (Siteᵒᵖ ⥤ SSet.{0}))
-  (hMcof : letI := M; cofibrations (Siteᵒᵖ ⥤ SSet.{0}) = injectiveCofibrations Siteᵒᵖ SSet.{0})
-  (hMw : letI := M; weakEquivalences (Siteᵒᵖ ⥤ SSet.{0}) = localEquivalences J)
-  (hIcof : letI := I; cofibrations (Siteᵒᵖ ⥤ SSet.{0}) = injectiveCofibrations Siteᵒᵖ SSet.{0})
-  (hIw : letI := I; weakEquivalences (Siteᵒᵖ ⥤ SSet.{0}) = diagramWeakEquivalences Siteᵒᵖ SSet.{0})
-  (dM : letI := M; FunctorialFactorizationData (trivialCofibrations (Siteᵒᵖ ⥤ SSet.{0})) (fibrations _))
-  (dI : letI := I; FunctorialFactorizationData (trivialCofibrations (Siteᵒᵖ ⥤ SSet.{0})) (fibrations _))
-  (F : bifibrantNerve M ⟶ Hypersheaves J)
-  (hF : F ≫ (hypercompletion (Sheaves J)).ι ≫ (SiteSheaves.sheavesOnSite (nerveTopology J)).ι =
-    bifibrantNerveInclusion J M I hMcof hMw hIcof hIw ≫ injectivePresheafComparison Site I hIcof hIw)
-  (heF : SSet.categoricalEquivalences F)
-  (a : presheaves (nerve Site) ⟶ Sheaves J) (L : Sheaves J ⟶ Hypersheaves J)
-  (ha : IsQuasicategoryLeftAdjoint a (SiteSheaves.sheavesOnSite (nerveTopology J)).ι)
-  (hL : IsQuasicategoryLeftAdjoint L (hypercompletion (Sheaves J)).ι)
-  (haLex : IsLeftExact a) (hLLex : IsLeftExact L)
-
-include dI hF heF in
-/-- With the given model data on the two-object site, the fixed Boolean comparison reaches
+/-- With the chosen model data on the two-object site, the fixed Boolean comparison reaches
 the right mapping space from the localized original terminal representable. At its strict
 split cover the false coordinate actually moves under Boolean negation. -/
 theorem boolean_globalSections_comparison :
-    let π := namedGlobalSections J baseTerminal a L ha hL haLex hLLex
-    let x := hypercompleteVertex J M hMcof dM F (representableSSet base)
+    let D := fixedGlobalSectionsSiteData J
+    let π := namedGlobalSections J baseTerminal D.a D.L D.ha D.hL D.haLex D.hLLex
+    let x := hypercompleteVertex J D.M D.hMcof D.dM D.F (representableSSet base)
     let Y := rightMappingSpace x (π.inverseImage.app (op ⦋0⦌) (spaces.ofKan boolTest))
     IsFinal (Hypersheaves J) x ∧
       (∃ (q : simplicialRightCone (IndexNerve (ObjectClass.all J base)).op ⟶ spaces.{0})
@@ -55,10 +37,7 @@ theorem boolean_globalSections_comparison :
       (coefficientTransformation (A := H) flip).app (op (complete cover)) ≠
         (coefficientTransformation (A := H) (𝟙 P)).app (op (complete cover)) := by
   obtain ⟨hx, hY, _, _, q, hq, hc, _, _, _, _, _, _, _, _, _, g, _, _⟩ :=
-    exists_fixedFullSplitGlobalSectionsComparison J base M dM hMcof hMw I hIcof hIw dI
-      F hF heF a L ha hL baseTerminal haLex hLLex boolTest
+    exists_fixedFullSplitGlobalSectionsComparison_of_site J base baseTerminal boolTest
   exact ⟨hx, ⟨q, hq, hc, hY, ⟨g⟩⟩, coefficientTransformation_moves⟩
-
-end
 
 end HigherToposTheory.HoyoisLocalizedComparison
