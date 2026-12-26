@@ -1,0 +1,100 @@
+module
+
+public import HigherToposTheory.Chapter7.BoundedHypercoverFixedReadback
+import all HigherToposTheory.Chapter7.BoundedHypercoverShapeComparison
+import all HigherToposTheory.Chapter5.PresentableAdjointFunctor.ClassifierDescent
+import all HigherToposTheory.Chapter7.HypercoverSplitDisplayedComparison
+import all HigherToposTheory.Chapter7.FilteredDiagonalBaseChange
+import all HigherToposTheory.Chapter6.AdjunctionCounits
+
+/-! Consume the actual fixed-test global-sections maps in the varying pro-space criterion. -/
+
+open CategoryTheory Limits Opposite SSet HomotopicalAlgebra
+open LeanFormalizations.Quasicategories
+open SSet.HomotopyCategory (homMk)
+open scoped Simplicial SSet.modelCategoryQuillen
+
+namespace HigherToposTheory.HoyoisTestSpaceNaturality
+
+open HypercoverInitiality LocalModelStructure StrictHypercoverMapping SliceClassification
+open HypercoverDisplayedColimit HoyoisLocalizedComparison FilteredDiagonalBaseChange
+open HypercoverIndex DerivedHypercoverColimit HoyoisFullDHI
+
+universe u
+
+set_option backward.isDefEq.respectTransparency false
+set_option maxHeartbeats 1200000
+
+noncomputable section
+
+attribute [local instance] kanQuillenModelCategory
+
+variable {C : Type u} [SmallCategory C] (J : GrothendieckTopology C) {X : C}
+  (hX : IsTerminal X)
+  (a : presheaves (nerve C) ⟶ Sheaves J) (L : Sheaves J ⟶ Hypersheaves J)
+  (ha : IsQuasicategoryLeftAdjoint a (SiteSheaves.sheavesOnSite (nerveTopology J)).ι)
+  (hL : IsQuasicategoryLeftAdjoint L (hypercompletion (Sheaves J)).ι)
+  (haLex : IsLeftExact a) (hLLex : IsLeftExact L)
+  (M : ModelCategory (Cᵒᵖ ⥤ SSet.{u}))
+  (dM : letI := M; MorphismProperty.FunctorialFactorizationData
+    (trivialCofibrations (Cᵒᵖ ⥤ SSet.{u})) (fibrations _))
+  (hMcof : letI := M; cofibrations (Cᵒᵖ ⥤ SSet.{u}) = injectiveCofibrations Cᵒᵖ SSet.{u})
+  (hMw : letI := M; weakEquivalences (Cᵒᵖ ⥤ SSet.{u}) = localEquivalences J)
+
+variable (I : ModelCategory (Cᵒᵖ ⥤ SSet.{u}))
+  (hIcof : letI := I; cofibrations (Cᵒᵖ ⥤ SSet.{u}) = injectiveCofibrations Cᵒᵖ SSet.{u})
+  (hIw : letI := I; weakEquivalences (Cᵒᵖ ⥤ SSet.{u}) = diagramWeakEquivalences Cᵒᵖ SSet.{u})
+  (dI : letI := I; MorphismProperty.FunctorialFactorizationData
+    (trivialCofibrations (Cᵒᵖ ⥤ SSet.{u})) (fibrations _))
+  (F : bifibrantNerve M ⟶ Hypersheaves J)
+  (hF : F ≫ (hypercompletion (Sheaves J)).ι ≫ (SiteSheaves.sheavesOnSite (nerveTopology J)).ι =
+    bifibrantNerveInclusion J M I hMcof hMw hIcof hIw ≫ injectivePresheafComparison C I hIcof hIw)
+  (heF : SSet.categoricalEquivalences F)
+
+include dI hF heF in
+/-- Apply the already placed varying detector to the exact full-DHI native maps
+with the displayed split-cocone and actual endpoint readback. -/
+public theorem boundedActualProComparison_isIso_of_nativeReceiver
+    (hSquare : ∀ K : KanCat.{u}, ActualFixedDiagramSquare J hX a L ha hL haLex hLLex M dM hMcof hMw K)
+    (hNative : ∀ (K : KanCat.{u})
+      {q : simplicialRightCone (CoherentHypercoverIndex.IndexNerve (ObjectClass.all J X)).op ⟶ spaces.{u}}
+      (hq : colimitConeDiagram q = coefficientDiagram J X K) (hc : IsColimitDiagram q)
+      (e : Edge (colimitConeApex q) (value M dM (X := X) K)),
+      homMk e = (fullToBoundedColimitIso J X K hq hc).hom ≫
+        (mapHomotopyCategory (spaceColimitFunctor (BoundedCoefficientIndex J X))).map
+          (boundedCoefficientIdentification J X K).hom ≫
+        homMk (comparisonEdge (restrictConstantHomotopy (boundedSplitProjection J X)
+          (comparisonCylinder (X := X) M dM hMcof hMw K))) →
+      ∀ {z : spaces.{u + 1} _⦋0⦌} (b : Edge (liftedAugmentationValue M dM (X := X) K) z),
+        IsEquivalenceEdge (SSet.yonedaEquiv.symm b.edge) →
+        ∀ g : Edge (spacesValueUniverseLift.{u}.app (op ⦋0⦌) (ULift.up (colimitConeApex q))) z,
+          Edge.CompStruct ((edgeULiftUp e).map spacesValueUniverseLift.{u}) b g → IsIso (homMk g)) :
+    IsIso (homMk (boundedActualProComparison J hX a L ha hL haLex hLLex)) := by
+  apply boundedActualProComparison_isIso_of_fixedTests J hX a L ha hL haLex hLLex
+  intro K
+  obtain ⟨_, _, b, hb, q, hq, hc, e, _, _, he, _, _, _, _, _, g, ⟨hg⟩, _, r, hr, hrCol, d, hD, _, hClass⟩ :=
+    exists_fixedFullSplitGlobalSectionsComparison J X M dM hMcof hMw I hIcof hIw dI
+      F hF heF a L ha hL hX haLex hLLex K
+  have hIso := hNative K hq hc e he b hb g hg
+  obtain ⟨s, t, ht⟩ := boundedActualComponent_nativeFromOriginalSplit J hX a L ha hL haLex hLLex
+    M dM hMcof hMw K (hSquare K) hq hc hr hrCol d hD b hb g hClass
+  let n := homEdge (boundedNaturalComparison J hX a L ha hL haLex hLLex
+    (boundedActualCoefficientCylinder J hX a L ha hL haLex hLLex)) (spaces.ofKan K)
+  let U := homotopyCategoryULiftUp.{u + 2} spaces.{u} ⋙ mapHomotopyCategory spacesValueUniverseLift.{u}
+  have : IsIso (U.map (homMk n) ≫ t.hom) := by
+    rw [ht]
+    infer_instance
+  have hMap : IsIso (U.map (homMk n)) := IsIso.of_isIso_comp_right (U.map (homMk n)) t.hom
+  have hLift : IsIso (homMk (edgeULiftUp.{u + 2} n)) := by
+    obtain ⟨hff⟩ := PresentableAdjointFunctor.spacesValueUniverseLift_isFullyFaithful.{u}.ordinary
+    have : IsIso ((mapHomotopyCategory spacesValueUniverseLift.{u}).map
+        (homMk (edgeULiftUp.{u + 2} n))) := by
+      simpa only [U, Functor.comp_map, homotopyCategoryULiftUp_map] using hMap
+    exact hff.isIso_of_isIso_map _
+  have hDown := (homotopyCategoryULiftDown.{u + 2} spaces.{u}).map_isIso (homMk (edgeULiftUp n))
+  rw [homotopyCategoryULiftDown_map] at hDown
+  exact isIso_homMk_of_edge_eq _ n rfl hDown
+
+end
+
+end HigherToposTheory.HoyoisTestSpaceNaturality
