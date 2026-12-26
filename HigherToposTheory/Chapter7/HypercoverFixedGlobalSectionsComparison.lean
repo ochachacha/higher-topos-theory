@@ -5,9 +5,13 @@ import all HigherToposTheory.Chapter7.HypercoverSplitDisplayedComparison
 public import HigherToposTheory.Chapter7.HypercoverGlobalSectionsEndpoint
 public import HigherToposTheory.Chapter1.HomotopyCategoryUniverseLift
 public import HigherToposTheory.Chapter6.CatInfinityLexCocone
+import HigherToposTheory.Chapter1.DiagramModelStructures
+import HigherToposTheory.Chapter1.KanModelStructure
+import HigherToposTheory.Chapter6.LocalModelStructure.ConnectivityComparison
 import all HigherToposTheory.Chapter5.AdjunctionUnitComparison
 import all HigherToposTheory.Chapter6.AdjunctionCounits
 import all HigherToposTheory.Chapter7.FilteredDiagonalBaseChange
+import HigherToposTheory.Chapter7.HypercompletionExistence
 import LeanFormalizations.Quasicategories.KanPullbackHomotopyEquivalence
 
 /-!
@@ -136,14 +140,10 @@ variable (I : ModelCategory (Cᵒᵖ ⥤ SSet.{u}))
   (ha : IsQuasicategoryLeftAdjoint a (SiteSheaves.sheavesOnSite (nerveTopology J)).ι)
   (hL : IsQuasicategoryLeftAdjoint L (hypercompletion (Sheaves J)).ι)
 
-include dI hF heF in
-/-- The fixed full and split DHI global-sections comparison of Hoyois (5.2).
-The source cones are the original-universe colimits. The map into the native
-right mapping space comes from the actual bounded mate. Its class agrees with
-the original split displayed-cocone factor, and both comparisons have the
-original radial-leg equations. -/
-theorem exists_fixedFullSplitGlobalSectionsComparison (hX : IsTerminal X)
-    (haLex : IsLeftExact a) (hLLex : IsLeftExact L) (K : KanCat.{u}) :
+/-- The full and split comparisons into the native global-sections mapping space,
+with the original colimit cones and radial-leg equations. -/
+abbrev FixedFullSplitGlobalSectionsComparison (hX : IsTerminal X)
+    (haLex : IsLeftExact a) (hLLex : IsLeftExact L) (K : KanCat.{u}) : Prop :=
     let π := namedGlobalSections J hX a L ha hL haLex hLLex
     let x := hypercompleteVertex J M hMcof dM F (representableSSet X)
     let Y := rightMappingSpace x (π.inverseImage.app (op ⦋0⦌) (spaces.ofKan K))
@@ -196,8 +196,16 @@ theorem exists_fixedFullSplitGlobalSectionsComparison (hX : IsTerminal X)
                 homMk (displayedConeLeg r hr rfl v) ≫ homMk d =
                   homMk (SliceClassification.homEdge H₀ v) ≫
                     eqToHom (congrArg HomotopyCategory.mk (constMap_app_vertex y v))) ∧
-              homMk g = U.map ((fullToSplitColimitIso J X K s hq hc hr hd).hom ≫ homMk d) ≫ homMk b := by
-  dsimp only
+              homMk g = U.map ((fullToSplitColimitIso J X K s hq hc hr hd).hom ≫ homMk d) ≫ homMk b
+
+include dI hF heF in
+/-- The fixed full and split DHI global-sections comparison of Hoyois (5.2).
+The map into the native right mapping space comes from the actual bounded mate.
+Its class agrees with the original split displayed-cocone factor. -/
+theorem exists_fixedFullSplitGlobalSectionsComparison (hX : IsTerminal X)
+    (haLex : IsLeftExact a) (hLLex : IsLeftExact L) (K : KanCat.{u}) :
+    FixedFullSplitGlobalSectionsComparison J X M dM hMcof hMw F a L ha hL hX haLex hLLex K := by
+  dsimp only [FixedFullSplitGlobalSectionsComparison]
   obtain ⟨hx, hY, b, hb⟩ :=
     exists_globalSectionsEndpoint M I hMcof hMw hIcof hIw dM dI F hF heF a L ha hL hX haLex hLLex K
   obtain ⟨q, hq, hc⟩ := exists_coefficient_colimit J X K
@@ -229,6 +237,78 @@ theorem exists_fixedFullSplitGlobalSectionsComparison (hX : IsTerminal X)
   · rw [hg, ← heU, hEq]
 
 end NativeComparison
+
+/-- The local and injective model presentations and the two reflectors used by the fixed
+global-sections comparison on an ordinary site. -/
+structure FixedGlobalSectionsSiteData {C : Type u} [SmallCategory C]
+    (J : GrothendieckTopology C) where
+  M : ModelCategory (Cᵒᵖ ⥤ SSet.{u})
+  I : ModelCategory (Cᵒᵖ ⥤ SSet.{u})
+  hMcof : letI := M; cofibrations (Cᵒᵖ ⥤ SSet.{u}) = injectiveCofibrations Cᵒᵖ SSet.{u}
+  hMw : letI := M; weakEquivalences (Cᵒᵖ ⥤ SSet.{u}) = localEquivalences J
+  hIcof : letI := I; cofibrations (Cᵒᵖ ⥤ SSet.{u}) = injectiveCofibrations Cᵒᵖ SSet.{u}
+  hIw : letI := I; weakEquivalences (Cᵒᵖ ⥤ SSet.{u}) = diagramWeakEquivalences Cᵒᵖ SSet.{u}
+  dM : letI := M; FunctorialFactorizationData (trivialCofibrations (Cᵒᵖ ⥤ SSet.{u})) (fibrations _)
+  dI : letI := I; FunctorialFactorizationData (trivialCofibrations (Cᵒᵖ ⥤ SSet.{u})) (fibrations _)
+  F : bifibrantNerve M ⟶ Hypersheaves J
+  hF : F ≫ (hypercompletion (Sheaves J)).ι ≫ (SiteSheaves.sheavesOnSite (nerveTopology J)).ι =
+    bifibrantNerveInclusion J M I hMcof hMw hIcof hIw ≫ injectivePresheafComparison C I hIcof hIw
+  heF : SSet.categoricalEquivalences F
+  a : presheaves (nerve C) ⟶ Sheaves J
+  L : Sheaves J ⟶ Hypersheaves J
+  ha : IsQuasicategoryLeftAdjoint a (SiteSheaves.sheavesOnSite (nerveTopology J)).ι
+  hL : IsQuasicategoryLeftAdjoint L (hypercompletion (Sheaves J)).ι
+  haLex : IsLeftExact a
+  hLLex : IsLeftExact L
+
+private theorem hasFunctorialFibrantFactorization {D : Type*} [Category D] [ModelCategory D]
+    (h : IsCombinatorialModelCategory.{u} D) :
+    HasFunctorialFactorization (trivialCofibrations D) (fibrations D) := by
+  let := h.isLocallyPresentable
+  obtain ⟨G, _, hG⟩ := h.exists_generatingTrivialCofibrations
+  rw [hG, ← (trivialCofibrations_eq_weakSaturation_iff_rlp G).1 hG]
+  exact hasFunctorialFactorization_smallObject G
+
+/-- Choose the model and reflector inputs on the original site. The two functorial replacements
+come from small generating trivial cofibrations of the respective model structures. -/
+noncomputable def fixedGlobalSectionsSiteData {C : Type u} [SmallCategory C]
+    (J : GrothendieckTopology C) : FixedGlobalSectionsSiteData J := Classical.choice (by
+  obtain ⟨M, hMcof, hMw, _, hMcomb, _, _, _, _⟩ := exists_localModelStructure_hypercompletion J
+  let : IsLocallyPresentable.{u} SSet.{u} := KanModelStructure.combinatorial.1
+  let : IsSmall.{u} SSet.modelCategoryQuillen.I.{u} := KanModelStructure.combinatorial.2.1
+  have hIgen : SSet.modelCategoryQuillen.I.rlp = trivialFibrations SSet.{u} := by
+    rw [← SSet.rlp_monomorphisms, ← SSet.modelCategoryQuillen.cofibrations_eq, cofibrations_rlp]
+  obtain ⟨I, G, H, _, _, hIcof, hIw, _, hIlocal, hIG, hIH⟩ :=
+    exists_injectiveDiagramModelCategory Cᵒᵖ SSet.{u} SSet.modelCategoryQuillen.I
+      SSet.modelCategoryQuillen.J hIgen SSet.modelCategoryQuillen.fibrations_eq.symm
+  let hIcomb : letI := I; IsCombinatorialModelCategory.{u} (Cᵒᵖ ⥤ SSet.{u}) :=
+    ⟨hIlocal, ⟨G, inferInstance, hIG⟩, ⟨H, inferInstance, hIH⟩⟩
+  let dM := by
+    letI := M
+    let := hasFunctorialFibrantFactorization hMcomb
+    exact functorialFactorizationData (trivialCofibrations (Cᵒᵖ ⥤ SSet.{u})) (fibrations _)
+  let dI := by
+    letI := I
+    let := hasFunctorialFibrantFactorization hIcomb
+    exact functorialFactorizationData (trivialCofibrations (Cᵒᵖ ⥤ SSet.{u})) (fibrations _)
+  obtain ⟨F, hF, heF⟩ :=
+    exists_categoricalEquivalence_hypercompletion_localModel_unconditional J M I hMcof hMw hIcof hIw
+  obtain ⟨a, ha, haLex⟩ := isGeometricPushforward_sheavesOnSite_ι (nerveTopology J)
+  let : (Sheaves J).Quasicategory := fullSubcategory_quasicategory _
+  obtain ⟨L, hL⟩ := IsInfinityTopos.exists_accessibleLeftExactLocalization_hypercompletion
+    (isInfinityTopos_sheavesOnSite (nerveTopology J))
+  exact ⟨⟨M, I, hMcof, hMw, hIcof, hIw, dM, dI, F, hF, heF, a, L, ha, hL.adjunction,
+    haLex, hL.leftExact⟩⟩)
+
+/-- The fixed comparison for any small ordinary site with a terminal object. -/
+theorem exists_fixedFullSplitGlobalSectionsComparison_of_site {C : Type u} [SmallCategory C]
+    (J : GrothendieckTopology C) (X : C) (hX : IsTerminal X) (K : KanCat.{u}) :
+    let D := fixedGlobalSectionsSiteData J
+    FixedFullSplitGlobalSectionsComparison J X D.M D.dM D.hMcof D.hMw D.F
+      D.a D.L D.ha D.hL hX D.haLex D.hLLex K :=
+  let D := fixedGlobalSectionsSiteData J
+  exists_fixedFullSplitGlobalSectionsComparison J X D.M D.dM D.hMcof D.hMw
+    D.I D.hIcof D.hIw D.dI D.F D.hF D.heF D.a D.L D.ha D.hL hX D.haLex D.hLLex K
 
 end
 
