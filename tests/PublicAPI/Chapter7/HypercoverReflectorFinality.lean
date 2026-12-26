@@ -5,8 +5,13 @@ import HigherToposTheory
 open HigherToposTheory.HypercoverFiniteRefinement
 
 example : List Lean.Name :=
-  [``completedHypercoverPresheaf, ``completedHypercoverAugmentation,
+  [``existsUnique_representableSliceMappingTest,
+    ``completedHypercoverPresheaf, ``completedHypercoverAugmentation,
     ``isFinal_completedHypercoverPresheaf, ``isIso_completedHypercoverAugmentation,
     ``projectedHypercoversAreFinal, ``representableSliceSection, ``representableSliceSection_app,
     ``representableSliceAugmentation, ``isPullback_representableSliceAugmentation,
-    ``strictLocalAcyclic_representableSliceAugmentation, ``reflected_representableSliceAugmentation]
+    ``strictLocalAcyclic_representableSliceAugmentation, ``reflected_representableSliceAugmentation,
+    ``representableBaseChangeAugmentation, ``strictLocalAcyclic_representableBaseChangeAugmentation,
+    ``representableSliceRestrictionTargetIso, ``representableSliceRestrictionIso,
+    ``representableSliceRestrictionIso_hom_fst, ``representableSliceRestrictionIso_hom_snd,
+    ``strictLocalAcyclic_restrictRepresentableSliceAugmentation]
