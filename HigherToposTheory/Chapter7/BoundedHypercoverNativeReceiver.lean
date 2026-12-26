@@ -1,6 +1,8 @@
 module
 
 public import HigherToposTheory.Chapter7.BoundedHypercoverFixedReadback
+public import HigherToposTheory.Chapter7.BoundedHypercoverVaryingCospan
+import HigherToposTheory.Chapter7.HypercoverCoherentFixedCospanReadback
 public import HigherToposTheory.Chapter7.HypercoverNativeDegreeZero
 public import HigherToposTheory.Foundations.SimplicialHomotopyGroupRecognition
 import HigherToposTheory.Chapter7.SpacesConnectivity
@@ -123,12 +125,10 @@ private theorem nativeEdge_isIso_of_groups {v : spaces.{u + 1} _⦋0⦌} {B : Ka
   have hWeak := simplicialGeometricWeakEquivalences_of_bijective_homotopyGroups (spacesHom g).hom h₀ hπ
   exact spacesEdgeOfHom_spacesHom g ▸ isIso_homMk_spacesEdgeOfHom_of_weakEquivalence (spacesHom g) hWeak
 
-include dI hF heF in
-/-- Consume the positive groups of the actual native edge. The fixed degree-zero
-theorem applies to that edge through the original split displayed-cocone factor. -/
-public theorem boundedActualProComparison_isIso_of_nativePositive
-    (hSquare : ∀ K : KanCat.{u}, ActualFixedDiagramSquare J hX a L ha hL haLex hLLex M dM hMcof hMw K)
-    (hPositive : ∀ (K : KanCat.{u})
+/-- Bijectivity on every based positive group of the native composite of the
+displayed full colimit mate with its global-sections endpoint equivalence. -/
+public abbrev NativePositiveKanTests : Prop :=
+  ∀ (K : KanCat.{u})
       {q : simplicialRightCone (CoherentHypercoverIndex.IndexNerve (ObjectClass.all J X)).op ⟶ spaces.{u}}
       (hq : colimitConeDiagram q = coefficientDiagram J X K) (hc : IsColimitDiagram q)
       (e : Edge (colimitConeApex q) (value M dM (X := X) K)),
@@ -143,7 +143,14 @@ public theorem boundedActualProComparison_isIso_of_nativePositive
           Edge.CompStruct ((edgeULiftUp e).map spacesValueUniverseLift.{u}) b g →
           ∀ (x : (spaces.vertexEquiv
               (spacesValueUniverseLift.{u}.app (op ⦋0⦌) (ULift.up (colimitConeApex q)))).obj _⦋0⦌) (n : ℕ),
-            Function.Bijective (SimplicialHomotopyGroup.map (n := n + 1) (x := x) (spacesHom g).hom _ rfl)) :
+            Function.Bijective (SimplicialHomotopyGroup.map (n := n + 1) (x := x) (spacesHom g).hom _ rfl)
+
+include dI hF heF in
+/-- Consume the positive groups of the actual native edge. The fixed degree-zero
+theorem applies to that edge through the original split displayed-cocone factor. -/
+public theorem boundedActualProComparison_isIso_of_nativePositive
+    (hSquare : ∀ K : KanCat.{u}, ActualFixedDiagramSquare J hX a L ha hL haLex hLLex M dM hMcof hMw K)
+    (hPositive : NativePositiveKanTests J (X := X) M dM hMcof hMw) :
     IsIso (homMk (boundedActualProComparison J hX a L ha hL haLex hLLex)) := by
   apply boundedActualProComparison_isIso_of_fixedTests J hX a L ha hL haLex hLLex
   intro K
@@ -159,6 +166,30 @@ public theorem boundedActualProComparison_isIso_of_nativePositive
   let n := homEdge (boundedNaturalComparison J hX a L ha hL haLex hLLex
     (boundedActualCoefficientCylinder J hX a L ha hL haLex hLLex)) (spaces.ofKan K)
   exact isIso_homMk_of_lifted_square n s t g ht hIso
+
+
+include dI hF heF in
+/-- The actual map from the hypercomplete shape to the bounded hypercover pro-space
+is an equivalence if its native tests induce bijections on all based positive groups. -/
+public theorem boundedActualProComparison_isIso_of_positiveKanTests
+    (hPositive : NativePositiveKanTests J (X := X) M dM hMcof hMw) :
+    IsIso (homMk (boundedActualProComparison J hX a L ha hL haLex hLLex)) := by
+  apply boundedActualProComparison_isIso_of_nativePositive J hX a L ha hL haLex hLLex
+    M dM hMcof hMw I hIcof hIw dI F hF heF _ hPositive
+  intro K
+  obtain ⟨_, _, _, _, R, _, _⟩ := exists_fixedCoherentCospanReadback J X M I
+    hMcof hMw hIcof hIw dM dI K a L ha hL F hF hX haLex hLLex
+  exact actualFixedDiagramSquare_of_cospan J hX a L ha hL haLex hLLex M dM hMcof hMw K R
+
+/-- The same positive Kan-test criterion with the Book's model and reflector choices on the site. -/
+public theorem boundedActualProComparison_isIso_of_site_positiveKanTests
+    {D : Type u} [SmallCategory D] (J₀ : GrothendieckTopology D) {X₀ : D} (hX₀ : IsTerminal X₀) :
+    let A := fixedGlobalSectionsSiteData J₀
+    NativePositiveKanTests J₀ (X := X₀) A.M A.dM A.hMcof A.hMw →
+      IsIso (homMk (boundedActualProComparison J₀ hX₀ A.a A.L A.ha A.hL A.haLex A.hLLex)) := by
+  let A := fixedGlobalSectionsSiteData J₀
+  exact boundedActualProComparison_isIso_of_positiveKanTests J₀ hX₀ A.a A.L A.ha A.hL A.haLex A.hLLex
+    A.M A.dM A.hMcof A.hMw A.I A.hIcof A.hIw A.dI A.F A.hF A.heF
 
 end
 
