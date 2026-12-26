@@ -1,6 +1,13 @@
 module
 
 public import HigherToposTheory.Chapter7.BoundedHypercoverFixedReadback
+public import HigherToposTheory.Chapter6.LocalModelStructure.ProjectivePresheafComparison
+import all HigherToposTheory.Chapter4.OriginalThinConeHomTest
+import all HigherToposTheory.Chapter6.LocalModelStructure.InjectivePresheafComparison
+import all HigherToposTheory.Chapter6.LocalModelStructure.ProjectivePresheafComparison
+import all HigherToposTheory.Chapter6.LocalModelStructure.StrictPresheafComparison
+import all HigherToposTheory.Chapter4.StrictEnrichedDiagramModel
+import all HigherToposTheory.Chapter7.CompletedHypercoverColimit
 import all HigherToposTheory.Chapter7.BoundedHypercoverFixedReadback
 import all HigherToposTheory.Chapter7.BoundedHypercoverShapeComparison
 import all HigherToposTheory.Chapter7.HypercoverLocalizationCylinder
@@ -12,10 +19,10 @@ import Mathlib.CategoryTheory.LiftingProperties.Adjunction
 # Naturality of the bounded comparison in Kan tests
 -/
 
-open CategoryTheory Limits Opposite SSet HomotopicalAlgebra
+open CategoryTheory Limits Opposite SSet HomotopicalAlgebra MonoidalCategory MonoidalClosed
 open LeanFormalizations.Quasicategories
 open SSet.HomotopyCategory (homMk)
-open scoped Simplicial SSet.modelCategoryQuillen
+open scoped Simplicial SSet.modelCategoryQuillen SimplicialSelfEnrichment
 
 namespace HigherToposTheory.HoyoisTestSpaceNaturality
 
@@ -70,6 +77,78 @@ public theorem projectiveKanTestCoefficient_map_app (hX : IsTerminal X) {K T : K
     (f : K ⟶ T) (j : Cᵒᵖ) :
     ((projectiveKanTestCoefficient hX).map f).hom.app j = f.hom :=
   rfl
+
+
+section ProjectiveNerve
+
+open StrictSimplicialDiagrams EnrichedFunctorCategory
+
+attribute [local instance] diagramSimplicialEnrichment
+
+set_option backward.isDefEq.respectTransparency false
+
+set_option quotPrecheck false
+
+local notation "M" => presheafProjectiveModel C
+local notation "I" => presheafIndex C
+set_option hygiene false in
+local notation "U" => (⊤ : ObjectProperty SSet.{u})
+local notation "T" => bifibrantObjects U
+local notation "P" => bifibrantDiagrams I U
+
+private theorem constantStrictObj (K : SSet.{u}) :
+    (strictToPresheaf C).obj ((nativeEnrichedDiagonal I).obj K) = (Functor.const Cᵒᵖ).obj K := by
+  refine CategoryTheory.Functor.ext (fun _ ↦ rfl) (fun j k f ↦ ?_)
+  simp only [eqToHom_refl, Category.comp_id]
+  ext n t
+  rfl
+
+private theorem constantStrict_bifibrant (hX : IsTerminal X) (K : ObjectProperty.FullSubcategory T) :
+    letI := (M).model
+    P ((nativeEnrichedDiagonal I).obj K.obj) := by
+  have kKan : K.obj.KanComplex := K.property.2.2
+  obtain ⟨hc, hf⟩ := constantCoefficient_bifibrant hX ⟨K.obj, kKan⟩
+  have he : (presheafToStrict C).obj ((Functor.const Cᵒᵖ).obj K.obj) =
+      (nativeEnrichedDiagonal I).obj K.obj := by
+    rw [← constantStrictObj, ← EnrichedFunctor.comp_obj,
+      strictToPresheaf_comp_presheafToStrict]
+    rfl
+  rw [← he]
+  exact ⟨fun _ ↦ trivial, (isCofibrant_projective_iff C _).1 hc, (isFibrant_projective_iff C _).1 hf⟩
+
+/-- The literal enriched constant presheaf takes values in the projectively
+bifibrant diagram category. -/
+public def projectiveKanTestNerve (hX : IsTerminal X) :
+    spaces.{u} ⟶ (letI := (M).model; enrichedNerve (ObjectProperty.FullSubcategory P)) :=
+  letI := (M).model
+  kanBifibrantNerveIso.inv ≫ supportedEnrichedDiagonalNerve I P T (constantStrict_bifibrant hX)
+
+/-- The projective constant diagram induces the actual coherent test functor
+on the whole Kan test space. -/
+public theorem projectiveKanTestNerve_comp (hX : IsTerminal X) :
+    projectiveKanTestNerve hX ≫ projectivePresheafComparison C M = testPresheaf C := by
+  let := (M).model
+  unfold projectiveKanTestNerve projectivePresheafComparison
+  simp only [Category.assoc]
+  change kanBifibrantNerveIso.inv ≫
+    (supportedEnrichedDiagonalNerve I P T (constantStrict_bifibrant hX) ≫
+      restriction I P T _ (coherentRealizationOrdinaryAugmentation Cᵒᵖ)) ≫
+    (projectivePresheafTargetIso C).hom = _
+  rw [restriction_supportedEnrichedDiagonalNerve]
+  apply uncurry_injective
+  unfold testPresheaf HigherToposTheory.FilteredDiagonalBaseChange.diagonalFunctor
+  rw [uncurry_curry]
+  let A := (SSet.uliftFunctor.{u + 1, u}).obj (nerve Cᵒᵖ)
+  let A' := (SSet.uliftFunctor.{u + 1, u}).obj (nerve C).op
+  let i : A ≅ A' := (SSet.uliftFunctor.{u + 1, u}).mapIso (nerveOpIso C)
+  let e := kanBifibrantNerveIso.{u}
+  change uncurry (((e.inv ≫ curry (CartesianMonoidalCategory.snd A _)) ≫
+    (pre i.inv).app _) ≫ (ihom A').map e.hom) = _
+  rw [uncurry_natural_right, uncurry_pre_app, uncurry_natural_left, uncurry_curry]
+  simp only [Category.assoc, CartesianMonoidalCategory.whiskerLeft_snd_assoc,
+    CartesianMonoidalCategory.whiskerRight_snd, Iso.inv_hom_id, Category.comp_id, A']
+
+end ProjectiveNerve
 
 variable (J : GrothendieckTopology C) (hX : IsTerminal X)
   (a : presheaves (nerve C) ⟶ Sheaves J) (L : Sheaves J ⟶ Hypersheaves J)
