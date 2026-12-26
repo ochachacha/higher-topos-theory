@@ -1,0 +1,304 @@
+module
+
+import HigherToposTheory.Chapter1.DiscreteSpaces
+import HigherToposTheory.Chapter6.NToposRemarks
+import HigherToposTheory.Chapter7.HypercompletionExistence
+import HigherToposTheory.Chapter7.HypercoverReflectorFinality
+import Examples.SplitHypercoverResolution
+import LeanFormalizations.Quasicategories.FilteredUniverse
+
+/-!
+# Reflecting the original two-open augmentation
+
+On the open-set site of `Bool`, a split refinement of the two-open cover has no map back
+from the terminal representable. The test follows its original augmentation through the
+pointwise completion and through the chosen left adjoints. On the discrete three-point site,
+we also pass to the slice over the proper two-point open and reflect an augmentation without
+a strict section there. Its restriction to a singleton has a vertex, and the comparison
+over the singleton preserves both the original projection and the augmentation at that vertex.
+-/
+
+open CategoryTheory Limits Opposite SSet TopologicalSpace
+open LeanFormalizations.Quasicategories
+open scoped Simplicial
+
+namespace HigherToposTheory.HypercoverReflectorFinalityExample
+
+open HypercoverFiniteRefinement HypercoverFiniteRefinementExample SplitHypercoverResolutionExample
+open LocalModelStructure StrictLocalLifting
+open SSet.HomotopyCategory (homMk)
+
+local notation "J" => Opens.grothendieckTopology Bool
+local notation "Shv" => SSet.Subcomplex.toSSet (SiteSheaves.sheavesOnSite (nerveTopology J))
+local notation "Hyp" => SSet.Subcomplex.toSSet (hypercompletion Shv)
+
+private theorem twoOpenCompletedAugmentation :
+    ∃ (W : (Opens Bool)ᵒᵖ ⥤ SSet.{0}) (p : W ⟶ G)
+      (a : presheaves (nerve (Opens Bool)) ⟶ Shv) (L : Shv ⟶ Hyp),
+      IsSplitHypercover J p ∧ IsEmpty (G ⟶ W) ∧
+      IsQuasicategoryLeftAdjoint a (SiteSheaves.sheavesOnSite (nerveTopology J)).ι ∧
+      IsQuasicategoryLeftAdjoint L (hypercompletion Shv).ι ∧
+      IsIso (homMk ((completedHypercoverAugmentation p).map (a ≫ L))) ∧
+      IsFinal Hyp ((a ≫ L).app (op ⦋0⦌) (completedHypercoverPresheaf W)) := by
+  obtain ⟨a, ha, _⟩ := exists_topologicalLocalization_sheavesOnSite (nerveTopology J)
+  let : (Shv : SSet.{1}).Quasicategory := fullSubcategory_quasicategory _
+  obtain ⟨L, hL⟩ := (isInfinityTopos_sheavesOnSite
+    (nerveTopology J)).exists_accessibleLeftExactLocalization_hypercompletion
+  obtain ⟨W, p, _, lift, hp, _, _, _⟩ := refinement_exists
+  let hX : IsTerminal (⊤ : Opens Bool) := isTerminalTop
+  exact ⟨W, p, a, L, hp, ⟨refinement_no_global_section lift⟩, ha.adjunction, hL.adjunction,
+    isIso_completedHypercoverAugmentation J hX hp.1 ha.adjunction hL.adjunction ha.leftExact hL.leftExact,
+    isFinal_completedHypercoverPresheaf J hX hp.1 ha.adjunction hL.adjunction ha.leftExact hL.leftExact⟩
+
+private abbrev Interval := (SSet.uliftFunctor.{1, 0}).obj (Δ[1] : SSet.{0})
+
+private noncomputable def projectedInterval {D : SSet.{1}} {x y : D _⦋0⦌} (e : D.Edge x y) :
+    Interval.op ⟶ D.op :=
+  opFunctor.map ((uliftStdIso.{0, 1} ⦋1⦌).hom ≫ SSet.yonedaEquiv.symm e.edge)
+
+private theorem projectedInterval_vertex {D : SSet.{1}} {x y : D _⦋0⦌} (e : D.Edge x y)
+    (v : Interval.op _⦋0⦌) :
+    (projectedInterval e).app (op ⦋0⦌) v = opObjEquiv.symm x ∨
+      (projectedInterval e).app (op ⦋0⦌) v = opObjEquiv.symm y := by
+  let t := SSet.yonedaEquiv.symm e.edge
+  let u := (uliftStdIso.{0, 1} ⦋1⦌).hom.app (op ⦋0⦌) (opObjEquiv v)
+  change opObjEquiv.symm (t.app (op ⦋0⦌) u) = opObjEquiv.symm x ∨
+    opObjEquiv.symm (t.app (op ⦋0⦌) u) = opObjEquiv.symm y
+  have hy : SSet.yonedaEquiv t = e.edge := Equiv.apply_symm_apply _ _
+  obtain ⟨n, hn⟩ := stdSimplex.obj₀Equiv.symm.surjective u
+  fin_cases n
+  · left
+    apply congrArg opObjEquiv.symm
+    rw [← hn]
+    change edgeSource t = x
+    exact (edge_δ_one t).symm.trans ((congrArg (D.δ 1) hy).trans e.src_eq)
+  · right
+    apply congrArg opObjEquiv.symm
+    rw [← hn]
+    change edgeTarget t = y
+    exact (edge_δ_zero t).symm.trans ((congrArg (D.δ 0) hy).trans e.tgt_eq)
+
+private theorem twoOpenProjection :
+    ∃ (W : (Opens Bool)ᵒᵖ ⥤ SSet.{0}) (p : W ⟶ G)
+      (a : presheaves (nerve (Opens Bool)) ⟶ Shv) (L : Shv ⟶ Hyp),
+      IsSplitHypercover J p ∧ IsEmpty (G ⟶ W) ∧
+      ∀ v, IsInitial (Hyp).op
+        ((projectedInterval (completedHypercoverAugmentation p) ≫ opFunctor.map (a ≫ L)).app
+          (op ⦋0⦌) v) := by
+  obtain ⟨a, ha, _⟩ := exists_topologicalLocalization_sheavesOnSite (nerveTopology J)
+  let : (Shv : SSet.{1}).Quasicategory := fullSubcategory_quasicategory _
+  obtain ⟨L, hL⟩ := (isInfinityTopos_sheavesOnSite
+    (nerveTopology J)).exists_accessibleLeftExactLocalization_hypercompletion
+  obtain ⟨W, p, _, lift, hp, _, _, _⟩ := refinement_exists
+  refine ⟨W, p, a, L, hp, ⟨refinement_no_global_section lift⟩, ?_⟩
+  apply projectedHypercoversAreFinal J (show IsTerminal (⊤ : Opens Bool) from isTerminalTop)
+    (projectedInterval (completedHypercoverAugmentation p)) _ ha.adjunction hL.adjunction
+    ha.leftExact hL.leftExact
+  intro v
+  rcases projectedInterval_vertex (completedHypercoverAugmentation p) v with hv | hv
+  · exact ⟨W, p, hp.1, hv⟩
+  · exact ⟨G, 𝟙 G, (Split.id_isSplitHypercover _ J).1, hv⟩
+
+private def twoPoints : Opens (Fin 3) := ⟨{0, 1}, isOpen_discrete _⟩
+
+private def singletonOpen (x : Fin 3) : Opens (Fin 3) := ⟨{x}, isOpen_discrete _⟩
+
+private theorem twoPoints_not_terminal : ¬ Nonempty (IsTerminal twoPoints) := by
+  rintro ⟨h⟩
+  have h₂ := (h.from (⊤ : Opens (Fin 3))).le (Set.mem_univ (2 : Fin 3))
+  simp [twoPoints] at h₂
+
+private def twoPointSieve : Sieve twoPoints where
+  arrows V _ := V ≤ singletonOpen 0 ∨ V ≤ singletonOpen 1
+  downward_closed := fun h g ↦ h.imp g.le.trans g.le.trans
+
+local notation "J₃" => Opens.grothendieckTopology (Fin 3)
+
+private theorem twoPointSieve_strictLocalAcyclic :
+    StrictLocalAcyclic J₃ (sieveSimplicialInclusion twoPointSieve) := by
+  intro n
+  rw [locallyLift_iff_exists]
+  intro T a b _
+  let t : T ⟶ twoPoints :=
+    b.app (op ⦋0⦌) (stdSimplex.objEquiv.symm (SimplexCategory.const _ _ 0))
+  refine ⟨twoPointSieve.pullback t, ?_, ?_⟩
+  · rw [Opens.mem_grothendieckTopology]
+    intro x hx
+    have hx' : x = 0 ∨ x = 1 := by
+      simpa [twoPoints] using t.le hx
+    have hle : singletonOpen x ≤ T := by
+      intro y hy
+      have : y = x := hy
+      simpa only [this] using hx
+    refine ⟨singletonOpen x, homOfLE hle, ?_, rfl⟩
+    change singletonOpen x ≤ singletonOpen 0 ∨ singletonOpen x ≤ singletonOpen 1
+    rcases hx' with rfl | rfl
+    · exact Or.inl le_rfl
+    · exact Or.inr le_rfl
+  · intro V g hg
+    let : Subsingleton (twoPointSieve.functor.obj (op V)) :=
+      inferInstanceAs (Subsingleton {f : V ⟶ twoPoints // twoPointSieve f})
+    let : Subsingleton ((yoneda.obj twoPoints).obj (op V)) :=
+      inferInstanceAs (Subsingleton (V ⟶ twoPoints))
+    exact ⟨constMap (⟨g ≫ t, hg⟩ : twoPointSieve.functor.obj (op V)),
+      hom_ext_const _ _, hom_ext_const _ _⟩
+
+private theorem twoPointSieve_no_vertex {W : (Opens (Fin 3))ᵒᵖ ⥤ SSet.{0}}
+    (r : W ⟶ (twoPointSieve.functor ⋙ Functor.const SimplexCategoryᵒᵖ))
+    (z : (W.obj (op twoPoints)) _⦋0⦌) : False := by
+  have h := ((r.app (op twoPoints)).app (op ⦋0⦌) z).property
+  change twoPoints ≤ singletonOpen 0 ∨ twoPoints ≤ singletonOpen 1 at h
+  rcases h with h | h
+  · have h₁ := h (show (1 : Fin 3) ∈ twoPoints from by simp [twoPoints])
+    simp [singletonOpen] at h₁
+  · have h₀ := h (show (0 : Fin 3) ∈ twoPoints from by simp [twoPoints])
+    simp [singletonOpen] at h₀
+
+local notation "SliceJ" => GrothendieckTopology.over J₃ twoPoints
+local notation "SliceShv" => SSet.Subcomplex.toSSet (SiteSheaves.sheavesOnSite (nerveTopology SliceJ))
+local notation "SliceHyp" => SSet.Subcomplex.toSSet (hypercompletion SliceShv)
+
+/-- Reflect the original moving augmentation on the literal slice over the two-point open. -/
+private theorem properOpenSliceAugmentation :
+    ¬ Nonempty (IsTerminal twoPoints) ∧
+      ∃ (W : (Opens (Fin 3))ᵒᵖ ⥤ SSet.{0}) (p : W ⟶ representableSSet twoPoints)
+        (a : presheaves (nerve (Over twoPoints)) ⟶ SliceShv) (L : SliceShv ⟶ SliceHyp),
+        IsSplitHypercover J₃ p ∧
+        IsEmpty (representableSSet (Over.mk (𝟙 twoPoints)) ⟶
+          pullback (Functor.whiskerLeft (Over.forget twoPoints).op p)
+            (representableSliceSection twoPoints)) ∧
+        IsQuasicategoryLeftAdjoint a (SiteSheaves.sheavesOnSite (nerveTopology SliceJ)).ι ∧
+        IsQuasicategoryLeftAdjoint L (hypercompletion SliceShv).ι ∧
+        IsIso (homMk ((completedHypercoverAugmentation (representableSliceAugmentation p)).map
+          (a ≫ L))) := by
+  obtain ⟨a, ha, _⟩ := exists_topologicalLocalization_sheavesOnSite (nerveTopology SliceJ)
+  let : (SliceShv : SSet.{1}).Quasicategory := fullSubcategory_quasicategory _
+  obtain ⟨L, hL⟩ := (isInfinityTopos_sheavesOnSite
+    (nerveTopology SliceJ)).exists_accessibleLeftExactLocalization_hypercompletion
+  obtain ⟨W, p, r, hp, _⟩ := SplitHypercoverResolution.hasSplitResolutions J₃ twoPoints
+    _ _ twoPointSieve_strictLocalAcyclic
+  have ⟨_, _, he⟩ := reflected_representableSliceAugmentation J₃ hp.1
+    ha.adjunction hL.adjunction ha.leftExact hL.leftExact
+  refine ⟨twoPoints_not_terminal, W, p, a, L, hp, ⟨?_⟩, ha.adjunction, hL.adjunction, he⟩
+  intro s
+  let T := Over.mk (𝟙 twoPoints)
+  exact twoPointSieve_no_vertex r (((s ≫ pullback.fst _ _).app (op T)).app (op ⦋0⦌) (𝟙 T))
+
+private def singletonIntoTwoPoints : singletonOpen 0 ⟶ twoPoints :=
+  homOfLE (by
+    change ({0} : Set (Fin 3)) ⊆ {0, 1}
+    simp)
+
+private abbrev singletonTerminal := Over.mk (𝟙 (singletonOpen 0))
+
+private theorem singletonSlice_has_vertex {V : (Over (singletonOpen 0))ᵒᵖ ⥤ SSet.{0}}
+    {q : V ⟶ representableSSet singletonTerminal}
+    (hq : StrictLocalAcyclic (GrothendieckTopology.over J₃ (singletonOpen 0)) q) :
+    Nonempty ((V.obj (op singletonTerminal)) _⦋0⦌) := by
+  let T := singletonTerminal
+  let hInitial : IsInitial ((boundary 0 : Subcomplex (Δ[0] : SSet.{0})) : SSet.{0}) :=
+    Subcomplex.isInitialBot.ofIso (Subcomplex.eqToIso boundary_zero.symm)
+  obtain ⟨S, hS, hl⟩ := (locallyLift_iff_exists _ _ q).1 (hq 0) T (hInitial.to _)
+    (constMap (𝟙 T)) (hInitial.hom_ext _ _)
+  rw [GrothendieckTopology.mem_over_iff, Opens.mem_grothendieckTopology] at hS
+  obtain ⟨U, g, hg, hz⟩ := hS 0 (by simp [T, singletonTerminal, singletonOpen])
+  have hle : singletonOpen 0 ≤ U := by
+    change ({0} : Set (Fin 3)) ⊆ (U : Set (Fin 3))
+    simpa using hz
+  have hid : S (𝟙 T) := by
+    have h := (Sieve.overEquiv T S).downward_closed hg (homOfLE hle)
+    have he : homOfLE hle ≫ g = 𝟙 T.left := Subsingleton.elim _ _
+    rw [he, Sieve.overEquiv_iff] at h
+    exact (show Over.homMk (𝟙 T.left) = 𝟙 T from Over.mkIdTerminal.hom_ext _ _) ▸ h
+  obtain ⟨lift, _, _⟩ := hl (𝟙 T) hid
+  exact ⟨lift.app (op ⦋0⦌) (stdSimplex.objEquiv.symm (𝟙 _))⟩
+
+/-- On the proper inclusion `{0} ⟶ {0,1}`, the original split hypercover acquires a vertex
+after restriction. Both paths send the vertex to the same point of the original presheaf,
+and the structural arrow read from the restricted augmentation is the given inclusion. -/
+private theorem properOpenSliceAugmentationRestriction :
+    ¬ IsIso singletonIntoTwoPoints ∧
+    ∃ (W : (Opens (Fin 3))ᵒᵖ ⥤ SSet.{0}) (p : W ⟶ representableSSet twoPoints),
+      IsSplitHypercover J₃ p ∧ IsEmpty ((W.obj (op twoPoints)) _⦋0⦌) ∧
+      let f := singletonIntoTwoPoints
+      let T := singletonTerminal
+      let q := representableBaseChangeAugmentation f p
+      let e := representableSliceRestrictionIso f p
+      let fstX := pullback.fst (Functor.whiskerLeft (Over.forget twoPoints).op p)
+        (representableSliceSection twoPoints)
+      let fstY := pullback.fst (Functor.whiskerLeft (Over.forget (singletonOpen 0)).op q)
+        (representableSliceSection (singletonOpen 0))
+      ∃ z : ((pullback (Functor.whiskerLeft (Over.forget (singletonOpen 0)).op q)
+          (representableSliceSection (singletonOpen 0))).obj (op T)) _⦋0⦌,
+        let z' := (e.hom.app (op T)).app (op ⦋0⦌) z
+        let T' := (Over.map f).obj T
+        (fstX.app (op T')).app (op ⦋0⦌) z' =
+          ((fstY ≫ Functor.whiskerLeft (Over.forget (singletonOpen 0)).op
+            (pullback.fst p (Functor.whiskerRight (yoneda.map f)
+              (Functor.const SimplexCategoryᵒᵖ)))).app (op T)).app (op ⦋0⦌) z ∧
+        ((representableSliceAugmentation p).app (op T')).app (op ⦋0⦌) z' =
+          ((representableSliceAugmentation q ≫ (representableSliceRestrictionTargetIso f).hom).app
+            (op T)).app (op ⦋0⦌) z ∧
+        ((representableSliceAugmentation p ≫ representableSliceSection twoPoints).app
+          (op T')).app (op ⦋0⦌) z' = f := by
+  refine ⟨?_, ?_⟩
+  · intro h
+    let := h
+    have h₁ := (inv singletonIntoTwoPoints).le (show (1 : Fin 3) ∈ twoPoints by simp [twoPoints])
+    simp [singletonOpen] at h₁
+  obtain ⟨W, p, r, hp, _⟩ := SplitHypercoverResolution.hasSplitResolutions J₃ twoPoints
+    _ _ twoPointSieve_strictLocalAcyclic
+  let f := singletonIntoTwoPoints
+  let T := singletonTerminal
+  obtain ⟨z⟩ := singletonSlice_has_vertex (strictLocalAcyclic_representableSliceAugmentation J₃
+    (strictLocalAcyclic_representableBaseChangeAugmentation J₃ f hp.1.1))
+  refine ⟨W, p, hp, ⟨twoPointSieve_no_vertex r⟩, z, ?_, ?_, ?_⟩
+  · exact congrArg (fun m ↦ (m.app (op T)).app (op ⦋0⦌) z)
+      (representableSliceRestrictionIso_hom_fst f p)
+  · exact congrArg (fun m ↦ (m.app (op T)).app (op ⦋0⦌) z)
+      (representableSliceRestrictionIso_hom_snd f p)
+  · exact (representableSliceSection_app ((Over.map f).obj T) _ _).trans (Category.id_comp f)
+
+private noncomputable abbrev sliceInclusion : SliceHyp ⟶ presheaves (nerve (Over twoPoints)) :=
+  (hypercompletion SliceShv).ι ≫
+  (SiteSheaves.sheavesOnSite (nerveTopology SliceJ)).ι
+local notation "H" => SimplicialGeometricHomotopyCategory
+local notation "vertex" => SimplicialMap.homotopyEnrichmentVertex
+
+/-- The same augmentation, which has no strict section on the proper open, tests the
+coefficient-unit equation with the constant two-point Kan presheaf on its slice. -/
+private theorem properOpenSliceMappingTest :
+    ∃ (W : (Opens (Fin 3))ᵒᵖ ⥤ SSet.{0}) (p : W ⟶ representableSSet twoPoints)
+      (a : presheaves (nerve (Over twoPoints)) ⟶ SliceShv) (L : SliceShv ⟶ SliceHyp)
+      (η : AdjunctionUnitTransformation (a ≫ L) sliceInclusion),
+      η.IsUnit ∧
+      let R := pullback (Functor.whiskerLeft (Over.forget twoPoints).op p)
+        (representableSliceSection twoPoints)
+      IsEmpty (representableSSet (Over.mk (𝟙 twoPoints)) ⟶ R) ∧
+      let U := completedHypercoverPresheaf R
+      let B := completedHypercoverPresheaf (representableSSet (Over.mk (𝟙 twoPoints)))
+      let K := presheaves.const (nerve (Over twoPoints)) (discreteKan Bool)
+      let z := (a ≫ L).app (op ⦋0⦌) K
+      let e := completedHypercoverAugmentation (representableSliceAugmentation p)
+      ∃ comparison : (vertex _ U ⟶[H] vertex _ K) ⟶
+          (vertex _ ((a ≫ L).app (op ⦋0⦌) B) ⟶[H] vertex _ z),
+        comparison ≫ homotopyHomPrecompose (homotopyEnrichmentEdge (e.map (a ≫ L))) (vertex _ z) =
+          homotopyHomMap (a ≫ L) (x := U) (y := K) rfl rfl ∧
+        comparison ≫ η.geometricHomMap B z ≫
+          homotopyHomPrecompose (homotopyEnrichmentEdge e)
+            (vertex _ (sliceInclusion.app (op ⦋0⦌) z)) =
+          homotopyHomPostcompose (vertex _ U) (homotopyEnrichmentEdge (η.component K)) := by
+  obtain ⟨_, W, p, _, _, hp, hNoSection, _⟩ := properOpenSliceAugmentation
+  obtain ⟨a, ha, _⟩ := exists_topologicalLocalization_sheavesOnSite (nerveTopology SliceJ)
+  let : (SliceShv : SSet.{1}).Quasicategory := fullSubcategory_quasicategory _
+  let : (SliceHyp : SSet.{1}).Quasicategory := fullSubcategory_quasicategory _
+  obtain ⟨L, hL⟩ := (isInfinityTopos_sheavesOnSite
+    (nerveTopology SliceJ)).exists_accessibleLeftExactLocalization_hypercompletion
+  obtain ⟨η, hη⟩ := (isQuasicategoryLeftAdjoint_iff_exists_unitTransformation
+    (a ≫ L) sliceInclusion).1 (isQuasicategoryLeftAdjoint_comp _ _ _ _ ha.adjunction hL.adjunction)
+  obtain ⟨_, _, comparison, hcomparison, _⟩ := existsUnique_representableSliceMappingTest J₃ hp.1
+    ha.adjunction hL.adjunction ha.leftExact hL.leftExact η hη
+    (presheaves.const (nerve (Over twoPoints)) (discreteKan Bool))
+  exact ⟨W, p, a, L, η, hη, hNoSection, comparison, hcomparison⟩
+
+end HigherToposTheory.HypercoverReflectorFinalityExample
