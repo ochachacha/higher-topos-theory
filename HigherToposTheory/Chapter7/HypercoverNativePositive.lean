@@ -96,9 +96,8 @@ abbrev NativeSplitPositiveAt : Prop :=
     (r : HomotopyCategory.mk S ≅ HomotopyCategory.mk S),
     homMk m = r.hom ≫ homMk (originalFullComparison M hMcof hMw dM K) ∧ PositiveBasedBijective m
 
-/-- Recognition on the specified full-DHI edge using the split mate
-for positive groups and the Book component bijection in degree zero. -/
-theorem nativeGlobalSections_isEquivalence_of_splitPositive
+/-- Transport the positive groups of the split mate to the specified full-DHI edge. -/
+theorem nativeGlobalSections_positiveBasedBijective_of_splitPositive
     {w : spaces.{u + 1} _⦋0⦌} {B : KanCat.{u + 1}}
     (j : HomotopyCategory.mk w ≅ HomotopyCategory.mk (originalComparisonSource (J := J) (X := X) K))
     {b : Edge (largeTarget M dM (X := X) K) (spaces.ofKan B)}
@@ -106,7 +105,7 @@ theorem nativeGlobalSections_isEquivalence_of_splitPositive
     {g : Edge w (spaces.ofKan B)}
     (hg : homMk g = j.hom ≫ homMk (originalFullComparison M hMcof hMw dM K) ≫ homMk b)
     (hPositive : NativeSplitPositiveAt M dM hMcof hMw (X := X) K) :
-    IsEquivalenceEdge (SSet.yonedaEquiv.symm g.edge) := by
+    PositiveBasedBijective g := by
   obtain ⟨m, r, hm, hπ⟩ := hPositive
   obtain ⟨i, hi⟩ := exists_edge_of_homotopyCategory_hom (j.hom ≫ r.inv)
   have hiIso : IsIso (homMk i) := hi ▸ inferInstance
@@ -118,9 +117,22 @@ theorem nativeGlobalSections_isEquivalence_of_splitPositive
     rw [hi, hk, hm, Category.assoc, Category.assoc, Iso.inv_hom_id_assoc]
     exact hg.symm
   obtain ⟨hIK⟩ := ArrowHomotopyComparison.compStruct_of_homMk_comp_eq hIK
-  have h₀ := nativeGlobalSections_bijective_components M dM hMcof hMw K j hb hg
   have hK := positiveBasedBijective_comp hMB hπ (positiveBasedBijective_of_iso hbIso)
-  have hG := positiveBasedBijective_comp hIK (positiveBasedBijective_of_iso hiIso) hK
+  exact positiveBasedBijective_comp hIK (positiveBasedBijective_of_iso hiIso) hK
+
+/-- Recognition on the specified full-DHI edge using the split mate
+for positive groups and the Book component bijection in degree zero. -/
+theorem nativeGlobalSections_isEquivalence_of_splitPositive
+    {w : spaces.{u + 1} _⦋0⦌} {B : KanCat.{u + 1}}
+    (j : HomotopyCategory.mk w ≅ HomotopyCategory.mk (originalComparisonSource (J := J) (X := X) K))
+    {b : Edge (largeTarget M dM (X := X) K) (spaces.ofKan B)}
+    (hb : IsEquivalenceEdge (SSet.yonedaEquiv.symm b.edge))
+    {g : Edge w (spaces.ofKan B)}
+    (hg : homMk g = j.hom ≫ homMk (originalFullComparison M hMcof hMw dM K) ≫ homMk b)
+    (hPositive : NativeSplitPositiveAt M dM hMcof hMw (X := X) K) :
+    IsEquivalenceEdge (SSet.yonedaEquiv.symm g.edge) := by
+  have h₀ := nativeGlobalSections_bijective_components M dM hMcof hMw K j hb hg
+  have hG := nativeGlobalSections_positiveBasedBijective_of_splitPositive M dM hMcof hMw K j hb hg hPositive
   let := (spaces.vertexEquiv w).property
   let := B.property
   have hIso := (isIso_homMk_iff_kanWeakEquivalence g).2
