@@ -1,9 +1,12 @@
 module
 
+public import HigherToposTheory.Chapter5.EnrichedHomotopyAdjunction
 public import HigherToposTheory.Chapter7.HypercoverAugmentation
 public import LeanFormalizations.Quasicategories.ExInfinityWeakEquivalence
 public import Mathlib.CategoryTheory.Sites.Over
-import HigherToposTheory.Chapter5.SmallSetLocalityTransfer
+import all HigherToposTheory.Chapter5.AdjointEquivalenceCriterion
+import all HigherToposTheory.Chapter5.LocalizationUnitCriterion
+import all HigherToposTheory.Chapter5.SmallSetLocalityTransfer
 import HigherToposTheory.Chapter5.SubcategoryLimitTransfer
 import all HigherToposTheory.Chapter5.StronglySaturatedLocalEquivalences
 import HigherToposTheory.Chapter6.ToposAdjointFunctors
@@ -405,6 +408,121 @@ theorem strictLocalAcyclic_representableSliceAugmentation (J : GrothendieckTopol
   (strictLocalAcyclic_whiskerOver J hp).of_isPullback fun T ↦
     ((evaluation _ _).obj T).map_isPullback (isPullback_representableSliceAugmentation p)
 
+variable {Y : C}
+
+/-- The original augmentation pulled back along the map `yY ⟶ yX` induced by `f`. -/
+def representableBaseChangeAugmentation (f : Y ⟶ X) (p : P ⟶ representableSSet X) :
+    pullback p (Functor.whiskerRight (yoneda.map f) (Functor.const SimplexCategoryᵒᵖ)) ⟶
+      representableSSet Y :=
+  pullback.snd _ _
+
+/-- Base change along `yY ⟶ yX` retains the strict local lifts on the original site. -/
+theorem strictLocalAcyclic_representableBaseChangeAugmentation (J : GrothendieckTopology C)
+    (f : Y ⟶ X) {p : P ⟶ representableSSet X} (hp : StrictLocalAcyclic J p) :
+    StrictLocalAcyclic J (representableBaseChangeAugmentation f p) :=
+  hp.of_isPullback fun T ↦ ((evaluation _ _).obj T).map_isPullback (IsPullback.of_hasPullback _ _)
+
+/-- The terminal representable of `C/Y` identifies with the restriction of the terminal
+representable of `C/X` along postcomposition with `f`. -/
+def representableSliceRestrictionTargetIso (f : Y ⟶ X) :
+    representableSSet (Over.mk (𝟙 Y)) ≅ (Over.map f).op ⋙ representableSSet (Over.mk (𝟙 X)) :=
+  ((Functor.whiskeringRight _ _ _).obj (Functor.const SimplexCategoryᵒᵖ)).mapIso
+    (NatIso.ofComponents (F := yoneda.obj (Over.mk (𝟙 Y)))
+      (G := (Over.map f).op ⋙ yoneda.obj (Over.mk (𝟙 X))) (fun T ↦ Equiv.toIso
+      { toFun := fun _ ↦ Over.mkIdTerminal.from ((Over.map f).obj T.unop)
+        invFun := fun _ ↦ Over.mkIdTerminal.from T.unop
+        left_inv := fun _ ↦ Over.mkIdTerminal.hom_ext _ _
+        right_inv := fun _ ↦ Over.mkIdTerminal.hom_ext _ _ })
+      (by intro T U g; exact ConcreteCategory.ext_apply fun _ ↦ Over.mkIdTerminal.hom_ext _ _))
+
+private theorem representableSliceRestriction_section (f : Y ⟶ X) :
+    (representableSliceRestrictionTargetIso f).hom ≫
+        Functor.whiskerLeft (Over.map f).op (representableSliceSection X) =
+      representableSliceSection Y ≫ Functor.whiskerLeft (Over.forget Y).op
+        (Functor.whiskerRight (yoneda.map f) (Functor.const SimplexCategoryᵒᵖ)) := by
+  apply NatTrans.ext
+  funext T
+  apply NatTrans.ext
+  funext n
+  apply ConcreteCategory.ext_apply
+  intro t
+  change ((representableSliceSection X).app (op ((Over.map f).obj T.unop))).app n
+      (Over.mkIdTerminal.from ((Over.map f).obj T.unop)) =
+    ((representableSliceSection Y).app (op T.unop)).app n t ≫ f
+  rw [representableSliceSection_app, representableSliceSection_app]
+  rfl
+
+private theorem isPullback_representableSliceBaseChange (f : Y ⟶ X)
+    (p : P ⟶ representableSSet X) :
+    IsPullback
+      (pullback.fst _ _ ≫ Functor.whiskerLeft (Over.forget Y).op (pullback.fst p _))
+      (representableSliceAugmentation (representableBaseChangeAugmentation f p))
+      (Functor.whiskerLeft (Over.forget Y).op p)
+      ((representableSliceRestrictionTargetIso f).hom ≫
+        Functor.whiskerLeft (Over.map f).op (representableSliceSection X)) := by
+  rw [representableSliceRestriction_section]
+  exact (isPullback_representableSliceAugmentation (representableBaseChangeAugmentation f p)).paste_horiz
+    (((Functor.whiskeringLeft _ _ _).obj (Over.forget Y).op).map_isPullback
+      (IsPullback.of_hasPullback p _))
+
+private theorem isPullback_representableSliceRestriction (f : Y ⟶ X)
+    (p : P ⟶ representableSSet X) :
+    IsPullback (Functor.whiskerLeft (Over.map f).op (pullback.fst _ _))
+      (Functor.whiskerLeft (Over.map f).op (representableSliceAugmentation p) ≫
+        (representableSliceRestrictionTargetIso f).inv)
+      (Functor.whiskerLeft (Over.forget Y).op p)
+      ((representableSliceRestrictionTargetIso f).hom ≫
+        Functor.whiskerLeft (Over.map f).op (representableSliceSection X)) := by
+  have h := ((Functor.whiskeringLeft _ _ _).obj (Over.map f).op).map_isPullback
+    (isPullback_representableSliceAugmentation p)
+  exact h.of_iso (Iso.refl _) (Iso.refl _) (representableSliceRestrictionTargetIso f).symm
+    (Iso.refl _) (by simp) (by simp) (by simp; rfl) (by simp)
+
+/-- Passing first to `yY` and then to the slice gives the source of the restricted
+augmentation. This is the canonical comparison of the two pullbacks. -/
+def representableSliceRestrictionIso (f : Y ⟶ X) (p : P ⟶ representableSSet X) :
+    pullback (Functor.whiskerLeft (Over.forget Y).op (representableBaseChangeAugmentation f p))
+      (representableSliceSection Y) ≅
+    (Over.map f).op ⋙ pullback (Functor.whiskerLeft (Over.forget X).op p)
+      (representableSliceSection X) :=
+  (isPullback_representableSliceBaseChange f p).isoIsPullback _ _
+    (isPullback_representableSliceRestriction f p)
+
+/-- The comparison preserves the projection to the original presheaf on `C/Y`. -/
+theorem representableSliceRestrictionIso_hom_fst (f : Y ⟶ X) (p : P ⟶ representableSSet X) :
+    (representableSliceRestrictionIso f p).hom ≫
+        Functor.whiskerLeft (Over.map f).op (pullback.fst _ _) =
+      pullback.fst _ _ ≫ Functor.whiskerLeft (Over.forget Y).op (pullback.fst p _) :=
+  IsPullback.isoIsPullback_hom_fst _ _ _ _
+
+/-- The comparison commutes with the actual augmentations on `C/Y`. -/
+theorem representableSliceRestrictionIso_hom_snd (f : Y ⟶ X) (p : P ⟶ representableSSet X) :
+    (representableSliceRestrictionIso f p).hom ≫
+        Functor.whiskerLeft (Over.map f).op (representableSliceAugmentation p) =
+      representableSliceAugmentation (representableBaseChangeAugmentation f p) ≫
+        (representableSliceRestrictionTargetIso f).hom := by
+  rw [← cancel_mono (representableSliceRestrictionTargetIso f).inv, Category.assoc,
+    Category.assoc, Iso.hom_inv_id, Category.comp_id]
+  exact IsPullback.isoIsPullback_hom_snd _ _ _ _
+
+/-- The actual restricted augmentation has strict local lifts for the slice topology `J.over Y`. -/
+theorem strictLocalAcyclic_restrictRepresentableSliceAugmentation (J : GrothendieckTopology C)
+    (f : Y ⟶ X) {p : P ⟶ representableSSet X} (hp : StrictLocalAcyclic J p) :
+    StrictLocalAcyclic (J.over Y) (Functor.whiskerLeft (Over.map f).op
+      (representableSliceAugmentation p)) := by
+  have h := strictLocalAcyclic_representableSliceAugmentation J
+    (strictLocalAcyclic_representableBaseChangeAugmentation J f hp)
+  have hs : IsPullback (representableSliceRestrictionIso f p).inv
+      (Functor.whiskerLeft (Over.map f).op (representableSliceAugmentation p))
+      (representableSliceAugmentation (representableBaseChangeAugmentation f p))
+      (representableSliceRestrictionTargetIso f).inv :=
+    IsPullback.of_horiz_isIso ⟨by
+      rw [Iso.inv_comp_eq, ← Category.assoc, representableSliceRestrictionIso_hom_snd,
+        Category.assoc, Iso.hom_inv_id, Category.comp_id]⟩
+  exact h.of_isPullback (fE := (representableSliceRestrictionIso f p).inv)
+    (q := (representableSliceRestrictionTargetIso f).inv)
+    fun T ↦ ((evaluation _ _).obj T).map_isPullback hs
+
 local notation "Shv" K => SSet.Subcomplex.toSSet (SiteSheaves.sheavesOnSite (nerveTopology K))
 local notation "Hyp" K => SSet.Subcomplex.toSSet (hypercompletion (Shv K))
 
@@ -431,6 +549,70 @@ theorem reflected_representableSliceAugmentation (J : GrothendieckTopology C)
   exact ⟨hs, ht, isIso_of_final_endpoints _ hs ht⟩
 
 end RepresentableSlice
+
+section RepresentableSliceMapping
+
+local notation "Shv" K => SSet.Subcomplex.toSSet (SiteSheaves.sheavesOnSite (nerveTopology K))
+local notation "Hyp" K => SSet.Subcomplex.toSSet (hypercompletion (Shv K))
+local notation "H" => SimplicialGeometricHomotopyCategory
+local notation "vertex" => SimplicialMap.homotopyEnrichmentVertex
+
+/-- The stage map in Hoyois (5.2) on the actual slice site, in the homotopy category of
+spaces. Restricting it along the reflected augmentation gives the action of the
+composite reflector on mapping spaces.
+Taking its adjoint and restricting along the original augmentation reads back as
+postcomposition with the unit at the coefficient. The target is a mapping space out
+of the reflected terminal representable, which the slice finality theorem makes final. -/
+theorem existsUnique_representableSliceMappingTest (J : GrothendieckTopology C)
+    {X : C} {P : Cᵒᵖ ⥤ SSet.{u}} {p : P ⟶ representableSSet X} (hp : IsHypercover J p)
+    {a : presheaves (nerve (Over X)) ⟶ Shv (J.over X)}
+    {L : (Shv (J.over X)) ⟶ (Hyp (J.over X))}
+    (ha : IsQuasicategoryLeftAdjoint a (SiteSheaves.sheavesOnSite (nerveTopology (J.over X))).ι)
+    (hL : IsQuasicategoryLeftAdjoint L (hypercompletion (Shv (J.over X))).ι)
+    (haLex : IsLeftExact a) (hLLex : IsLeftExact L)
+    (η : AdjunctionUnitTransformation (a ≫ L)
+      ((hypercompletion (Shv (J.over X))).ι ≫ (SiteSheaves.sheavesOnSite (nerveTopology (J.over X))).ι))
+    (hη : η.IsUnit) (K : (presheaves (nerve (Over X))) _⦋0⦌) :
+    let F := a ≫ L
+    let U := completedHypercoverPresheaf
+      (pullback (Functor.whiskerLeft (Over.forget X).op p) (representableSliceSection X))
+    let B := completedHypercoverPresheaf (representableSSet (Over.mk (𝟙 X)))
+    let z := F.app (op ⦋0⦌) K
+    let e := completedHypercoverAugmentation (representableSliceAugmentation p)
+    let restrict := homotopyHomPrecompose (homotopyEnrichmentEdge (e.map F)) (vertex _ z)
+    IsIso restrict ∧ IsIso (η.geometricHomMap B z) ∧
+    ∃! comparison : (vertex _ U ⟶[H] vertex _ K) ⟶
+        (vertex _ (F.app (op ⦋0⦌) B) ⟶[H] vertex _ z),
+      comparison ≫ restrict = homotopyHomMap F (x := U) (y := K) rfl rfl ∧
+      comparison ≫ η.geometricHomMap B z ≫
+        homotopyHomPrecompose (homotopyEnrichmentEdge e) (vertex _ ((
+          (hypercompletion (Shv (J.over X))).ι ≫
+          (SiteSheaves.sheavesOnSite (nerveTopology (J.over X))).ι).app (op ⦋0⦌) z)) =
+        homotopyHomPostcompose (vertex _ U) (homotopyEnrichmentEdge (η.component K)) := by
+  dsimp only
+  let : (Shv (J.over X)).Quasicategory := fullSubcategory_quasicategory _
+  let : (Hyp (J.over X)).Quasicategory := fullSubcategory_quasicategory _
+  let F := a ≫ L
+  let e := completedHypercoverAugmentation (representableSliceAugmentation p)
+  let z := F.app (op ⦋0⦌) K
+  have he := (reflected_representableSliceAugmentation J hp ha hL haLex hLLex).2.2
+  let : IsIso (eEdge (e.map F)) := (isIso_eEdge_iff _).2 he
+  let restrict := eHomWhiskerRight H (eEdge (e.map F)) (eVertex _ z)
+  let : IsIso restrict := isIso_preHom _ _
+  refine ⟨inferInstanceAs (IsIso restrict), η.isIso_geometricHomMap hη _ z, ?_⟩
+  let reflect := homotopyHomMap F (x := completedHypercoverPresheaf
+    (pullback (Functor.whiskerLeft (Over.forget X).op p) (representableSliceSection X)))
+    (y := K) rfl rfl
+  have hfactor : (reflect ≫ inv restrict) ≫ restrict = reflect := by simp
+  refine ⟨reflect ≫ inv restrict, ⟨hfactor, ?_⟩, ?_⟩
+  · change (reflect ≫ inv restrict) ≫ η.geometricHomMap _ z ≫
+      eHomWhiskerRight H (eEdge e) (eVertex _ _) = _
+    rw [← SmallSetLocality.unitHom_precomp η e z, ← Category.assoc, hfactor]
+    exact (postHom_component η _ K).symm
+  · intro comparison h
+    exact (cancel_mono restrict).1 (h.1.trans hfactor.symm)
+
+end RepresentableSliceMapping
 
 end
 
