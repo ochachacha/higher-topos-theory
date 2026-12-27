@@ -211,6 +211,39 @@ example :
   exact ⟨E, nonempty_iso_nativeOuterDomain_at_orbit R periodFourSheaf.val hE V (𝟙 (I.obj V)) trivial,
     nonempty_iso_nativeOuterDomain_at_orbit R periodFourSheaf.val hE U (I.map π₀) trivial⟩
 
+-- The same mate from the original #2326 counit gives the value isomorphisms
+-- at both ends of the noninvertible projection.
+set_option backward.isDefEq.respectTransparency false in
+set_option maxHeartbeats 1000000 in
+example :
+    let e := SiteSheaves.uliftEdge (opEdge (nerve.edgeMk triangle.hom))
+    let F := periodFourSheaf.val
+    let A := (SSet.uliftFunctor.{1,0}).obj (nerve (Total I R)).op
+    let B := (SSet.uliftFunctor.{1,0}).obj (nerve R.arrows.category).op
+    ∃ (E : (ihom A).obj spaces.{0} ⟶ (ihom B).obj spaces.{0})
+      (hE : CoveringSievePlus.IsPointwiseRightExtensionFunctor (orbitOuterIndexMap R) E)
+      (θ : AdjunctionUnitTransformation (opFunctor.map E)
+        (opFunctor.map ((MonoidalClosed.pre (orbitOuterIndexMap R)).app spaces.{0})))
+      (hθ : letI : ((ihom A).obj spaces.{0}).op.Quasicategory :=
+        LeanFormalizations.Quasicategories.quasicategory_op; θ.IsUnit)
+      (h : SSet.Homotopy (nativeOuterDomainDiagram R F)
+        (orbitOuterExtensionDiagram R (nativeOrbitDiagram F) E)),
+      homMk (e.map _) ≫ homMk (homEdge h _) = homMk (homEdge h _) ≫ homMk (e.map _) ∧
+      homMk (homEdge h (orbitOuterVertex R s)) =
+        (orbitOuterNativeIdentityValueIso R F hE θ hθ V (𝟙 (I.obj V)) trivial).hom ∧
+      homMk (homEdge h (orbitOuterVertex R t)) =
+        (orbitOuterNativeIdentityValueIso R F hE θ hθ U (I.map π₀) trivial).hom := by
+  let F := nativeOrbitDiagram periodFourSheaf.val
+  obtain ⟨E, hAdj, hE⟩ := exists_orbitOuterRightExtension R
+  obtain ⟨q, d, hq, hd, hqLim, hdLim, _⟩ := exists_orbitOuterIteratedLimit R F hAdj
+  obtain ⟨θ, hθ, _, _, _, _⟩ := exists_orbitOuterCounitLimitComparison R F hAdj q hq hqLim d hd hdLim
+  obtain ⟨h, hm⟩ := exists_orbitOuterNativeDomainComparison R periodFourSheaf.val θ hθ
+  exact ⟨E, hE, θ, hθ, h, SliceClassification.homEdge_naturality h _,
+    orbitOuterNativeDomainComparison_identity R periodFourSheaf.val hE θ hθ h V (𝟙 (I.obj V))
+      trivial (hm _),
+    orbitOuterNativeDomainComparison_identity R periodFourSheaf.val hE θ hθ h U (I.map π₀)
+      trivial (hm _)⟩
+
 -- The original total counit cone transports along the selected native
 -- counit to a limiting cone on the period-four native round-trip probes.
 set_option backward.isDefEq.respectTransparency false in

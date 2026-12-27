@@ -16,6 +16,19 @@ import all HigherToposTheory.Chapter5.LocallyCocartesianCriterion
 public import HigherToposTheory.Chapter6.SheavesOnDisjointFamilies
 import HigherToposTheory.Chapter6.TopologicalLocalizations.SieveLimitPresheaf
 import LeanFormalizations.Quasicategories.ArrowHomotopyFull
+import all HigherToposTheory.Chapter2.OrdinaryNerveRightMapping
+import all HigherToposTheory.Chapter4.CategoricalIntervals
+import all HigherToposTheory.Chapter6.SheavesOnDisjointFamilies
+import all HigherToposTheory.Chapter1.OppositeEdgeHomotopies
+import LeanFormalizations.Quasicategories.FilteredUniverse
+import all HigherToposTheory.Chapter5.LocalizationColimits
+import all HigherToposTheory.Chapter4.JoinMappingBridgeStructure
+import all HigherToposTheory.Chapter4.LeftKanFactorizationCocartesian
+import all HigherToposTheory.Chapter5.TruncatedObjects
+import all HigherToposTheory.Chapter6.SlicePresentability
+import all HigherToposTheory.Chapter6.SheafPlusCounitMate
+import all HigherToposTheory.Chapter6.SheafPlusIdentityCounit
+import all HigherToposTheory.Chapter6.AdjunctionCounits
 import LeanFormalizations.Quasicategories.HomotopyCategoryEdges
 
 /-! # The native right-extension counit on the original total probes -/
@@ -220,11 +233,296 @@ factorization arrow at every object of the total category. -/
     change liftOp[SieveFactorization.totalProj I R ⋙ I] ≫ d = probes[R] ≫ nativeOrbitRoundTripDiagram F
     rw [liftOp_comp, Category.assoc, nativeOrbitRoundTripDiagram_eq]
 
+/-- The original factorization of an orbit-domain arrow through the identity of its domain. -/
+abbrev orbitOuterIdentityFactorization (a : WielandObj p) (f : (I).obj a ⟶ X) (hf : R f) :
+    SieveFactorization.Total I R :=
+  ⟨R.arrows.categoryMk f hf, CostructuredArrow.mk (𝟙 ((I).obj a))⟩
+
+/-- The total probe vertex of the identity factorization. -/
+abbrev orbitOuterIdentityProbe (a : WielandObj p) (f : (I).obj a ⟶ X) (hf : R f) :
+    A[R] _⦋0⦌ :=
+  ULift.up (opObjEquiv.symm (nerveVertex (orbitOuterIdentityFactorization R a f hf)))
+
+set_option backward.isDefEq.respectTransparency false in
+set_option maxHeartbeats 800000 in
+/-- At the identity factorization the native restriction component is degenerate. -/
+theorem nativeFactorizationRestriction_identity_edge
+    (F : (presheaves (nerve (WielandObj p))) _⦋0⦌)
+    (a : WielandObj p) (f : (I).obj a ⟶ X) (hf : R f) :
+    (homEdge (nativeFactorizationRestriction R F) (orbitOuterIdentityProbe R a f hf)).edge =
+      (Edge.id ((nativeOuterDomainDiagram R F).app (op ⦋0⦌)
+        (orbitOuterVertex R (R.arrows.categoryMk f hf)))).edge := by
+  let b := orbitOuterIdentityFactorization R a f hf
+  let d := presheaves.vertexEquiv (nerve (FiniteSite p)) ((orbitRightExtension p).app (op ⦋0⦌) F)
+  let v : ((U₁).obj (nerve (FiniteSite p)).op) _⦋0⦌ := ULift.up (opObjEquiv.symm (nerveVertex ((I).obj a)))
+  have hv : (nativeOuterDomainDiagram R F).app (op ⦋0⦌)
+      (orbitOuterVertex R (R.arrows.categoryMk f hf)) = d.app (op ⦋0⦌) v := by
+    exact congrArg (fun k : (nerve (FiniteSite p)) _⦋0⦌ ↦
+      d.app (op ⦋0⦌) (ULift.up (opObjEquiv.symm k))) (ComposableArrows.ext₀ rfl)
+  rw [hv, ← Edge.map_id, Edge.map_edge]
+  have hc := congrArg SSet.yonedaEquiv
+    (SliceClassification.homEdge_yoneda (nativeFactorizationRestriction R F)
+      (orbitOuterIdentityProbe R a f hf))
+  rw [Equiv.apply_symm_apply] at hc
+  rw [hc]
+  change d.app (op ⦋1⦌) (ULift.up (opObjEquiv.symm (_ : (nerve (FiniteSite p)) _⦋1⦌))) = _
+  apply congrArg (d.app (op ⦋1⦌))
+  rw [← congrArg Edge.edge (SiteSheaves.uliftEdge_id (opObjEquiv.symm (nerveVertex ((I).obj a)))),
+    ← opEdge_id]
+  have hid : (Edge.id (nerveVertex ((I).obj a))) =
+      nerve.edgeMk (𝟙 ((I).obj a)) := (nerve.edgeMk_id ((I).obj a)).symm
+  rw [hid]
+  apply ULift.ext
+  apply opObjEquiv.injective
+  simp only [SiteSheaves.uliftEdge, opEdge_edge, Equiv.apply_symm_apply]
+  refine ComposableArrows.ext₁ (by rfl) (by rfl) ?_
+  change _ = 𝟙 ((I).obj a) ≫ 𝟙 ((I).obj a) ≫ 𝟙 ((I).obj a)
+  simp only [Category.id_comp]
+  change (SieveFactorization.totalProj I R ⋙ I).map (𝟙 b) ≫ (factorizationLeg R).app b = _
+  rw [CategoryTheory.Functor.map_id, Category.id_comp]
+  rfl
+
+section IdentityProbe
+
+open SieveFactorization (outerProjection Total)
+open Limits
+
+set_option backward.isDefEq.respectTransparency false in
+private theorem outerProjection_map_bijective_into_identity
+    (b : Total I R) (a : WielandObj p) (f : (I).obj a ⟶ X) (hf : R f) :
+    Function.Bijective (fun g : b ⟶ orbitOuterIdentityFactorization R a f hf ↦
+      (outerProjection I R).map g) := by
+  let t : IsTerminal (CostructuredArrow.mk (𝟙 ((I).obj a)) :
+      CostructuredArrow I ((I).obj a)) := CostructuredArrow.mkIdTerminal
+  constructor
+  · intro g h hgh
+    have hb : g.base = h.base := hgh
+    refine Grothendieck.ext g h hb ?_
+    exact t.hom_ext _ _
+  · intro g
+    exact ⟨⟨g, t.from _⟩, rfl⟩
+
+set_option backward.isDefEq.respectTransparency false in
+private theorem isIso_nerveRightMappingMap_of_bijective {C J : Type} [SmallCategory C]
+    [SmallCategory J] (P : C ⥤ J) (a b : C)
+    (h : Function.Bijective (fun f : a ⟶ b ↦ P.map f)) :
+    IsIso (HigherToposTheory.rightMappingSpaceMap (nerveMap P) (nerveVertex a) (nerveVertex b)) := by
+  let e := Equiv.ofBijective (fun f : a ⟶ b ↦ P.map f) h
+  let c := ordinaryNerveHomConstantMap P a b
+  let : IsIso c := by
+    let (n : SimplexCategoryᵒᵖ) : IsIso (c.app n) := by
+      apply (isIso_iff_bijective _).2
+      change Function.Bijective (fun g : ULift.{0} (a ⟶ b) ↦
+        (ULift.up (e g.down) : ULift.{0} (P.obj a ⟶ P.obj b)))
+      exact (Equiv.ulift.trans (e.trans Equiv.ulift.symm)).bijective
+    exact NatIso.isIso_of_isIso_app c
+  have hc := ordinaryNerveRightMappingIso_naturality P a b
+  let : IsIso (ordinaryNerveRightMappingMap P a b ≫
+      (ordinaryNerveRightMappingIso (P.obj a) (P.obj b)).hom) := hc.symm ▸ inferInstance
+  have hm := IsIso.of_isIso_comp_right (ordinaryNerveRightMappingMap P a b)
+    (ordinaryNerveRightMappingIso (P.obj a) (P.obj b)).hom
+  let eq := congrArg₂ (fun x y ↦ HigherToposTheory.rightMappingSpace x y)
+    (nerveMap_app_mk₀ P a) (nerveMap_app_mk₀ P b)
+  let m := HigherToposTheory.rightMappingSpaceMap (nerveMap P) (nerveVertex a) (nerveVertex b)
+  have hEq : ordinaryNerveRightMappingMap P a b = m ≫ eqToHom eq := rfl
+  let : IsIso (m ≫ eqToHom eq) := hEq ▸ hm
+  exact IsIso.of_isIso_comp_right m (eqToHom eq)
+
+set_option backward.isDefEq.respectTransparency false in
+set_option maxHeartbeats 800000 in
+private theorem isIso_outerIndexOpposite_rightMapping
+    (a : WielandObj p) (f : (I).obj a ⟶ X) (hf : R f) (x : (A[R]).op _⦋0⦌) :
+    IsIso (LeanFormalizations.Quasicategories.rightMappingSpaceMap (opFunctor.map (orbitOuterIndexMap R)) x
+      (opObjEquiv.symm (orbitOuterIdentityProbe R a f hf))) := by
+  let P := outerProjection I R
+  let b := orbitOuterIdentityFactorization R a f hf
+  let δ := opFunctor.map (orbitOuterIndexMap R)
+  let u := CoveringSievePlus.doubleOppositeIndexIso (nerve (Total I R))
+  let v := CoveringSievePlus.doubleOppositeIndexIso (nerve R.arrows.category)
+  let y : (A[R]).op _⦋0⦌ := opObjEquiv.symm (orbitOuterIdentityProbe R a f hf)
+  let m := HigherToposTheory.rightMappingSpaceMap δ x y
+  have hs : δ ≫ v.hom = u.hom ≫ (U₁).map (nerveMap P) := by
+    change (U₁).map (opFunctor.map (opFunctor.map (nerveMap P))) ≫
+        (U₁).map (opFunctorCompOpFunctorIso.hom.app _) =
+      (U₁).map (opFunctorCompOpFunctorIso.hom.app _) ≫ (U₁).map (nerveMap P)
+    rw [← Functor.map_comp, ← Functor.map_comp]
+    exact congrArg ((U₁).map) (opFunctorCompOpFunctorIso.hom.naturality (nerveMap P))
+  let z := nerveEquiv (u.hom.app (op ⦋0⦌) x).down
+  have hx : u.hom.app (op ⦋0⦌) x = ULift.up (nerveVertex z) := by
+    dsimp only [z, nerveVertex]
+    rw [Equiv.symm_apply_apply]
+    rfl
+  have hy : u.hom.app (op ⦋0⦌) y = ULift.up (nerveVertex b) := rfl
+  let : IsIso (HigherToposTheory.rightMappingSpaceMap (nerveMap P) (nerveVertex z) (nerveVertex b)) :=
+    isIso_nerveRightMappingMap_of_bijective P z b (outerProjection_map_bijective_into_identity R z a f hf)
+  have hLift := liftRightMappingIso_naturality.{0,1} (nerveMap P) (nerveVertex z) (nerveVertex b)
+  let : IsIso ((liftRightMappingIso.{0,1} (nerveVertex z) (nerveVertex b)).hom ≫
+      HigherToposTheory.rightMappingSpaceMap ((U₁).map (nerveMap P))
+        (ULift.up (nerveVertex z)) (ULift.up (nerveVertex b))) := hLift ▸ inferInstance
+  let hUp := IsIso.of_isIso_comp_left (liftRightMappingIso.{0,1} (nerveVertex z) (nerveVertex b)).hom
+    (HigherToposTheory.rightMappingSpaceMap ((U₁).map (nerveMap P))
+      (ULift.up (nerveVertex z)) (ULift.up (nerveVertex b)))
+  let : IsIso (HigherToposTheory.rightMappingSpaceMap ((U₁).map (nerveMap P))
+      (u.hom.app (op ⦋0⦌) x) (u.hom.app (op ⦋0⦌) y)) := by
+    rw [hx, hy]
+    exact hUp
+  let : IsIso (HigherToposTheory.rightMappingSpaceMap u.hom x y) :=
+    isIso_rightMappingSpaceMap_of_iso u x y
+  let : IsIso (HigherToposTheory.rightMappingSpaceMap v.hom (δ.app (op ⦋0⦌) x)
+      (δ.app (op ⦋0⦌) y)) := isIso_rightMappingSpaceMap_of_iso v _ _
+  have hm : IsIso m := by
+    have hc : IsIso (HigherToposTheory.rightMappingSpaceMap (u.hom ≫ (U₁).map (nerveMap P)) x y) := by
+      rw [HigherToposTheory.rightMappingSpaceMap_comp]
+      infer_instance
+    have hh : IsIso (HigherToposTheory.rightMappingSpaceMap (δ ≫ v.hom) x y) := hs.symm ▸ hc
+    rw [HigherToposTheory.rightMappingSpaceMap_comp] at hh
+    let := hh
+    exact IsIso.of_isIso_comp_right m
+      (HigherToposTheory.rightMappingSpaceMap v.hom (δ.app (op ⦋0⦌) x) (δ.app (op ⦋0⦌) y))
+  have h := rightMappingSpaceIso_naturality δ x y
+  let : IsIso (m ≫ (rightMappingSpaceIso (δ.app (op ⦋0⦌) x) (δ.app (op ⦋0⦌) y)).hom) := by
+    let := hm
+    infer_instance
+  have hh : IsIso ((rightMappingSpaceIso x y).hom ≫
+      LeanFormalizations.Quasicategories.rightMappingSpaceMap δ x y) := h ▸ inferInstance
+  exact IsIso.of_isIso_comp_left (rightMappingSpaceIso x y).hom _
+
+end IdentityProbe
+
 open LeanFormalizations.Quasicategories (exists_edge_of_homotopyCategory_hom)
 open LeanFormalizations.Quasicategories.ArrowHomotopyComparison (compStruct_of_homMk_comp_eq)
 open CoveringSievePlus (homotopyFunctionEdge evalFunctionEdge_compStruct)
 
 local notation "L[" r "]" => (MonoidalClosed.pre (orbitOuterIndexMap r)).app D
+
+section IdentityCounit
+
+open CoveringSievePlus
+open LeanFormalizations.Quasicategories (quasicategory_op quasicategory_ulift_iff
+  yonedaEquiv_opEdgeMap opEdgeMap opEdgeMap_comp)
+
+set_option backward.isDefEq.respectTransparency false in
+set_option maxHeartbeats 1600000 in
+/-- The actual outer right Kan counit is invertible when evaluated at the
+identity factorization of an orbit-domain arrow. -/
+theorem isIso_orbitOuterCounit_identity
+    (F : orbitIndex[p] ⟶ D)
+    {E : (ihom A[R]).obj D ⟶ (ihom B[R]).obj D}
+    (hE : IsPointwiseRightExtensionFunctor (orbitOuterIndexMap R) E)
+    (θ : AdjunctionUnitTransformation (opFunctor.map E) (opFunctor.map L[R]))
+    (hθ : letI : ((ihom A[R]).obj D).op.Quasicategory := quasicategory_op; θ.IsUnit)
+    (a : WielandObj p) (f : (I).obj a ⟶ X) (hf : R f) :
+    IsIso (homMk (homEdge (orbitOuterCounitHomotopy R F θ.opCounit)
+      (orbitOuterIdentityProbe R a f hf))) := by
+  let A := A[R]
+  let B := B[R]
+  let : A.Quasicategory := (quasicategory_ulift_iff _).2 quasicategory_op
+  let : B.Quasicategory := (quasicategory_ulift_iff _).2 quasicategory_op
+  let : A.op.Quasicategory := quasicategory_op
+  let : B.op.Quasicategory := quasicategory_op
+  let : (D).op.Quasicategory := quasicategory_op
+  let : ((ihom A).obj D).op.Quasicategory := quasicategory_op
+  let : ((ihom B).obj D).op.Quasicategory := quasicategory_op
+  let : FunctorToTypes.Small.{0} A := fun _ ↦ small_ulift _
+  let : FunctorToTypes.Small.{0} B := fun _ ↦ small_ulift _
+  let : FunctorToTypes.Small.{0} A.op := CoveringSievePlus.small_op _
+  let : FunctorToTypes.Small.{0} B.op := CoveringSievePlus.small_op _
+  let v := orbitOuterIdentityProbe R a f hf
+  let x := opObjEquiv.symm v
+  let G := orbitFactorizationDiagram R F
+  let g := functionSpaceVertexEquiv A D G
+  let g' := opObjEquiv.symm g
+  let k := (opFunctor.map E).app (op ⦋0⦌) g'
+  let δ := opFunctor.map (orbitOuterIndexMap R)
+  let U := functionSpaceOpIso A D
+  let V := functionSpaceOpIso B D
+  let r := (MonoidalClosed.pre δ).app (D).op
+  let Q := mapHomotopyCategory (evalAtVertex x (D).op)
+  obtain ⟨H, hSource, _, w, _⟩ := hE G
+  let e := LeftExtension.ofCylinder H rfl
+  have he : e.IsLeftKan := by
+    change IsLeftKanExtensionAlong ((LeftExtension.cylinderEquiv.symm ⟨H, rfl⟩).toCylinder)
+    have hs := congrArg Subtype.val (LeftExtension.cylinderEquiv.apply_symm_apply ⟨H, rfl⟩)
+    change (LeftExtension.cylinderEquiv.symm ⟨H, rfl⟩).toCylinder = H at hs
+    rw [hs]
+    exact ⟨w⟩
+  let src := functionSpaceVertexEquiv A.op (D).op (LeftExtensionCylinder.sourceIn δ ≫ H)
+  let dst := functionSpaceVertexEquiv B.op (D).op (LeftExtensionCylinder.targetIn δ ≫ H)
+  let c : HomotopyCategory.mk src ⟶ (mapHomotopyCategory r).obj (HomotopyCategory.mk dst) :=
+    homMk e.edge
+  have hSrc : src = U.hom.app (op ⦋0⦌) g' := by
+    dsimp only [src, g', g]
+    rw [hSource, functionSpaceOpIso_vertex]
+  have hr : mapHomotopyCategory (opFunctor.map L[R]) ⋙ mapHomotopyCategory U.hom =
+      mapHomotopyCategory V.hom ⋙ mapHomotopyCategory r := by
+    have hh : hoFunctor.map (opFunctor.map L[R]) ≫ hoFunctor.map U.hom =
+        hoFunctor.map V.hom ≫ hoFunctor.map r := by
+      rw [← hoFunctor.map_comp, ← hoFunctor.map_comp, functionSpaceOpIso_pre]
+    exact congrArg Cat.Hom.toFunctor hh
+  let i := eqToHom (congrArg HomotopyCategory.mk hSrc)
+  let j := eqToHom (Functor.congr_obj hr (HomotopyCategory.mk k))
+  let ε := (θ.component g').map U.hom
+  let ε' : HomotopyCategory.mk src ⟶ (mapHomotopyCategory r).obj
+      ((mapHomotopyCategory V.hom).obj (HomotopyCategory.mk k)) := i ≫ homMk ε ≫ j
+  have hε (z : ((ihom B.op).obj (D).op).HomotopyCategory) :
+      Function.Bijective (fun m : _ ⟶ z ↦ ε' ≫ (mapHomotopyCategory r).map m) :=
+    universalArrow_change_source _ (congrArg HomotopyCategory.mk hSrc) _
+      (universalUnit_map θ hθ U V r hr g') z
+  have hc (z : ((ihom B.op).obj (D).op).HomotopyCategory) :
+      Function.Bijective (fun m : _ ⟶ z ↦ c ≫ (mapHomotopyCategory r).map m) := by
+    obtain ⟨z, rfl⟩ := HomotopyCategory.objEquiv.symm.surjective z
+    exact cylinderPrism_universal δ @exists_colimitDiagram_spaces_op H ⟨w⟩ z
+  obtain ⟨α, hα⟩ := compareUniversalArrows (mapHomotopyCategory r) c ε' hc hε
+  have hcEval : IsIso (Q.map c) := by
+    rw [show Q.map c = homMk (e.edge.map (evalAtVertex x (D).op)) from rfl]
+    have hpt := e.isIso_component_of_isLeftKan he x fun z ↦ by
+      let := isIso_outerIndexOpposite_rightMapping R a f hf z
+      exact Functor.map_isIso _ _
+    apply isIso_homMk_of_edge_eq _ _ _ hpt
+    change SSet.yonedaEquiv (e.componentMap x) = (e.edge.map (evalAtVertex x (D).op)).edge
+    rw [LeftExtension.componentMap]
+    exact (congrArg SSet.yonedaEquiv (CoveringSievePlus.evaluatedFunctionEdge e.edge x)).symm.trans
+      (Equiv.apply_symm_apply _ _)
+  have hεEval : IsIso (Q.map ε') := by
+    let := hcEval
+    have hh := congrArg Q.map hα
+    rw [Functor.map_comp] at hh
+    let : IsIso (Q.map ε' ≫ Q.map ((mapHomotopyCategory r).map α.hom)) := hh.symm ▸ hcEval
+    exact IsIso.of_isIso_comp_right _ (Q.map ((mapHomotopyCategory r).map α.hom))
+  have hEval : IsIso (homMk (ε.map (evalAtVertex x (D).op))) := by
+    change IsIso (Q.map (i ≫ homMk ε ≫ j)) at hεEval
+    rw [Functor.map_comp, Functor.map_comp] at hεEval
+    let := hεEval
+    have hi := IsIso.of_isIso_comp_left (Q.map i) (Q.map (homMk ε) ≫ Q.map j)
+    let := hi
+    exact IsIso.of_isIso_comp_right (Q.map (homMk ε)) (Q.map j)
+  let o := homEdge (orbitOuterCounitHomotopy R F θ.opCounit) v
+  have hedge : SSet.yonedaEquiv.symm (ε.map (evalAtVertex x (D).op)).edge =
+      opEdgeMap (SSet.yonedaEquiv.symm o.edge) := by
+    rw [CoveringSievePlus.evaluatedFunctionEdge]
+    have hp := SliceClassification.opEdge_homEdge_opCounit θ g
+    have hPrism : uncurry (SSet.yonedaEquiv.symm ε.edge) =
+        (LeftExtensionCylinder.oppositePrismIso A).inv ≫
+          opFunctor.map (orbitOuterCounitHomotopy R F θ.opCounit).h := by
+      dsimp only [ε]
+      rw [Edge.map_edge, ← hp, ← Edge.map_edge]
+      exact (CoveringSievePlus.presheafOpIso_edge (homEdge θ.opCounit g)).trans
+        (congrArg (fun k ↦ (LeftExtensionCylinder.oppositePrismIso A).inv ≫ opFunctor.map k)
+          (orbitOuterCounitHomotopy_cylinder R F θ.opCounit).symm)
+    have hI : IntervalCorrespondence.intervalEdge x ≫ (LeftExtensionCylinder.oppositePrismIso A).inv =
+        opEdgeMap (IntervalCorrespondence.intervalEdge v) := by
+      change IntervalCorrespondence.intervalEdge (opObjEquiv.symm v) ≫ _ = _
+      rw [← HigherToposTheory.opPrismIso_edge v, Category.assoc, Iso.hom_inv_id, Category.comp_id]
+    rw [hPrism, ← Category.assoc, hI, ← opEdgeMap_comp]
+    exact congrArg opEdgeMap (SliceClassification.homEdge_yoneda _ v).symm
+  apply isIso_of_isIso_opEdge
+  have h := congrArg SSet.yonedaEquiv hedge
+  rw [Equiv.apply_symm_apply] at h
+  have hy := yonedaEquiv_opEdgeMap (SSet.yonedaEquiv.symm o.edge)
+  rw [Equiv.apply_symm_apply] at hy
+  exact isIso_homMk_of_edge_eq _ _ (h.trans hy) hEval
+
+end IdentityCounit
 
 set_option backward.isDefEq.respectTransparency false in
 set_option maxHeartbeats 1200000 in
@@ -297,6 +595,95 @@ theorem exists_orbitOuterNativeDomainComparison
     (nativeFactorizationRestriction R F) (homotopyPrecomp probes[R] (nativeOrbitCounitHomotopy F))
   obtain ⟨h, hh⟩ := exists_outerCounitMate R (nativeOrbitDiagram F) (nativeOuterDomainDiagram R F) θ hθ n
   exact ⟨h, fun a ↦ (hh a).trans (hn a).symm⟩
+
+private theorem orbitOuterIdentityProbe_project
+    (a : WielandObj p) (f : (I).obj a ⟶ X) (hf : R f) :
+    (probes[R]).app (op ⦋0⦌) (orbitOuterIdentityProbe R a f hf) =
+      OrdinaryPresheafDensity.siteVertex a := by
+  apply ULift.ext
+  change opObjEquiv.symm ((nerveMap (SieveFactorization.totalProj I R)).app (op ⦋0⦌)
+    (nerveVertex (orbitOuterIdentityFactorization R a f hf))) = opObjEquiv.symm (nerveVertex a)
+  exact congrArg opObjEquiv.symm (ComposableArrows.ext₀ rfl)
+
+set_option backward.isDefEq.respectTransparency false in
+private theorem nativeOuterDomain_identity_value
+    (F : (presheaves (nerve (WielandObj p))) _⦋0⦌)
+    (a : WielandObj p) (f : (I).obj a ⟶ X) (hf : R f) :
+    (nativeOuterDomainDiagram R F).app (op ⦋0⦌) (orbitOuterVertex R (R.arrows.categoryMk f hf)) =
+      (orbitFactorizationDiagram R (nativeOrbitRoundTripDiagram F)).app (op ⦋0⦌)
+        (orbitOuterIdentityProbe R a f hf) := by
+  change _ = (nativeOrbitRoundTripDiagram F).app (op ⦋0⦌)
+    ((probes[R]).app (op ⦋0⦌) (orbitOuterIdentityProbe R a f hf))
+  rw [orbitOuterIdentityProbe_project, nativeOrbitRoundTripDiagram_eq]
+  let d := presheaves.vertexEquiv (nerve (FiniteSite p)) ((orbitRightExtension p).app (op ⦋0⦌) F)
+  exact congrArg (fun k : (nerve (FiniteSite p)) _⦋0⦌ ↦
+    d.app (op ⦋0⦌) (ULift.up (opObjEquiv.symm k))) (ComposableArrows.ext₀ rfl)
+
+set_option backward.isDefEq.respectTransparency false in
+set_option maxHeartbeats 850000 in
+/-- The value isomorphism at an orbit-domain arrow uses the original native
+counit and the inverse of the actual outer counit at the identity factorization. -/
+@[no_expose] def orbitOuterNativeIdentityValueIso
+    (F : (presheaves (nerve (WielandObj p))) _⦋0⦌)
+    {E : (ihom A[R]).obj D ⟶ (ihom B[R]).obj D}
+    (hE : CoveringSievePlus.IsPointwiseRightExtensionFunctor (orbitOuterIndexMap R) E)
+    (θ : AdjunctionUnitTransformation (opFunctor.map E) (opFunctor.map L[R]))
+    (hθ : letI : ((ihom A[R]).obj D).op.Quasicategory :=
+      LeanFormalizations.Quasicategories.quasicategory_op; θ.IsUnit)
+    (a : WielandObj p) (f : (I).obj a ⟶ X) (hf : R f) :
+    let s := orbitOuterVertex R (R.arrows.categoryMk f hf)
+    HomotopyCategory.mk ((nativeOuterDomainDiagram R F).app (op ⦋0⦌) s) ≅
+      HomotopyCategory.mk ((orbitOuterExtensionDiagram R (nativeOrbitDiagram F) E).app (op ⦋0⦌) s) := by
+  let o := homEdge (orbitOuterCounitHomotopy R (nativeOrbitDiagram F) θ.opCounit)
+    (orbitOuterIdentityProbe R a f hf)
+  let v := orbitOuterIdentityProbe R a f hf
+  let n := homEdge (homotopyPrecomp probes[R] (nativeOrbitCounitHomotopy F)) v
+  let : IsIso (homMk o) := isIso_orbitOuterCounit_identity R (nativeOrbitDiagram F) hE θ hθ a f hf
+  let : IsIso (homMk n) := by
+    dsimp only [n]
+    rw [SliceClassification.homEdge_homotopyPrecomp]
+    exact isIso_nativeOrbitCounitHomotopy_component F _
+  exact eqToIso (congrArg HomotopyCategory.mk (nativeOuterDomain_identity_value R F a f hf)) ≪≫
+    asIso (homMk n) ≪≫ (asIso (homMk o)).symm
+
+set_option backward.isDefEq.respectTransparency false in
+set_option maxHeartbeats 950000 in
+/-- Every comparison satisfying the original mate equation evaluates at an
+orbit domain to the value isomorphism built from the two actual counits. -/
+theorem orbitOuterNativeDomainComparison_identity
+    (F : (presheaves (nerve (WielandObj p))) _⦋0⦌)
+    {E : (ihom A[R]).obj D ⟶ (ihom B[R]).obj D}
+    (hE : CoveringSievePlus.IsPointwiseRightExtensionFunctor (orbitOuterIndexMap R) E)
+    (θ : AdjunctionUnitTransformation (opFunctor.map E) (opFunctor.map L[R]))
+    (hθ : letI : ((ihom A[R]).obj D).op.Quasicategory :=
+      LeanFormalizations.Quasicategories.quasicategory_op; θ.IsUnit)
+    (h : SSet.Homotopy (nativeOuterDomainDiagram R F)
+      (orbitOuterExtensionDiagram R (nativeOrbitDiagram F) E))
+    (a : WielandObj p) (f : (I).obj a ⟶ X) (hf : R f)
+    (hm : let v := orbitOuterIdentityProbe R a f hf
+      homMk (homEdge (homotopyPrecomp (orbitOuterIndexMap R) h) v) ≫
+          homMk (homEdge (orbitOuterCounitHomotopy R (nativeOrbitDiagram F) θ.opCounit) v) =
+        homMk (homEdge (nativeFactorizationRestriction R F) v) ≫
+          homMk (homEdge (homotopyPrecomp probes[R] (nativeOrbitCounitHomotopy F)) v)) :
+    homMk (homEdge h (orbitOuterVertex R (R.arrows.categoryMk f hf))) =
+      (orbitOuterNativeIdentityValueIso R F hE θ hθ a f hf).hom := by
+  let v := orbitOuterIdentityProbe R a f hf
+  let n := homEdge (homotopyPrecomp probes[R] (nativeOrbitCounitHomotopy F)) v
+  let o := homEdge (orbitOuterCounitHomotopy R (nativeOrbitDiagram F) θ.opCounit) v
+  let : IsIso (homMk o) := isIso_orbitOuterCounit_identity R (nativeOrbitDiagram F) hE θ hθ a f hf
+  have hl : homEdge (homotopyPrecomp (orbitOuterIndexMap R) h) v =
+      homEdge h (orbitOuterVertex R (R.arrows.categoryMk f hf)) :=
+    SliceClassification.homEdge_homotopyPrecomp _ _ _
+  have hId := CoveringSievePlus.homMk_eqToHom_of_degenerate
+    (homEdge (nativeFactorizationRestriction R F) v)
+    (nativeOuterDomain_identity_value R F a f hf) (nativeFactorizationRestriction_identity_edge R F a f hf)
+  dsimp only at hm
+  rw [hl, hId] at hm
+  apply (cancel_mono (homMk o)).1
+  rw [hm]
+  change _ = (eqToHom (congrArg HomotopyCategory.mk (nativeOuterDomain_identity_value R F a f hf)) ≫
+    homMk n ≫ inv (homMk o)) ≫ homMk o
+  rw [Category.assoc, Category.assoc, IsIso.inv_hom_id, Category.comp_id]
 
 set_option backward.isDefEq.respectTransparency false in
 set_option maxHeartbeats 900000 in

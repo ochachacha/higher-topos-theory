@@ -8,4 +8,6 @@ example : List Lean.Name := [
   ``nativeOrbitCounitHomotopy_cylinder, ``isIso_nativeOrbitCounitHomotopy_component, ``exists_orbitOuterNativeProbeComparison,
   ``nativeOuterDomainDiagram, ``nativeOuterDomainDiagram_edge, ``nativeFactorizationRestriction,
   ``exists_orbitOuterNativeDomainComparison, ``nonempty_iso_nativeOuterDomain_at_orbit,
-  ``exists_orbitOuterCounitCone_nativeTransport]
+  ``exists_orbitOuterCounitCone_nativeTransport,
+  ``orbitOuterIdentityFactorization, ``orbitOuterIdentityProbe, ``nativeFactorizationRestriction_identity_edge,
+  ``isIso_orbitOuterCounit_identity, ``orbitOuterNativeIdentityValueIso, ``orbitOuterNativeDomainComparison_identity]
