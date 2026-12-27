@@ -1,9 +1,13 @@
 module
 
 import all HigherToposTheory.Appendix.ProjectiveYonedaStrictificationComparison
+import HigherToposTheory.Appendix.ProjectiveYonedaDerivedTransition
+import HigherToposTheory.Appendix.ProjectiveYonedaCommonLocalization
 import all HigherToposTheory.Chapter5.PrintedYonedaFullFaithfulness
 import HigherToposTheory.Chapter1.CoherentRealizationHoms
+import HigherToposTheory.Chapter1.SimplicialHomotopyColimitRealization
 import HigherToposTheory.Chapter2.CoherentNerveEdge
+import HigherToposTheory.Chapter5.CombinatorialModelPresentabilityComplete
 import HigherToposTheory.Chapter5.EdgeFunctorAdjoints
 
 /-!
@@ -200,6 +204,101 @@ example :
       (op ⦋1⦌) edge).obj coherentIntervalTarget) = _
     rw [presentation_adjunct]
     exact congrArg coefficient.obj ((coherentNerveEdge_target _).symm.trans unitEdge.property.2)
+
+set_option backward.isDefEq.respectTransparency false in
+example :
+    let H := realizationDerivedAdjunctionOnNerves I tensor cotensor coefficient
+      simplicialModel coefficientCofibrant
+    let c := realizationYonedaCylinder I tensor cotensor coefficient simplicialModel
+      coefficientCofibrant coefficientBifibrant
+    let e₀ := ((IntervalCorrespondence.intervalFace (U.obj I) 0) ≫ c.hom).app
+      (op ⦋1⦌) (ULift.up edge)
+    let e₁ := ((IntervalCorrespondence.intervalFace (U.obj I) 1) ≫ c.hom).app
+      (op ⦋1⦌) (ULift.up edge)
+    e₀ = H.sourceInclusion.app (op ⦋1⦌)
+      ((projectiveYonedaDiagram I).app (op ⦋1⦌) (ULift.up edge)) ∧
+    e₁ = H.targetInclusion.app (op ⦋1⦌)
+      ((projectiveYonedaCoefficientDiagram I coefficient coefficientBifibrant).app
+        (op ⦋1⦌) (ULift.up edge)) := by
+  dsimp only
+  let c := realizationYonedaCylinder I tensor cotensor coefficient simplicialModel
+    coefficientCofibrant coefficientBifibrant
+  exact ⟨congrArg (fun m ↦ m.app (op ⦋1⦌) (ULift.up edge)) c.atSource,
+    congrArg (fun m ↦ m.app (op ⦋1⦌) (ULift.up edge)) c.atTarget⟩
+
+set_option backward.isDefEq.respectTransparency false in
+example :
+    let H := realizationDerivedAdjunctionOnNerves I tensor cotensor coefficient
+      simplicialModel coefficientCofibrant
+    let c := realizationYonedaCylinder I tensor cotensor coefficient simplicialModel
+      coefficientCofibrant coefficientBifibrant
+    letI := H.targetQuasicategory
+    HigherToposTheory.IsCocartesianEdge H.projection
+      (IntervalCorrespondence.intervalEdge (ULift.up source) ≫ c.hom) ∧
+    HigherToposTheory.IsCocartesianEdge H.projection
+      (IntervalCorrespondence.intervalEdge (ULift.up target) ≫ c.hom) ∧
+    ∃ f, H.IsAssociatedLeft f ∧ AreHomotopic (projectiveYonedaDiagram I ≫ f)
+      (projectiveYonedaCoefficientDiagram I coefficient coefficientBifibrant) := by
+  let H := realizationDerivedAdjunctionOnNerves I tensor cotensor coefficient
+    simplicialModel coefficientCofibrant
+  let : (projectivePresheafNerve I).Quasicategory := H.sourceQuasicategory
+  let := H.targetQuasicategory
+  obtain ⟨f, hf⟩ := H.exists_isAssociatedLeft H.cocartesian
+  exact ⟨realizationYonedaCylinder_isCocartesian I tensor cotensor coefficient
+      simplicialModel coefficientCofibrant coefficientBifibrant (ULift.up source),
+    realizationYonedaCylinder_isCocartesian I tensor cotensor coefficient
+      simplicialModel coefficientCofibrant coefficientBifibrant (ULift.up target),
+    f, hf, realizationDerivedYoneda_areHomotopic I tensor cotensor coefficient
+      simplicialModel coefficientCofibrant coefficientBifibrant hf⟩
+
+private local instance : ModelCategory (ForgetEnrichment SSet.{0} SSet.{0}) :=
+  transportModelToForgetEnrichment SSet.{0}
+
+private abbrev nativeSpaces := ObjectPresentation.nerve (BifibrantCategory SSet.{0})
+
+private theorem nativeSpacesPresentable : IsPresentableQuasicategory.{0, 1} nativeSpaces :=
+  isPresentableQuasicategory_bifibrantNerve_of_combinatorialSimplicial SSet.{0}
+    (isCombinatorialModelCategory_forgetEnrichment SSet.{0}
+      SimplicialHomotopyColimitRealization.kanQuillen_isCombinatorialModelCategory)
+    (forgetIsSimplicialModel simplicialModel)
+
+-- Compare two actual left transitions on the presheaf nerve of the walking arrow.
+set_option backward.isDefEq.respectTransparency false in
+example {f f' : projectivePresheafNerve I ⟶ nativeSpaces}
+    (hf : (realizationDerivedAdjunctionOnNerves I tensor cotensor coefficient simplicialModel
+      coefficientCofibrant).IsAssociatedLeft f)
+    (hf' : (realizationDerivedAdjunctionOnNerves I tensor cotensor coefficient simplicialModel
+      coefficientCofibrant).IsAssociatedLeft f') :
+    AreHomotopic f f' := by
+  have h := areHomotopic_realizationDerived_comp_of_generators I tensor cotensor coefficient
+    simplicialModel coefficientCofibrant coefficientBifibrant tensor cotensor coefficient
+    simplicialModel coefficientCofibrant coefficientBifibrant hf hf' nativeSpacesPresentable
+    (e := 𝟙 nativeSpaces) (SSet.categoricalEquivalences.of_isIso _)
+    (by rw [Category.comp_id]; exact AreHomotopic.refl _)
+  simpa only [Category.comp_id] using h
+
+private local instance : ModelCategory (ForgetEnrichment SSet.{0} P) :=
+  transportModelToForgetEnrichment P
+
+private abbrev walkingQuillen := realizationQuillenOnForgetEnrichment I tensor cotensor
+  coefficient simplicialModel coefficientCofibrant
+
+private def projectiveGeneratorArrow :=
+  (forgetEnrichmentEquiv P).inverse.map ((projectiveYonedaOnUnderlyingCategory B).map generatorArrow)
+
+set_option backward.isDefEq.respectTransparency false in
+example (hFull : walkingQuillen.rightDerived.Full) (hFaithful : walkingQuillen.rightDerived.Faithful) :
+    ∃ loc : LeftBousfieldLocalization (ForgetEnrichment SSet.{0} P),
+      modelWeakEquivalences loc.model projectiveGeneratorArrow ↔
+        IsIso (walkingQuillen.leftDerived.map ((weakEquivalences
+          (ForgetEnrichment SSet.{0} P)).Q.map projectiveGeneratorArrow)) := by
+  obtain ⟨loc, hW, -⟩ := exists_commonWeightedLocalization_of_generators I tensor cotensor coefficient
+    simplicialModel coefficientCofibrant tensor cotensor coefficient simplicialModel
+    coefficientCofibrant SimplicialHomotopyColimitRealization.kanQuillen_isCombinatorialModelCategory
+    coefficientBifibrant coefficientBifibrant nativeSpacesPresentable
+    (e := 𝟙 nativeSpaces) (SSet.categoricalEquivalences.of_isIso _)
+    (by rw [Category.comp_id]; exact AreHomotopic.refl _) hFull hFaithful
+  exact ⟨loc, by rw [hW]; rfl⟩
 
 end WeightedArrow
 
