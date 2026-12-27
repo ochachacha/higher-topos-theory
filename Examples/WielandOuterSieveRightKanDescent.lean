@@ -155,28 +155,18 @@ example :
             (orbitOuterIdentityProbe R U (I.map step ≫ I.map cover) second_mem)).edge) := by
   let F := levelTwoLoopSheaf.val
   have hR : R ∈ finiteTopology 3 (I.obj V) :=
-    (orbit_pushforward_cover_iff 3 S).2 ((mem_wielandTopology_iff 3 S).2 ⟨W, cover, cover_mem⟩)
-  obtain ⟨E, hAdj, hE⟩ := exists_orbitOuterRightExtension R
-  obtain ⟨q, d, hq, hd, hqLim, hdLim, _⟩ := exists_orbitOuterIteratedLimit R (nativeOrbitDiagram F) hAdj
-  obtain ⟨θ, hθ, _, _, _, _⟩ := exists_orbitOuterCounitLimitComparison R (nativeOrbitDiagram F)
-    hAdj q hq hqLim d hd hdLim
-  obtain ⟨h, hm⟩ := exists_orbitOuterNativeDomainComparison R F θ hθ
-  obtain ⟨η, hη, _⟩ := SieveComponents.exists_chosenOrbitSheafRightExtensionCounit 3
-    (SieveComponents.orbitRightExtension_adjunction 3)
-  refine ⟨cover_proper, finite_cover_proper, hR, transition_noninvertible, E, hE, θ, hθ, η, hη,
-    nativeOrbitCounitHomotopy_sheaf_cylinder (SieveComponents.orbitRightExtension_adjunction 3)
-      levelTwoLoopSheaf η hη,
-    SliceClassification.homEdge_naturality (nativeOrbitCounitHomotopy F) orbitStep,
-    nativeOuterDomainDiagram_edge R F transition, ?_, ?_⟩
-  · have hs := orbitOuterNativeDomainComparison_identity R F hE θ hθ h W (I.map cover) first_mem (hm _)
-    have ht := orbitOuterNativeDomainComparison_identity R F hE θ hθ h U (I.map step ≫ I.map cover)
-      second_mem (hm _)
-    dsimp only
-    rw [← ht, ← hs]
-    exact SliceClassification.homEdge_naturality h moving
-  · obtain ⟨q', _, _, hlim, hfiber, hleg⟩ := exists_orbitOuterPointwiseLimit_counit_identity R
-      (nativeOrbitDiagram F) hE θ hθ U (I.map step ≫ I.map cover) second_mem
-    exact ⟨q', hlim, hfiber, hleg⟩
+    (orbit_pushforward_cover_iff 3 S).2 original_cover
+  obtain ⟨E, hE, θ, hθ, η, _, hη, hCylinder, _, _, hMoving, hIdentity⟩ :=
+    exists_orbitOuterSheafDescentComparison S (SieveComponents.orbitRightExtension_adjunction 3)
+      levelTwoLoopSheaf originalCoverCone originalCoverCone_base
+      (wielandLoopSieveCone_isLimit S original_cover _)
+  obtain ⟨_, q, _, _, hq, hFiber, hLeg⟩ :=
+    hIdentity U (I.map step ≫ I.map cover) second_mem
+  exact ⟨cover_proper, finite_cover_proper, hR, transition_noninvertible, E, hE, θ, hθ, η, hη,
+    hCylinder, SliceClassification.homEdge_naturality (nativeOrbitCounitHomotopy F) orbitStep,
+    nativeOuterDomainDiagram_edge R F transition,
+    hMoving U W (I.map step ≫ I.map cover) (I.map cover) second_mem first_mem transition,
+    q, hq, hFiber, hLeg⟩
 
 end
 

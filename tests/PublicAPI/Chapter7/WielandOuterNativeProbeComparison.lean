@@ -12,4 +12,5 @@ example : List Lean.Name := [
   ``orbitOuterIdentityFactorization, ``orbitOuterIdentityProbe, ``nativeFactorizationRestriction_identity_edge,
   ``isIso_orbitOuterCounit_identity, ``orbitOuterNativeIdentityValueIso, ``orbitOuterNativeDomainComparison_identity,
   ``orbitOuterIdentityCommaVertex, ``exists_orbitOuterPointwiseLimit_counit_identity,
-  ``orbitCoverTotalProjection, ``orbitCoverTotalCone, ``orbitCoverTotalCone_limit]
+  ``orbitCoverTotalProjection, ``orbitCoverTotalCone, ``orbitCoverTotalCone_limit,
+  ``exists_orbitOuterSheafDescentComparison]
