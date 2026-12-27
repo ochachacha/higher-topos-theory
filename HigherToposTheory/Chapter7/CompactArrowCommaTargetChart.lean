@@ -11,6 +11,12 @@ import HigherToposTheory.Chapter6.ZeroToposDisjointCoproducts
 import all HigherToposTheory.Chapter6.LeftExactLocalizations.ActualPullbackPrism
 import all HigherToposTheory.Chapter6.TruncatedCoproductMorphisms
 import LeanFormalizations.Quasicategories.TriangleSectionFamilies
+import HigherToposTheory.Chapter2.CartesianMappingFibers
+public import HigherToposTheory.Chapter2.CartesianFiberwiseEquivalence
+import all HigherToposTheory.Chapter7.IndexedArrowPointComma
+import HigherToposTheory.Chapter6.SlicePresentability
+import all HigherToposTheory.Chapter5.FactorizationLocalization
+import LeanFormalizations.Quasicategories.RightAnodyneCartesianProduct
 
 /-!
 # The coherent target chart for compact comma endpoints
@@ -22,9 +28,9 @@ over the same base and presents its arrow in the fixed-target slice.
 
 public section
 
-open CategoryTheory Limits CartesianMonoidalCategory MonoidalCategory MonoidalClosed Opposite SSet
+open CategoryTheory Limits MorphismProperty CartesianMonoidalCategory MonoidalCategory MonoidalClosed Opposite SSet
 open LeanFormalizations.Quasicategories
-open scoped Simplicial
+open scoped Simplicial SSet.modelCategoryQuillen
 
 universe u v
 
@@ -349,6 +355,285 @@ theorem exists_arrowPointCommaTargetChart
       (horizontalArrowDiagram (((e ▷ (Δ[1] : SSet.{u + 1})) ≫ H.h) ≫ arrowPointCommaSlice F)) at h
     rw [Category.assoc, horizontalArrowDiagram_comp] at h
     exact h
+
+private theorem homotopyStrictFiberConstant
+    {X S : SSet.{v}} (p : X ⟶ S) (σ : S ⟶ X) (hσ : σ ≫ p = 𝟙 S)
+    (H : SSet.Homotopy (𝟙 X) (p ≫ σ))
+    (hH : H.h ≫ p = fst X (Δ[1] : SSet.{v}) ≫ p)
+    (U : S _⦋0⦌) :
+    let b := SSet.const (X := (Δ[0] : SSet.{v})) U
+    let D := pullback p b
+    let w := strictFiberVertex p (σ.app (op ⦋0⦌) U)
+      (ConcreteCategory.congr_hom (congr_app hσ (op ⦋0⦌)) U)
+    ∃ K : SSet.Homotopy (𝟙 D) (SSet.const w),
+      K.h ≫ pullback.fst p b = (pullback.fst p b ▷ (Δ[1] : SSet.{v})) ≫ H.h := by
+  intro b D w
+  let l := pullback.fst p b
+  let F := (l ▷ (Δ[1] : SSet.{v})) ≫ H.h
+  let K : D ⊗ (Δ[1] : SSet.{v}) ⟶ D :=
+    pullback.lift F (fst _ _ ≫ pullback.snd p b) (by
+      dsimp only [F]
+      rw [Category.assoc, hH, whiskerRight_fst_assoc,
+        show l ≫ p = pullback.snd p b ≫ b from pullback.condition, Category.assoc])
+  have hf : K ≫ l = F := pullback.lift_fst _ _ _
+  have h₀ : SSet.ι₀ ≫ K = 𝟙 D := by
+    apply pullback.hom_ext
+    · change (SSet.ι₀ ≫ K) ≫ l = _
+      rw [Category.assoc, hf, SSet.ι₀_comp_assoc, H.h₀, Category.comp_id, Category.id_comp]
+    · exact stdSimplex.isTerminalObj₀.hom_ext _ _
+  have h₁ : SSet.ι₁ ≫ K = SSet.const w := by
+    apply pullback.hom_ext
+    · change (SSet.ι₁ ≫ K) ≫ l = _
+      rw [Category.assoc, hf, SSet.ι₁_comp_assoc, H.h₁, ← Category.assoc l, pullback.condition, SSet.const_comp]
+      rw [SSet.comp_const, SSet.const_comp, strictFiberVertex_fst]
+    · exact stdSimplex.isTerminalObj₀.hom_ext _ _
+  refine ⟨⟨K, h₀, h₁, ?_⟩, hf⟩
+  exact ((SSet.Subcomplex.isInitialBot (X := D)).isInitialObj (tensorRight (Δ[1] : SSet.{v}))).hom_ext _ _
+
+private theorem categoricalEquivalences_fixedTargetSource_of_isFinal
+    {X : SSet.{v}} [X.Quasicategory] (z : X _⦋0⦌) (hz : IsFinal X z) :
+    categoricalEquivalences (fixedTargetSource (SSet.const z)) := by
+  let b := SSet.const (X := (Δ[0] : SSet.{v})) z
+  apply categoricalEquivalences.of_precomp (overcategoryToFixedTargetArrowFiber b) (fixedTargetSource b)
+    (categoricalEquivalences_overcategoryToFixedTargetArrowFiber b)
+  change categoricalEquivalences
+    (overcategoryToFixedTargetArrowFiber b ≫ pullback.fst (arrowEndpoint X 1) b ≫ arrowEndpoint X 0)
+  rw [overcategoryToFixedTargetArrowFiber_source]
+  exact categoricalEquivalences_simplicialOvercategoryProjection_of_isFinal hz
+
+private theorem categoricalEquivalences_homotopyToFinalChart
+    {X : SSet.{v}} [X.Quasicategory] (w : X _⦋0⦌) (hw : IsFinal X w)
+    (K : SSet.Homotopy (𝟙 X) (SSet.const w)) :
+    ∃ m : X ⟶ fixedTargetArrowFiber (SSet.const w), categoricalEquivalences m ∧
+      m ≫ pullback.fst _ _ = horizontalArrowDiagram K.h := by
+  let s := SSet.const (X := (Δ[0] : SSet.{v})) w
+  let a := horizontalArrowDiagram K.h
+  have ha : a ≫ arrowEndpoint X 1 = stdSimplex.isTerminalObj₀.from X ≫ s := by
+    rw [horizontalArrowDiagram_endpoint_one, K.h₁, SSet.comp_const]
+  let m := pullback.lift a (stdSimplex.isTerminalObj₀.from X) ha
+  have hm : m ≫ pullback.fst (arrowEndpoint X 1) s = a := pullback.lift_fst _ _ _
+  have hms : m ≫ fixedTargetSource s = 𝟙 X := by
+    change m ≫ pullback.fst _ _ ≫ arrowEndpoint X 0 = _
+    rw [← Category.assoc, hm, horizontalArrowDiagram_endpoint_zero, K.h₀]
+  exact ⟨m, categoricalEquivalences.of_postcomp _ _
+    (categoricalEquivalences_fixedTargetSource_of_isFinal w hw)
+    (hms.symm ▸ categoricalEquivalences.id_mem X), hm⟩
+
+private def fixedTargetArrowFiberPostcomp {X Y : SSet.{v}} (q : X ⟶ Y) (z : X _⦋0⦌) :
+    fixedTargetArrowFiber (SSet.const z) ⟶
+      fixedTargetArrowFiber (SSet.const (q.app (op ⦋0⦌) z)) :=
+  pullback.lift (pullback.fst _ _ ≫ (ihom (Δ[1] : SSet.{v})).map q) (pullback.snd _ _)
+    (by
+      rw [Category.assoc, LeanFormalizations.Quasicategories.arrowEndpoint_postcomp, ← Category.assoc, pullback.condition,
+        Category.assoc, SSet.const_comp])
+
+set_option backward.isDefEq.respectTransparency false in
+private theorem trivialKanFibrations_fixedTargetArrowFiberPostcomp {X Y : SSet.{v}}
+    (q : X ⟶ Y) (hq : rightFibrations q) (z : X _⦋0⦌) :
+    trivialKanFibrations (fixedTargetArrowFiberPostcomp q z) := by
+  let j := stdSimplex.δ.{v} (0 : Fin 2)
+  let Q := Functor.PullbackObjObj.ofHasPullback internalHom j q
+  let E := pointCotensorNatIso.{v}
+  let Qf : Q.pt ⟶ (ihom (Δ[0] : SSet.{v})).obj X := Q.fst
+  let Qs : Q.pt ⟶ (ihom (Δ[1] : SSet.{v})).obj Y := Q.snd
+  let Qp : (ihom (Δ[1] : SSet.{v})).obj X ⟶ Q.pt := Q.π
+  let qt : Q.pt ⟶ X := Qf ≫ E.hom.app X
+  let x := SSet.const (X := (Δ[0] : SSet.{v})) z
+  let y := SSet.const (X := (Δ[0] : SSet.{v})) (q.app (op ⦋0⦌) z)
+  let hw : x ≫ q = y := SSet.const_comp z q
+  let f := arrowEndpoint X 1
+  let g := arrowEndpoint Y 1
+  let b := (ihom (Δ[1] : SSet.{v})).map q
+  let m := fixedTargetArrowFiberPostcomp q z
+  have hb : IsPullback qt Qs q g :=
+    Q.isPullback.of_iso (Iso.refl _) (E.app X) (Iso.refl _) (E.app Y)
+      (by rw [Iso.refl_hom, Category.id_comp]; rfl)
+      (by rw [Iso.refl_hom, Iso.refl_hom, Category.id_comp, Category.comp_id])
+      (E.hom.naturality q)
+      ((pre_terminal_pointCotensor Y).trans (Category.id_comp g).symm)
+  have hπt : Qp ≫ qt = f := by
+    change Qp ≫ Qf ≫ E.hom.app X = f
+    rw [← Category.assoc, show Qp ≫ Qf = (pre j).app X from Q.π_fst]
+    exact pre_terminal_pointCotensor X
+  have hπs : Qp ≫ Qs = b := Q.π_snd
+  let s := pullback.snd f x
+  let t := pullback.snd g y
+  let v := pullback.fst f x
+  let w := pullback.fst g y
+  have hh : (t ≫ x) ≫ q = w ≫ g := by rw [Category.assoc, hw]; exact pullback.condition.symm
+  let c := pullback.lift (t ≫ x) w hh ≫ hb.isoPullback.inv
+  have hct : c ≫ qt = t ≫ x := by
+    dsimp only [c]
+    rw [Category.assoc, hb.isoPullback_inv_fst, pullback.lift_fst]
+  have hcs : c ≫ Qs = w := by
+    dsimp only [c]
+    rw [Category.assoc, hb.isoPullback_inv_snd, pullback.lift_snd]
+  have hr : IsPullback c t qt x := by
+    apply IsPullback.of_right _ hct hb.flip
+    rw [hcs, hw]
+    exact IsPullback.of_hasPullback g y
+  have hmt : m ≫ t = s := pullback.lift_snd _ _ _
+  have hms : m ≫ w = v ≫ b := pullback.lift_fst _ _ _
+  have hmc : v ≫ Qp = m ≫ c := by
+    apply hb.hom_ext
+    · rw [Category.assoc, hπt, Category.assoc, hct, ← Category.assoc, hmt, pullback.condition]
+    · rw [Category.assoc, hπs, Category.assoc, hcs, hms]
+  have h : IsPullback v m Qp c := by
+    apply IsPullback.of_bot _ hmc hr
+    rw [hmt, hπt]
+    exact IsPullback.of_hasPullback f x
+  rw [trivialKanFibrations_eq_rlp_monomorphisms]
+  exact (monomorphisms SSet.{v}).rlp.of_isPullback h
+    (rlp_monomorphisms_internalHomComparison_of_rightAnodyne
+      rightAnodyneExtensions_terminalEndpoint hq Q)
+
+/-- Restrict the coherent target chart to a literal comma fiber.
+The section homotopy contracts that fiber to the actual target counit.
+Postcomposition along the source right fibration then gives an equivalence
+to the strict target slice in the fixed-target category. -/
+theorem exists_arrowPointCommaTargetChartFiber
+    {Y : SSet.{v + 1}} [Y.Quasicategory] (F U : Y _⦋0⦌)
+    (r : Y ⟶ sliceOver F) (σ : Y ⟶ arrowPointComma F)
+    (hs : σ ≫ arrowPointCommaSlice F = r) (hb : σ ≫ arrowPointCommaBase F = 𝟙 Y)
+    (hFin : IsFiberFinal (arrowPointCommaBase F) (σ.app (op ⦋0⦌) U))
+    (H : SSet.Homotopy (𝟙 (arrowPointComma F)) (arrowPointCommaBase F ≫ σ))
+    (hH : H.h ≫ arrowPointCommaBase F =
+      fst (arrowPointComma F) (Δ[1] : SSet.{v + 1}) ≫ arrowPointCommaBase F) :
+    let p := arrowPointCommaBase F
+    let b := SSet.const (X := (Δ[0] : SSet.{v + 1})) U
+    let Z := sliceOver F
+    let j := horizontalArrowDiagram (H.h ≫ arrowPointCommaSlice F)
+    let t := SSet.const (X := (Δ[0] : SSet.{v + 1})) (r.app (op ⦋0⦌) U)
+    ∃ J : pullback p b ⟶ fixedTargetArrowFiber t,
+      categoricalEquivalences J ∧ J ≫ pullback.fst (arrowEndpoint Z 1) t = pullback.fst p b ≫ j := by
+  intro p b Z j t
+  let D := pullback p b
+  let l := pullback.fst p b
+  let y := σ.app (op ⦋0⦌) U
+  have hy : p.app (op ⦋0⦌) y = U :=
+    ConcreteCategory.congr_hom (congr_app hb (op ⦋0⦌)) U
+  let w := strictFiberVertex p y hy
+  have hw : IsFinal D w := (isFiberFinal_iff p hy).1 hFin
+  let q := l ≫ arrowPointCommaSlice F
+  have hwq : q.app (op ⦋0⦌) w = r.app (op ⦋0⦌) U := by
+    change (arrowPointCommaSlice F).app (op ⦋0⦌) (l.app (op ⦋0⦌) w) = _
+    rw [strictFiberVertex_fst]
+    exact ConcreteCategory.congr_hom (congr_app hs (op ⦋0⦌)) U
+  obtain ⟨i, _, hi⟩ := exists_arrowPointCommaProbeFiberIso F U
+  let : Z.Quasicategory := quasicategory_simplicialOvercategory _
+  have hq : rightFibrations q := by
+    change rightFibrations (pullback.fst p b ≫ arrowPointCommaSlice F)
+    rw [← hi]
+    exact rightFibrations.comp_mem _ _ (rightFibrations.of_isIso _)
+      (rightFibrations.pullback_snd _
+        _ ((isRightFibration_iff_rightFibrations _).1
+          (IntervalCorrespondence.isRightFibration_fixedTargetSource b)))
+  let : InnerFibration q := ((isRightFibration_iff_rightFibrations _).2 hq).innerFibration
+  let : D.Quasicategory := quasicategory_of_innerFibration q
+  obtain ⟨K, hKl⟩ := homotopyStrictFiberConstant p σ hb H hH U
+  obtain ⟨m, hm, hm₁⟩ := categoricalEquivalences_homotopyToFinalChart w hw K
+  let q' := fixedTargetArrowFiberPostcomp q w
+  have hq' : categoricalEquivalences q' := by
+    apply categoricalEquivalence_of_rlp_monomorphisms
+    rw [← trivialKanFibrations_eq_rlp_monomorphisms]
+    exact trivialKanFibrations_fixedTargetArrowFiberPostcomp q hq w
+  let v' := SSet.const (X := (Δ[0] : SSet.{v + 1})) (q.app (op ⦋0⦌) w)
+  let i' := pullback.congrHom (f₁ := arrowEndpoint Z 1) rfl (congrArg (SSet.const (X := Δ[0])) hwq)
+  let J := m ≫ q' ≫ i'.hom
+  have hi' : i'.hom ≫ pullback.fst (arrowEndpoint Z 1) t = pullback.fst (arrowEndpoint Z 1) v' := by
+    rw [pullback.congrHom_hom, pullback.map, pullback.lift_fst, Category.comp_id]
+  refine ⟨J, categoricalEquivalences.comp_mem _ _ hm
+    (categoricalEquivalences.comp_mem _ _ hq' (categoricalEquivalences.of_isIso _)), ?_⟩
+  dsimp only [J]
+  simp only [Category.assoc, hi']
+  have hq₁ : q' ≫ pullback.fst (arrowEndpoint Z 1) v' =
+      pullback.fst (arrowEndpoint D 1) (SSet.const w) ≫ (ihom (Δ[1] : SSet.{v + 1})).map q :=
+    pullback.lift_fst _ _ _
+  rw [hq₁, ← Category.assoc m, hm₁, ← horizontalArrowDiagram_postcomp]
+  change horizontalArrowDiagram (K.h ≫ l ≫ arrowPointCommaSlice F) = _
+  rw [← Category.assoc, hKl, Category.assoc, horizontalArrowDiagram_comp]
+
+set_option backward.isDefEq.respectTransparency false in
+/-- The coherent target chart is a Cartesian equivalence after every actual
+base change. The two projections identify its literal arrow and base. -/
+theorem exists_arrowPointCommaTargetChartEquivalence
+    {Y : SSet.{v + 1}} [Y.Quasicategory] (hY : IsInfinityTopos.{v, v + 1} Y)
+    (F : Y _⦋0⦌) (r : Y ⟶ sliceOver F)
+    (hr : IsQuasicategoryLeftAdjoint (sliceProj F) r) :
+    let p := arrowPointCommaBase F
+    let d := arrowEndpoint (sliceOver F) 1
+    let q := pullback.snd d r
+    ∃ (ε : SSet.Homotopy (r ≫ sliceProj F) (𝟙 Y)) (σ : Y ⟶ arrowPointComma F)
+      (H : SSet.Homotopy (𝟙 (arrowPointComma F)) (p ≫ σ))
+      (j : arrowPointComma F ⟶ pullback d r) (hj : j ≫ q = p),
+      σ ≫ arrowPointCommaEval F = horizontalArrowDiagram ε.h ∧
+      H.h ≫ p = fst (arrowPointComma F) (Δ[1] : SSet.{v + 1}) ≫ p ∧
+      j ≫ pullback.fst d r = horizontalArrowDiagram (H.h ≫ arrowPointCommaSlice F) ∧
+      j ≫ pullback.fst d r ≫ arrowEndpoint (sliceOver F) 0 = arrowPointCommaSlice F ∧
+      (∀ e : (Δ[1] : SSet.{v + 1}) ⟶ arrowPointComma F,
+        HigherToposTheory.IsCartesianEdge p e → HigherToposTheory.IsCartesianEdge q (e ≫ j)) ∧
+      ∀ {B : SSet.{v + 1}} (g : B ⟶ Y),
+        categoricalEquivalences (baseChangeMap hj g) := by
+  intro p d q
+  let E := arrowPointComma F
+  let Z := sliceOver F
+  obtain ⟨ε, σ, hε, hσε, hb, H, hH, hs, ht, hc⟩ :=
+    exists_arrowPointCommaTargetChart hY F r hr
+  let m := horizontalArrowDiagram (H.h ≫ arrowPointCommaSlice F)
+  have hσF : σ ≫ arrowPointCommaSlice F = r := by
+    have h' : m ≫ arrowEndpoint Z 1 = p ≫ σ ≫ arrowPointCommaSlice F := by
+      rw [horizontalArrowDiagram_endpoint_one, ← Category.assoc, H.h₁, Category.assoc]
+    have h : p ≫ σ ≫ arrowPointCommaSlice F = p ≫ r := h'.symm.trans ht
+    calc
+      σ ≫ arrowPointCommaSlice F = (σ ≫ p) ≫ σ ≫ arrowPointCommaSlice F := by
+        rw [hb, Category.id_comp]
+      _ = (σ ≫ p) ≫ r :=
+        (Category.assoc _ _ _).trans ((congrArg (σ ≫ ·) h).trans (Category.assoc _ _ _).symm)
+      _ = r := by rw [hb, Category.id_comp]
+  let j : E ⟶ pullback d r := pullback.lift m p ht
+  have hj : j ≫ q = p := pullback.lift_snd _ _ _
+  have hj₁ : j ≫ pullback.fst d r = m := pullback.lift_fst _ _ _
+  have hj₀ : j ≫ pullback.fst d r ≫ arrowEndpoint Z 0 = arrowPointCommaSlice F := by
+    rw [← Category.assoc, hj₁, hs]
+  let : Z.Quasicategory := quasicategory_simplicialOvercategory _
+  have hZ := EtaleSliceFibration.isCartesianFibration_targetEval (isInfinityTopos_simplicialOvercategory hY F)
+  have hY' := EtaleSliceFibration.isCartesianFibration_targetEval hY
+  have hEval := isRightFibration_arrowPointCommaEval F
+  have hp : IsCartesianFibration p := isCartesianFibration_comp hEval.isCartesianFibration hY'
+  have hq : IsCartesianFibration q := isCartesianFibration_of_isPullback (IsPullback.of_hasPullback d r) hZ
+  have hCart (e : (Δ[1] : SSet.{v + 1}) ⟶ E) (he : HigherToposTheory.IsCartesianEdge p e) :
+      HigherToposTheory.IsCartesianEdge q (e ≫ j) := by
+    apply (hZ.isCartesianEdge_iff_of_isPullback (IsPullback.of_hasPullback d r) (e ≫ j)).2
+    rw [Category.assoc, hj₁]
+    exact hc e ((HigherToposTheory.isCartesianEdge_comp_of_isRightFibration_iff hEval hY' e).1 he)
+  refine ⟨ε, σ, H, j, hj, hσε, hH, hj₁, hj₀, hCart, fun {_} g ↦ ?_⟩
+  have hTest (U : Y _⦋0⦌) : categoricalEquivalences (baseChangeMap hj (SSet.const (X := Δ[0]) U)) := by
+    let b := SSet.const (X := (Δ[0] : SSet.{v + 1})) U
+    let t := SSet.const (X := (Δ[0] : SSet.{v + 1})) (r.app (op ⦋0⦌) U)
+    obtain ⟨J, hJ, hJ₁⟩ := exists_arrowPointCommaTargetChartFiber F U r σ hσF hb
+      (isFiberFinal_targetCounitVertex F U r ε (hε U) σ hσε hσF hb) H hH
+    have hpb := (IsPullback.of_hasPullback q b).paste_horiz (IsPullback.of_hasPullback d r)
+    have hpb' : IsPullback (pullback.fst q b ≫ pullback.fst d r) (pullback.snd q b) d t := by
+      have hbr : b ≫ r = t := SSet.const_comp U r
+      exact hbr ▸ hpb
+    let T := hpb'.isoPullback
+    have ht' : baseChangeMap hj b ≫ T.hom = J := by
+      apply pullback.hom_ext
+      · rw [Category.assoc, hpb'.isoPullback_hom_fst, hJ₁, ← Category.assoc,
+          baseChangeMap_fst, Category.assoc, hj₁]
+      · exact stdSimplex.isTerminalObj₀.hom_ext _ _
+    exact categoricalEquivalences.of_postcomp _ T.hom (categoricalEquivalences.of_isIso _)
+      (ht'.symm ▸ hJ)
+  have inst (p' : E ⟶ Y) (h : j ≫ q = p')
+      (hp' : IsCartesianFibration p')
+      (hc' : ∀ e : (Δ[1] : SSet.{v + 1}) ⟶ E, HigherToposTheory.IsCartesianEdge p' e → HigherToposTheory.IsCartesianEdge q (e ≫ j))
+      (hT : ∀ U : Y _⦋0⦌, categoricalEquivalences (baseChangeMap h (SSet.const (X := Δ[0]) U))) :
+      categoricalEquivalences (baseChangeMap h g) := by
+    subst p'
+    apply (SimplicialMap.isCategoricalEquivalence_iff_categoricalEquivalences _).1
+    exact categoricalEquivalence_baseChangeMap_of_cartesianFibration_vertexFibers j q g hp' hq hc'
+      fun U ↦ (SimplicialMap.isCategoricalEquivalence_iff_categoricalEquivalences _).2 (hT U)
+  exact inst p hj hp hCart hTest
 
 end
 
