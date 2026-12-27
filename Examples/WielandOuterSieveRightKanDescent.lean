@@ -120,8 +120,26 @@ private abbrev restriction := (MonoidalClosed.pre (orbitOuterIndexMap R)).app sp
 private abbrev moving := SiteSheaves.uliftEdge (opEdge (nerve.edgeMk transition))
 private abbrev orbitStep := SiteSheaves.uliftEdge (opEdge (nerve.edgeMk step))
 
+private def counitLegsAt (a : WielandObj 3) (f : I.obj a ⟶ I.obj V) (hf : R f)
+    (E : (ihom A).obj spaces.{0} ⟶ (ihom B).obj spaces.{0})
+    (ε : SSet.Homotopy (E ≫ restriction) (𝟙 _)) : Prop :=
+  let r := R.arrows.categoryMk f hf
+  let e := orbitOuterCommaIso R r
+  let z := orbitOuterIdentityCommaVertex R a f hf
+  let v := ULift.up (opObjEquiv.symm (nerveVertex
+    (CostructuredArrow.mk (𝟙 (I.obj a)) : CostructuredArrow I (I.obj a))))
+  let leg := (homEdge (orbitOuterCounitHomotopy R (nativeOrbitDiagram levelTwoLoopSheaf.val) ε)
+    (orbitOuterIdentityProbe R a f hf)).edge
+  ∃ q : simplicialLeftCone ((SSet.uliftFunctor.{1,0}).obj
+      (nerve (CostructuredArrow (outerProjection I R) r)).op) ⟶ spaces.{0},
+    IsLimitDiagram q ∧ (limitConeLeg q z).edge = leg ∧
+    (let qf := liftedConeMap (includeProbe I R r) ≫ q
+     IsLimitDiagram qf ∧ (limitConeLeg qf v).edge = leg) ∧
+    (let qn := simplicialLeftConeFunctor.map e.inv ≫ q
+     IsLimitDiagram qn ∧ (limitConeLeg qn (e.hom.app (op ⦋0⦌) z)).edge = leg)
+
 set_option backward.isDefEq.respectTransparency false in
-set_option maxHeartbeats 1200000 in
+set_option maxHeartbeats 1500000 in
 example :
     S ≠ ⊤ ∧ R ≠ ⊤ ∧ R ∈ finiteTopology 3 (I.obj V) ∧ ¬ IsIso transition ∧
     ∃ (E : (ihom A).obj spaces.{0} ⟶ (ihom B).obj spaces.{0})
@@ -148,27 +166,29 @@ example :
           (presheaves.vertexEquiv (nerve (FiniteSite 3))
             ((SieveComponents.orbitRightExtension 3).app (op ⦋0⦌) F))).edge) ∧
       homMk (moving.map N) ≫ valueT.hom = valueS.hom ≫ homMk (moving.map O) ∧
-      (∃ q : simplicialLeftCone ((SSet.uliftFunctor.{1,0}).obj
-          (nerve (CostructuredArrow (outerProjection I R) t)).op) ⟶ spaces.{0},
-        IsLimitDiagram q ∧ IsLimitDiagram (liftedConeMap (includeProbe I R t) ≫ q) ∧
-        (limitConeLeg q (orbitOuterIdentityCommaVertex R U (I.map step ≫ I.map cover) second_mem)).edge =
-          (homEdge (orbitOuterCounitHomotopy R (nativeOrbitDiagram F) θ.opCounit)
-            (orbitOuterIdentityProbe R U (I.map step ≫ I.map cover) second_mem)).edge) := by
+      (let d := orbitCoverTotalCone S (orbitSheafCoverCone S levelTwoLoopSheaf)
+       simplicialLeftConePoint.app _ ≫ d =
+         SSet.const ((nativeOrbitDiagram F).app (op ⦋0⦌) (ULift.up (opObjEquiv.symm (nerveVertex V)))) ∧
+       IsLimitDiagram d) ∧
+      counitLegsAt W (I.map cover) first_mem E θ.opCounit ∧
+      counitLegsAt U (I.map step ≫ I.map cover) second_mem E θ.opCounit := by
   let F := levelTwoLoopSheaf.val
   have hR : R ∈ finiteTopology 3 (I.obj V) :=
     (orbit_pushforward_cover_iff 3 S).2 original_cover
-  obtain ⟨E, hE, θ, hθ, η, _, hη, hCylinder, _, _, hMoving, hIdentity⟩ :=
+  obtain ⟨E, hE, θ, hθ, η, _, hη, hCylinder, _, hTotal, _, hMoving, hIdentity⟩ :=
     exists_orbitOuterSheafDescentComparison S (SieveComponents.orbitRightExtension_adjunction 3)
-      levelTwoLoopSheaf (orbitSheafCoverCone S levelTwoLoopSheaf)
-      (orbitSheafCoverCone_base S levelTwoLoopSheaf)
-      (orbitSheafCoverCone_isLimit S levelTwoLoopSheaf original_cover)
-  obtain ⟨_, q, _, _, hq, hFiber, hLeg⟩ :=
+      levelTwoLoopSheaf original_cover
+  obtain ⟨hRestriction, hSquare⟩ :=
+    hMoving U W (I.map step ≫ I.map cover) (I.map cover) second_mem first_mem transition
+  obtain ⟨_, qS, _, _, hqS, hLegS, hFiberS, _, _, hNativeS, hNativeLegS⟩ :=
+    hIdentity W (I.map cover) first_mem
+  obtain ⟨_, qT, _, _, hqT, hLegT, hFiberT, _, _, hNativeT, hNativeLegT⟩ :=
     hIdentity U (I.map step ≫ I.map cover) second_mem
   exact ⟨cover_proper, finite_cover_proper, hR, transition_noninvertible, E, hE, θ, hθ, η, hη,
     hCylinder, SliceClassification.homEdge_naturality (nativeOrbitCounitHomotopy F) orbitStep,
-    nativeOuterDomainDiagram_edge R F transition,
-    hMoving U W (I.map step ≫ I.map cover) (I.map cover) second_mem first_mem transition,
-    q, hq, hFiber, hLeg⟩
+    hRestriction, hSquare, hTotal,
+    ⟨qS, hqS, hLegS, hFiberS, hNativeS, hNativeLegS⟩,
+    ⟨qT, hqT, hLegT, hFiberT, hNativeT, hNativeLegT⟩⟩
 
 end
 
