@@ -25,6 +25,7 @@ example : List Lean.Name :=
   , ``HigherToposTheory.EnrichedModel.changeBaseLift_walkingArrowIso
   , ``HigherToposTheory.EnrichedModel.changeBaseLift_walkingArrowMap_arrowIso
   , ``HigherToposTheory.EnrichedModel.SharedSmallCore.liftEnriched
+  , ``HigherToposTheory.EnrichedModel.SharedSmallCore.enrichedWeakEquivalences_imagePresentation
   , ``HigherToposTheory.EnrichedModel.SharedSmallCore.exists_smallPresentable_trivialGenerators_enrichedCat_of_source_rank
   , ``HigherToposTheory.EnrichedModel.SharedSmallCore.preservesColimit_coyoneda_of_small
   , ``HigherToposTheory.EnrichedModel.SharedSmallCore.isCardinalPresentable_obj_at_source_rank
