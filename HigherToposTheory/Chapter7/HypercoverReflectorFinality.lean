@@ -5,6 +5,9 @@ public import HigherToposTheory.Chapter5.PresheafRestrictionAdjunction
 public import HigherToposTheory.Chapter7.HypercoverAugmentation
 public import LeanFormalizations.Quasicategories.ExInfinityWeakEquivalence
 public import Mathlib.CategoryTheory.Sites.Over
+import all HigherToposTheory.Chapter3.EnrichedModel.EnrichedRestriction
+import all HigherToposTheory.Chapter3.EnrichedModel.EvaluationClasses
+import all HigherToposTheory.Chapter4.StrictEnrichedDiagramRestriction
 import all HigherToposTheory.Chapter5.AdjointEquivalenceCriterion
 import all HigherToposTheory.Chapter5.AdjunctionEquivalences
 import all HigherToposTheory.Chapter5.AdjunctionUnit
@@ -159,6 +162,168 @@ def pointwiseKanPresheafEdge {P Q : Cᵒᵖ ⥤ SSet.{u}}
     (hP : ∀ x, (P.obj x).KanComplex) (hQ : ∀ x, (Q.obj x).KanComplex) (f : P ⟶ Q) :
     (presheaves (nerve C)).Edge (pointwiseKanPresheaf P hP) (pointwiseKanPresheaf Q hQ) :=
   (simplicialNerveEdge (pointwiseKanHom (hP := hP) (hQ := hQ) f)).map (pointwiseKanChart C)
+
+section RestrictPointwiseKan
+
+open MonoidalClosed EnrichedModel.DiagramCurrying
+open EnrichedModel.EvaluationMap (corestrict fullSubcategoryInclusion)
+
+variable {D : Type u} [SmallCategory D]
+
+private abbrev indexMap (F : D ⥤ C) :
+    EnrichedFunctor SSet.{u} (presheafIndex D) (presheafIndex C) :=
+  discreteSimplicialMap F.op.toCatHom
+
+private def kanRestriction (F : D ⥤ C) :
+    EnrichedFunctor SSet.{u} (objectwiseKan C).FullSubcategory (objectwiseKan D).FullSubcategory :=
+  corestrict ((fullSubcategoryInclusion SSet.{u} (objectwiseKan C)).comp SSet.{u}
+    (enrichedRestriction SSet.{u} (indexMap F))) (objectwiseKan D)
+    (fun G x ↦ G.property ((indexMap F).obj x))
+
+private theorem evaluate_kanRestriction (F : D ⥤ C)
+    {J : Type u} [EnrichedCategory SSet.{u} J]
+    (α : EnrichedFunctor SSet.{u} J (objectwiseKan C).FullSubcategory)
+    (γ : EnrichedFunctor SSet.{u} J (presheafIndex D)) :
+    evaluate (presheafIndex D) (objectwiseKan D) (bifibrantObjects ⊤)
+      (fun G x ↦ G.property x) (α.comp _ (kanRestriction F)) γ =
+    evaluate (presheafIndex C) (objectwiseKan C) (bifibrantObjects ⊤)
+      (fun G x ↦ G.property x) α (γ.comp _ (indexMap F)) := by
+  refine EnrichedFunctor.ext SSet.{u} (fun _ ↦ rfl) fun x y ↦ ?_
+  change _ ≫ 𝟙 _ = _
+  rw [Category.comp_id]
+  apply SSet.hom_ext
+  intro n
+  apply ConcreteCategory.hom_ext
+  intro p
+  refine (evaluate_map_app (presheafIndex D) _ _ _ (α.comp _ (kanRestriction F)) γ x y n p).trans ?_
+  refine Eq.trans ?_ (evaluate_map_app (presheafIndex C) _ _ _ α (γ.comp _ (indexMap F)) x y n p).symm
+  congr 1
+  have h := enrichedRestriction_map_projection (A := SSet.{u}) (indexMap F)
+    (α.obj x).obj (α.obj y).obj (γ.obj x)
+  have hh := congrArg (fun k ↦ ((α.map x y ≫ k).app n p)) h
+  change (((α.map x y ≫ (𝟙 _ ≫ (enrichedRestriction SSet.{u} (indexMap F)).map
+    (α.obj x).obj (α.obj y).obj)) ≫ _).app n p) = _
+  simpa only [Category.id_comp, Category.assoc] using! hh
+
+private theorem uncurry_objectwiseRestriction_naturality (F : D ⥤ C) :
+    uncurry (simplicialNerveMapOfEnrichedFunctor.{u,u+1} _ (kanRestriction F) ≫ objectwiseRestriction D) =
+      (SSet.uliftFunctor.{u+1,u}.map (nerveMap F.op) ▷ _) ≫ uncurry (objectwiseRestriction C) := by
+  rw [uncurry_natural_left, objectwiseRestriction, objectwiseRestriction,
+    uncurry_restriction, uncurry_restriction]
+  simp only [coherentRealizationOrdinaryAugmentation, Equiv.apply_symm_apply]
+  apply SSet.hom_ext
+  intro n
+  apply ConcreteCategory.hom_ext
+  rintro ⟨t, α⟩
+  have hn := ConcreteCategory.congr_hom
+    (NatTrans.congr_app (nerveToDiscreteSimplicialNerve_naturality F.op) n) t.down
+  change (nerveToDiscreteSimplicialNerve Cᵒᵖ).app n ((nerveMap F.op).app n t.down) =
+    ((nerveToDiscreteSimplicialNerve Dᵒᵖ).app n t.down).comp _ (indexMap F) at hn
+  change evaluate (presheafIndex D) (objectwiseKan D) (bifibrantObjects ⊤)
+      (fun G x ↦ G.property x) (α.comp _ (kanRestriction F))
+      ((nerveToDiscreteSimplicialNerve Dᵒᵖ).app n t.down) =
+    evaluate (presheafIndex C) (objectwiseKan C) (bifibrantObjects ⊤)
+      (fun G x ↦ G.property x) α
+      ((nerveToDiscreteSimplicialNerve Cᵒᵖ).app n ((nerveMap F.op).app n t.down))
+  exact (evaluate_kanRestriction F α _).trans (congrArg _ hn.symm)
+
+private abbrev liftedNerveOp (E : Type u) [SmallCategory E] :=
+  SSet.uliftFunctor.{u+1,u}.mapIso (nerveOpIso E)
+
+private theorem uncurry_pointwiseKanChart_comp {E : Type u} [SmallCategory E]
+    {W : SSet.{u+1}} (k : W ⟶ enrichedNerve (objectwiseKan E).FullSubcategory) :
+    uncurry (k ≫ pointwiseKanChart E) =
+      (liftedNerveOp E).inv ▷ W ≫ uncurry (k ≫ objectwiseRestriction E) ≫
+        kanBifibrantNerveIso.{u}.hom := by
+  unfold pointwiseKanChart projectivePresheafTargetIso functorSimplicialSetIso
+  rw [Iso.trans_hom]
+  change uncurry (((k ≫ objectwiseRestriction E) ≫ (pre (liftedNerveOp E).inv).app _) ≫
+    (ihom _).map _) = _
+  rw [uncurry_natural_right, MonoidalClosed.uncurry_pre_app, Category.assoc]
+
+private theorem pointwiseKanChart_restrict (F : D ⥤ C) :
+    simplicialNerveMapOfEnrichedFunctor.{u,u+1} _ (kanRestriction F) ≫ pointwiseKanChart D =
+      pointwiseKanChart C ≫ presheaves.restrict (nerveMap F) := by
+  apply uncurry_injective
+  rw [uncurry_pointwiseKanChart_comp, uncurry_objectwiseRestriction_naturality, presheaves.restrict_uncurry]
+  have hc := uncurry_pointwiseKanChart_comp (𝟙 (enrichedNerve (objectwiseKan C).FullSubcategory))
+  simp only [Category.id_comp] at hc
+  rw [hc]
+  simp only [Category.assoc, ← comp_whiskerRight_assoc]
+  congr 2
+
+private theorem kanRestriction_diagram (F : D ⥤ C) (P : Cᵒᵖ ⥤ SSet.{u})
+    (hP : ∀ x, (P.obj x).KanComplex) :
+    (kanRestriction F).obj (ForgetEnrichment.to SSet.{u} (pointwiseKanDiagram P hP)) =
+      ForgetEnrichment.to SSet.{u} (pointwiseKanDiagram (F.op ⋙ P) (fun x ↦ hP (F.op.obj x))) := by
+  apply ObjectProperty.FullSubcategory.ext
+  change EnrichedFunctorCategory.of ((indexMap F).comp _ (presheafObj C P)) =
+    EnrichedFunctorCategory.of (presheafObj D (F.op ⋙ P))
+  congr 1
+
+private theorem pointwiseKanPresheaf_restrict (F : D ⥤ C) (P : Cᵒᵖ ⥤ SSet.{u})
+    (hP : ∀ x, (P.obj x).KanComplex) :
+    (presheaves.restrict (nerveMap F)).app (op ⦋0⦌) (pointwiseKanPresheaf P hP) =
+      pointwiseKanPresheaf (F.op ⋙ P) (fun x ↦ hP (F.op.obj x)) := by
+  let v := simplicialNerveVertex (pointwiseKanDiagram P hP)
+  have hv : (simplicialNerveMapOfEnrichedFunctor.{u,u+1} _ (kanRestriction F)).app (op ⦋0⦌) v =
+      simplicialNerveVertex (pointwiseKanDiagram (F.op ⋙ P) (fun x ↦ hP (F.op.obj x))) := by
+    apply (simplicialNerveVertexEquiv _).injective
+    exact congrArg (ForgetEnrichment.of SSet.{u}) (kanRestriction_diagram F P hP)
+  have h := ConcreteCategory.congr_hom (NatTrans.congr_app (pointwiseKanChart_restrict F) (op ⦋0⦌)) v
+  exact h.symm.trans (congrArg ((pointwiseKanChart D).app (op ⦋0⦌)) hv)
+
+private theorem kanRestriction_pointwiseKanHom (F : D ⥤ C)
+    {P Q : Cᵒᵖ ⥤ SSet.{u}} (hP : ∀ x, (P.obj x).KanComplex)
+    (hQ : ∀ x, (Q.obj x).KanComplex) (f : P ⟶ Q) :
+    (kanRestriction F).forget.map (pointwiseKanHom (hP := hP) (hQ := hQ) f) =
+      pointwiseKanHom (hP := fun x ↦ hP (F.op.obj x)) (hQ := fun x ↦ hQ (F.op.obj x))
+        (Functor.whiskerLeft F.op f) := by
+  unfold pointwiseKanHom
+  rw [EnrichedFunctor.forget_map, ForgetEnrichment.homTo_homOf]
+  congr 1
+  let RF := enrichedRestriction SSet.{u} (indexMap F)
+  change _ ≫ (𝟙 _ ≫ RF.map ((presheafToStrict C).obj P) ((presheafToStrict C).obj Q)) = _
+  rw [Category.id_comp]
+  apply ext_projection
+  intro x
+  have hC := congrArg (eHomEquiv SSet.{u})
+    (component_presheafToStrict_map f ((indexMap F).obj x))
+  have hD := congrArg (eHomEquiv SSet.{u})
+    (component_presheafToStrict_map (Functor.whiskerLeft F.op f) x)
+  rw [← diagram_eHomEquiv_π, Equiv.apply_symm_apply] at hC hD
+  exact ((Category.assoc _ _ _).trans ((congrArg (_ ≫ ·)
+    (enrichedRestriction_map_projection (A := SSet.{u}) (indexMap F)
+      ((presheafToStrict C).obj P) ((presheafToStrict C).obj Q) x)).trans hC)).trans hD.symm
+
+private theorem pointwiseKanPresheafEdge_restrict (F : D ⥤ C)
+    {P Q : Cᵒᵖ ⥤ SSet.{u}} (hP : ∀ x, (P.obj x).KanComplex)
+    (hQ : ∀ x, (Q.obj x).KanComplex) (f : P ⟶ Q) :
+    ((pointwiseKanPresheafEdge hP hQ f).map (presheaves.restrict (nerveMap F))).edge =
+      (pointwiseKanPresheafEdge (fun x ↦ hP (F.op.obj x)) (fun x ↦ hQ (F.op.obj x))
+        (Functor.whiskerLeft F.op f)).edge := by
+  let t := (simplicialNerveEdge (pointwiseKanHom (hP := hP) (hQ := hQ) f)).edge
+  let N := simplicialNerveMapOfEnrichedFunctor.{u,u+1} _ (kanRestriction F)
+  let A := ForgetEnrichment SSet.{u} (objectwiseKan C).FullSubcategory
+  let B := ForgetEnrichment SSet.{u} (objectwiseKan D).FullSubcategory
+  have ht : N.app (op ⦋1⦌) t =
+      (simplicialNerveEdge (pointwiseKanHom (hP := fun x ↦ hP (F.op.obj x))
+        (hQ := fun x ↦ hQ (F.op.obj x)) (Functor.whiskerLeft F.op f))).edge := by
+    rw [← ordinaryToSimplicialNerve_simplicialNerveEdgeHom (N.app (op ⦋1⦌) t)]
+    change (ordinaryToSimplicialNerve B).app (op ⦋1⦌) (ComposableArrows.mk₁
+      (simplicialNerveEdgeHom (C := B)
+        (EnrichedFunctor.comp SSet.{u} t (kanRestriction F)))) = _
+    rw [simplicialNerveEdgeHom_comp']
+    change (ordinaryToSimplicialNerve B).app (op ⦋1⦌) (ComposableArrows.mk₁
+      ((kanRestriction F).forget.map (simplicialNerveEdgeHom (C := A)
+        ((ordinaryToSimplicialNerve A).app (op ⦋1⦌) (ComposableArrows.mk₁
+          (pointwiseKanHom (hP := hP) (hQ := hQ) f)))))) = _
+    rw [simplicialNerveEdgeHom_ordinaryToSimplicialNerve, kanRestriction_pointwiseKanHom]
+    rfl
+  have h := ConcreteCategory.congr_hom (NatTrans.congr_app (pointwiseKanChart_restrict F) (op ⦋1⦌)) t
+  exact h.symm.trans (congrArg ((pointwiseKanChart D).app (op ⦋1⦌)) ht)
+
+end RestrictPointwiseKan
 
 private theorem pointwiseKanPresheaf_iso_of_weakEquivalence {P Q : Cᵒᵖ ⥤ SSet.{u}}
     (hP : ∀ x, (P.obj x).KanComplex) (hQ : ∀ x, (Q.obj x).KanComplex)
@@ -372,6 +537,22 @@ category of the Book's coherent presheaves. -/
     exact congrArg (fun k ↦ (mapHomotopyCategory (pointwiseKanChart C)).map
       (homMk (simplicialNerveEdge k))) (pointwiseKanHom_comp _ _ _ _ _)
 
+/-- The completed chart commutes with the public coherent presheaf restriction on objects. -/
+theorem completedHypercoverPresheaf_restrict {D : Type u} [SmallCategory D] (F : D ⥤ C) (P : Cᵒᵖ ⥤ SSet.{u}) :
+    (presheaves.restrict (nerveMap F)).app (op ⦋0⦌) (completedHypercoverPresheaf P) =
+      completedHypercoverPresheaf (F.op ⋙ P) :=
+  pointwiseKanPresheaf_restrict F (P ⋙ exInfinity) (fun _ ↦ kanComplex_exInfinity _)
+
+/-- Restriction of the actual completed coherent edge is completion of the strict
+restriction, with its two endpoints identified by the same chart. -/
+theorem completedPresheafEdge_restrict {D : Type u} [SmallCategory D] (F : D ⥤ C)
+    {P Q : Cᵒᵖ ⥤ SSet.{u}} (f : P ⟶ Q) :
+    ((completedPresheafEdge f).map (presheaves.restrict (nerveMap F))).ofEq
+        (completedHypercoverPresheaf_restrict F P) (completedHypercoverPresheaf_restrict F Q) =
+      completedPresheafEdge (Functor.whiskerLeft F.op f) :=
+  Edge.ext (pointwiseKanPresheafEdge_restrict F (fun _ ↦ kanComplex_exInfinity _)
+    (fun _ ↦ kanComplex_exInfinity _) (Functor.whiskerRight f exInfinity))
+
 /-- Under the named reflectors, the actual completed augmentation is an equivalence
 between final objects. -/
 theorem isIso_completedHypercoverAugmentation (J : GrothendieckTopology C)
@@ -574,6 +755,27 @@ theorem completedRepresentableSliceRestriction_augmentation (f : Y ⟶ X)
   let T := completedPresheafFunctor (C := Over Y)
   change T.map _ ≫ T.map _ = T.map _ ≫ T.map _
   rw [← T.map_comp, ← T.map_comp, representableSliceRestrictionIso_hom_snd]
+
+/-- The strict pullback square identifies the lower completed augmentation with the
+public coherent restriction of the original completed augmentation. -/
+theorem completedRepresentableSliceRestriction_coherent
+    (f : Y ⟶ X) (p : P ⟶ representableSSet X) :
+    let F := Over.map f
+    let R := pullback (Functor.whiskerLeft (Over.forget X).op p) (representableSliceSection X)
+    let ρ := presheaves.restrict (nerveMap F)
+    let T := completedPresheafFunctor (C := Over Y)
+    (T.mapIso (representableSliceRestrictionIso f p)).hom ≫
+        homMk (((completedHypercoverAugmentation (representableSliceAugmentation p)).map ρ).ofEq
+          (completedHypercoverPresheaf_restrict F R)
+          (completedHypercoverPresheaf_restrict F (representableSSet (Over.mk (𝟙 X))))) =
+      homMk (completedHypercoverAugmentation
+          (representableSliceAugmentation (representableBaseChangeAugmentation f p))) ≫
+        (T.mapIso (representableSliceRestrictionTargetIso f)).hom := by
+  dsimp only
+  have h := completedPresheafEdge_restrict (Over.map f) (representableSliceAugmentation p)
+  change _ ≫ homMk (((completedPresheafEdge (representableSliceAugmentation p)).map _).ofEq _ _) = _
+  rw [h]
+  exact completedRepresentableSliceRestriction_augmentation f p
 
 /-- The actual restricted augmentation has strict local lifts for the slice topology `J.over Y`. -/
 theorem strictLocalAcyclic_restrictRepresentableSliceAugmentation (J : GrothendieckTopology C)

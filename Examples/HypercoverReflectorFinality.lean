@@ -414,12 +414,18 @@ private theorem properOpenSliceRestrictedMappingReadback :
         (representableSliceAugmentation (representableBaseChangeAugmentation f p))).map (aY ≫ LY))) ∧
       let T₀ := completedPresheafFunctor (C := Over (singletonOpen 0))
       (T₀.mapIso (representableSliceRestrictionIso f p)).hom ≫
-          T₀.map (Functor.whiskerLeft (Over.map f).op (representableSliceAugmentation p)) =
+          homMk ((e.map ρ).ofEq (completedHypercoverPresheaf_restrict (Over.map f) R)
+            (completedHypercoverPresheaf_restrict (Over.map f) (representableSSet (Over.mk (𝟙 twoPoints))))) =
         homMk (completedHypercoverAugmentation
           (representableSliceAugmentation (representableBaseChangeAugmentation f p))) ≫
           (T₀.mapIso (representableSliceRestrictionTargetIso f)).hom ∧
       let q := 𝟙 (representableSSet twoPoints)
       let hr : p ≫ q = p := Category.comp_id p
+      let rX := representableSliceAugmentationMap p hr
+      ((completedPresheafEdge rX).map ρ).ofEq
+          (completedHypercoverPresheaf_restrict (Over.map f) _)
+          (completedHypercoverPresheaf_restrict (Over.map f) _) =
+        completedPresheafEdge (Functor.whiskerLeft (Over.map f).op rX) ∧
       let r := representableBaseChangeAugmentationMap f p hr
       (representableSliceAugmentationMap r (representableBaseChangeAugmentationMap_snd f p hr) ≫
         (representableSliceRestrictionIso f q).hom =
@@ -471,7 +477,9 @@ private theorem properOpenSliceRestrictedMappingReadback :
       (strictLocalAcyclic_representableBaseChangeAugmentation J₃ singletonIntoTwoPoints hp.1.1),
     isIso_reflected_representableBaseChangeAugmentation J₃ singletonIntoTwoPoints hp.1
       haY.adjunction hLY.adjunction haY.leftExact hLY.leftExact,
-    completedRepresentableSliceRestriction_augmentation singletonIntoTwoPoints p,
+    completedRepresentableSliceRestriction_coherent singletonIntoTwoPoints p,
+    completedPresheafEdge_restrict (Over.map singletonIntoTwoPoints)
+      (representableSliceAugmentationMap p (Category.comp_id p)),
     representableSliceRestrictionIso_naturality singletonIntoTwoPoints p (Category.comp_id p),
     representableSliceRestrictionIso_comp emptyIntoSingleton singletonIntoTwoPoints p,
     representableSliceReflectorUnitComparison_unit_square J₃ singletonIntoTwoPoints η θ K,
