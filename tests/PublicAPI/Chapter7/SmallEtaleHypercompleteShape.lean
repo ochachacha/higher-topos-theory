@@ -7,4 +7,8 @@ example : List Lean.Name :=
     ``hypercompleteShapeComparison, ``hypercompleteShapeComparison_isIso,
     ``etaleHypercompletion, ``ordinarySections, ``hypercompleteSections_eq_comp,
     ``boundedShapeToOrdinaryShape, ``comparison_comp_boundedShapeToOrdinaryShape,
-    ``isIso_restrict_boundedShapeToOrdinaryShape, ``isIso_restrict_finitelyTruncated_boundedShapeToOrdinaryShape]
+    ``isIso_restrict_boundedShapeToOrdinaryShape, ``isIso_restrict_finitelyTruncated_boundedShapeToOrdinaryShape,
+    ``boundedShapeRepresentablePresentation, ``exists_boundedShapePostnikovRefinement,
+    ``boundedShapePostnikovRefinement,
+    ``boundedShapePostnikovRefinement_top, ``boundedShapeProtruncation, ``boundedShapeProtruncationToOrdinaryShape,
+    ``isIso_boundedShapeProtruncationToOrdinaryShape]
