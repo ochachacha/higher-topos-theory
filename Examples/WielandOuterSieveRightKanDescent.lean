@@ -5,6 +5,7 @@ import HigherToposTheory.Chapter7.WielandLoopSpaceSheaf
 import HigherToposTheory.Chapter7.WielandLoopMappingComparison
 import all HigherToposTheory.Chapter7.WielandFiniteSheafRightExtensionUnit
 import HigherToposTheory.Chapter7.WielandNativeCoverComparison
+import HigherToposTheory.Chapter7.WielandCoveringSieveLimits
 import HigherToposTheory.Chapter6.ProductDiagramLegs
 import HigherToposTheory.Chapter6.SheavesOnDisjointFamilies
 
@@ -87,6 +88,30 @@ example :
 
 private abbrev levelTwoLoopSheaf := circleLoopSpaceSheaf 3 (wielandCircleCG 3 2)
 
+private theorem original_cover : S ∈ wielandTopology 3 V :=
+  (mem_wielandTopology_iff 3 S).2 ⟨W, cover, cover_mem⟩
+
+private abbrev originalCoverCone := wielandLoopSieveCone S (wielandCircleCG 3 2)
+
+private theorem originalCoverCone_base :
+    simplicialLeftConeDiagram.app _ ≫ originalCoverCone =
+      (SSet.uliftFunctor.{1,0}).map ((nerveOpIso S.arrows.category).hom ≫
+        opFunctor.map (CategoryTheory.nerveMap S.arrows.diagram)) ≫ nativeOrbitDiagram levelTwoLoopSheaf.val := by
+  have hF : nativeOrbitDiagram levelTwoLoopSheaf.val =
+      circleLoopSpaceDiagram 3 (cgForgetToTop.obj (wielandCircleCG 3 2)) := by
+    rw [circleLoopSpaceSheaf_val]
+    exact printedPresheafMap_circleLoopSpacePresheaf 3 _
+  rw [hF]
+  exact wielandLoopSieveCone_base S _
+
+-- The literal covering-site cone remains limiting on the total probes.
+example :
+    simplicialLeftConeDiagram.app _ ≫ orbitCoverTotalCone S originalCoverCone =
+        orbitFactorizationDiagram R (nativeOrbitDiagram levelTwoLoopSheaf.val) ∧
+      IsLimitDiagram (orbitCoverTotalCone S originalCoverCone) :=
+  orbitCoverTotalCone_limit S _ originalCoverCone originalCoverCone_base
+    (wielandLoopSieveCone_isLimit S original_cover _)
+
 private abbrev A := (SSet.uliftFunctor.{1,0}).obj (nerve (Total I R)).op
 private abbrev B := (SSet.uliftFunctor.{1,0}).obj (nerve R.arrows.category).op
 private abbrev restriction := (MonoidalClosed.pre (orbitOuterIndexMap R)).app spaces.{0}
@@ -130,28 +155,18 @@ example :
             (orbitOuterIdentityProbe R U (I.map step ≫ I.map cover) second_mem)).edge) := by
   let F := levelTwoLoopSheaf.val
   have hR : R ∈ finiteTopology 3 (I.obj V) :=
-    (orbit_pushforward_cover_iff 3 S).2 ((mem_wielandTopology_iff 3 S).2 ⟨W, cover, cover_mem⟩)
-  obtain ⟨E, hAdj, hE⟩ := exists_orbitOuterRightExtension R
-  obtain ⟨q, d, hq, hd, hqLim, hdLim, _⟩ := exists_orbitOuterIteratedLimit R (nativeOrbitDiagram F) hAdj
-  obtain ⟨θ, hθ, _, _, _, _⟩ := exists_orbitOuterCounitLimitComparison R (nativeOrbitDiagram F)
-    hAdj q hq hqLim d hd hdLim
-  obtain ⟨h, hm⟩ := exists_orbitOuterNativeDomainComparison R F θ hθ
-  obtain ⟨η, hη, _⟩ := SieveComponents.exists_chosenOrbitSheafRightExtensionCounit 3
-    (SieveComponents.orbitRightExtension_adjunction 3)
-  refine ⟨cover_proper, finite_cover_proper, hR, transition_noninvertible, E, hE, θ, hθ, η, hη,
-    nativeOrbitCounitHomotopy_sheaf_cylinder (SieveComponents.orbitRightExtension_adjunction 3)
-      levelTwoLoopSheaf η hη,
-    SliceClassification.homEdge_naturality (nativeOrbitCounitHomotopy F) orbitStep,
-    nativeOuterDomainDiagram_edge R F transition, ?_, ?_⟩
-  · have hs := orbitOuterNativeDomainComparison_identity R F hE θ hθ h W (I.map cover) first_mem (hm _)
-    have ht := orbitOuterNativeDomainComparison_identity R F hE θ hθ h U (I.map step ≫ I.map cover)
-      second_mem (hm _)
-    dsimp only
-    rw [← ht, ← hs]
-    exact SliceClassification.homEdge_naturality h moving
-  · obtain ⟨q', _, _, hlim, hfiber, hleg⟩ := exists_orbitOuterPointwiseLimit_counit_identity R
-      (nativeOrbitDiagram F) hE θ hθ U (I.map step ≫ I.map cover) second_mem
-    exact ⟨q', hlim, hfiber, hleg⟩
+    (orbit_pushforward_cover_iff 3 S).2 original_cover
+  obtain ⟨E, hE, θ, hθ, η, _, hη, hCylinder, _, _, hMoving, hIdentity⟩ :=
+    exists_orbitOuterSheafDescentComparison S (SieveComponents.orbitRightExtension_adjunction 3)
+      levelTwoLoopSheaf originalCoverCone originalCoverCone_base
+      (wielandLoopSieveCone_isLimit S original_cover _)
+  obtain ⟨_, q, _, _, hq, hFiber, hLeg⟩ :=
+    hIdentity U (I.map step ≫ I.map cover) second_mem
+  exact ⟨cover_proper, finite_cover_proper, hR, transition_noninvertible, E, hE, θ, hθ, η, hη,
+    hCylinder, SliceClassification.homEdge_naturality (nativeOrbitCounitHomotopy F) orbitStep,
+    nativeOuterDomainDiagram_edge R F transition,
+    hMoving U W (I.map step ≫ I.map cover) (I.map cover) second_mem first_mem transition,
+    q, hq, hFiber, hLeg⟩
 
 end
 
