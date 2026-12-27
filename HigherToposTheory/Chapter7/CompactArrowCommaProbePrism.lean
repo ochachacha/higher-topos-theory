@@ -3,12 +3,20 @@ module
 public import HigherToposTheory.Chapter7.CompactArrowCommaProbeComparison
 import all HigherToposTheory.Chapter7.CompactArrowCommaProbeComparison
 import HigherToposTheory.Chapter6.LeftExactLocalizations.ActualPullbackPrism
-import HigherToposTheory.Chapter4.PointedYonedaTransport
+import all HigherToposTheory.Chapter4.PointedYonedaTransport
 import all HigherToposTheory.Chapter4.FixedTargetSliceComparison
 import HigherToposTheory.Chapter6.SlicePullbackSquares
+import HigherToposTheory.Chapter6.EtaleSliceFibration
 import all HigherToposTheory.Chapter6.UniversalColimits
 import all HigherToposTheory.Chapter7.CompactArrowCommaTargetChart
 import all HigherToposTheory.Chapter7.CompactArrowPointComma
+import HigherToposTheory.Chapter3.CartesianExponentials
+import HigherToposTheory.Chapter5.FreeCocompletionUniqueness
+import HigherToposTheory.Chapter6.RelativeHomotopySlicePullback
+import LeanFormalizations.Quasicategories.SectionSpaceRestriction
+import all HigherToposTheory.Chapter5.DiagramSliceMateTransport
+import all HigherToposTheory.Chapter5.RepresentableRightFibrationAdjunction
+import HigherToposTheory.Chapter6.TrivialHomotopyGroupCriterion
 
 /-!
 # The native probe prism of an endpoint family
@@ -22,7 +30,8 @@ public section
 
 open CategoryTheory Limits CartesianMonoidalCategory MonoidalCategory MonoidalClosed Opposite SSet
 open LeanFormalizations.Quasicategories
-open HigherToposTheory.SliceClassification (sliceProj sliceOver homEdge)
+open HigherToposTheory.SliceClassification (sliceProj sliceOver sliceOne homEdge)
+open HigherToposTheory.RelativeHomotopyBoundary (exists_cartesianLiftSourceIso)
 open scoped Simplicial
 
 universe v
@@ -205,6 +214,228 @@ theorem exists_targetCounitProbePullbackFamily
     apply (cancel_epi (β_ K (Δ[1] : SSet.{v + 1})).hom).1
     change probeArrowSquare (SSet.ι₁ ≫ V) = probeArrowSquare (overcategoryArrow b)
     rw [hV₁, hH₁, probeArrowSquare_overcategoryArrow]
+
+
+/-- Two Cartesian probe cylinders with the same terminal family and base
+induce homotopic source families in the actual strict fibre over the
+constant initial base. -/
+theorem areHomotopic_probeSourcesOfCartesianCylinders
+    {K E B : SSet.{v}} [B.Quasicategory] {p : E ⟶ B} (hp : IsCartesianFibration p)
+    (H : K ⊗ (Δ[1] : SSet.{v}) ⟶ B) (V W : K ⊗ (Δ[1] : SSet.{v}) ⟶ E)
+    (hV : V ≫ p = H) (hW : W ≫ p = H) (hEnd : SSet.ι₁ ≫ V = SSet.ι₁ ≫ W)
+    (hVC : ∀ x : K _⦋0⦌, IsCartesianEdge p (IntervalCorrespondence.intervalEdge x ≫ V))
+    (hWC : ∀ x : K _⦋0⦌, IsCartesianEdge p (IntervalCorrespondence.intervalEdge x ≫ W))
+    (b : B _⦋0⦌) (hb : SSet.ι₀ ≫ H = SSet.const b)
+    (j k : K ⟶ pullback p (SSet.const (X := (Δ[0] : SSet.{v})) b))
+    (hj : j ≫ pullback.fst p (SSet.const b) = SSet.ι₀ ≫ V)
+    (hk : k ≫ pullback.fst p (SSet.const b) = SSet.ι₀ ≫ W) :
+    AreHomotopic j k := by
+  let I := (Δ[1] : SSet.{v})
+  let pK := (ihom K).map p
+  let V' := curry V
+  let W' := curry W
+  let H' := curry H
+  let a := stdSimplex.δ (1 : Fin 2) ≫ H'
+  let b₀ : (Δ[0] : SSet.{v}) ⟶ B := SSet.const b
+  let X := pullback pK a
+  let Y := pullback p b₀
+  have hPC := isCartesianFibration_ihom_map hp K
+  have h₁ : V' ≫ pK = H' := by
+    apply uncurry_injective
+    rw [uncurry_natural_right, uncurry_curry, uncurry_curry, hV]
+  have h₂ : W' ≫ pK = H' := by
+    apply uncurry_injective
+    rw [uncurry_natural_right, uncurry_curry, uncurry_curry, hW]
+  have h₃ : stdSimplex.δ (0 : Fin 2) ≫ V' = stdSimplex.δ (0 : Fin 2) ≫ W' := by
+    apply uncurry_injective
+    rw [uncurry_natural_left, uncurry_natural_left, uncurry_curry, uncurry_curry,
+      probeFace_one, Category.assoc, Category.assoc, hEnd]
+  have h₄ : IsCartesianEdge pK V' := (isCartesianEdge_ihom_map_iff hp K _).2 (by
+    intro x
+    rw [comp_evalAtVertex, uncurry_curry]
+    exact hVC x)
+  have h₅ : IsCartesianEdge pK W' := (isCartesianEdge_ihom_map_iff hp K _).2 (by
+    intro x
+    rw [comp_evalAtVertex, uncurry_curry]
+    exact hWC x)
+  let j' : (Δ[0] : SSet.{v}) ⟶ X := pullback.lift (stdSimplex.δ (1 : Fin 2) ≫ V') (𝟙 _) (by
+    rw [Category.assoc, h₁, Category.id_comp])
+  let k' : (Δ[0] : SSet.{v}) ⟶ X := pullback.lift (stdSimplex.δ (1 : Fin 2) ≫ W') (𝟙 _) (by
+    rw [Category.assoc, h₂, Category.id_comp])
+  have hJ : j' ≫ pullback.fst pK a = stdSimplex.δ (1 : Fin 2) ≫ V' := pullback.lift_fst _ _ _
+  have hK : k' ≫ pullback.fst pK a = stdSimplex.δ (1 : Fin 2) ≫ W' := pullback.lift_fst _ _ _
+  obtain ⟨m⟩ := exists_cartesianLiftSourceIso hPC h₄ h₅ h₃ h₁ h₂ rfl j' k' hJ hK
+  have ha : uncurry a = SSet.const b := by
+    rw [uncurry_natural_left, uncurry_curry, probeFace_zero, Category.assoc, hb, SSet.comp_const]
+  let u := uncurry (pullback.fst pK a)
+  have hu : u ≫ p = stdSimplex.isTerminalObj₀.from (K ⊗ X) ≫ b₀ := by
+    rw [← uncurry_natural_right, pullback.condition, uncurry_natural_left, ha, SSet.comp_const,
+      SSet.comp_const]
+  let d : K ⊗ X ⟶ Y := pullback.lift u (stdSimplex.isTerminalObj₀.from (K ⊗ X)) hu
+  let d' := curry d
+  have hD : d ≫ pullback.fst p b₀ = u := pullback.lift_fst _ _ _
+  have hRead (l : (Δ[0] : SSet.{v}) ⟶ X) (M : K ⊗ I ⟶ E) (r : K ⟶ Y)
+      (hL : l ≫ pullback.fst pK a = stdSimplex.δ (1 : Fin 2) ≫ curry M)
+      (hR : r ≫ pullback.fst p b₀ = SSet.ι₀ ≫ M) :
+      l ≫ d' = functionSpaceDiagramPoint r := by
+    apply uncurry_injective
+    have hUn : uncurry (functionSpaceDiagramPoint r) = fst K Δ[0] ≫ r := by
+      let z : (Δ[0] : SSet.{v}) ⟶ Δ[0] := SSet.const (stdSimplex.obj₀Equiv.symm 0)
+      have hz : z ≫ functionSpaceDiagramPoint r = functionSpaceDiagramPoint r := by
+        rw [stdSimplex.isTerminalObj₀.hom_ext z (𝟙 _), Category.id_comp]
+      exact (congrArg uncurry hz).symm.trans (uncurry_functionSpaceDiagramPoint r Δ[0])
+    rw [uncurry_natural_left, uncurry_curry, hUn]
+    apply pullback.hom_ext
+    · rw [Category.assoc, hD, ← uncurry_natural_left, hL, uncurry_natural_left, uncurry_curry,
+        probeFace_zero, Category.assoc, Category.assoc, hR]
+    · exact stdSimplex.isTerminalObj₀.hom_ext _ _
+  have hReadMk (l : (Δ[0] : SSet.{v}) ⟶ X) (r : K ⟶ Y)
+      (h : l ≫ d' = functionSpaceDiagramPoint r) :
+      (mapHomotopyCategory d').obj (SSet.HomotopyCategory.mk (SSet.yonedaEquiv l)) =
+        SSet.HomotopyCategory.mk (functionSpaceVertexEquiv K Y r) := by
+    change SSet.HomotopyCategory.mk (d'.app (op ⦋0⦌) (SSet.yonedaEquiv l)) = _
+    exact congrArg SSet.HomotopyCategory.mk (by
+      rw [← SSet.yonedaEquiv_comp, h, Equiv.apply_symm_apply])
+  exact (areHomotopic_iff_nonempty_iso j k).2
+    ⟨eqToIso (hReadMk j' j (hRead j' V j hJ hj)).symm ≪≫
+      (mapHomotopyCategory d').mapIso m ≪≫ eqToIso (hReadMk k' k (hRead k' W k hK hk))⟩
+
+
+private theorem probeInitialArrowBase {K Y : SSet.{v}} {T W : Y _⦋0⦌} (e : Edge T W) :
+    (SSet.ι₀ : K ⟶ K ⊗ (Δ[1] : SSet.{v})) ≫ snd _ _ ≫ SSet.yonedaEquiv.symm e.edge = SSet.const T := by
+  rw [SSet.ι₀, lift_snd_assoc]
+  have h : stdSimplex.isTerminalObj₀.from K ≫ stdSimplex.δ (1 : Fin 2) =
+      SSet.const (stdSimplex.obj₀Equiv.symm (0 : Fin 2)) := by
+    rw [stdSimplex.δ_one_eq_const, SSet.comp_const]
+  rw [← h, Category.assoc, e.δ_one_yonedaEquiv_symm, SSet.yonedaEquiv_symm_zero, SSet.comp_const]
+
+/-- The image of the original probe family under the target inverse image
+is the native slice pullback along the fixed counit. The comparison
+lives in the actual strict arrow fibre at the fixed product target. -/
+theorem exists_targetCounitProbePullbackComparison
+    {Y : SSet.{v + 1}} [Y.Quasicategory] (hY : IsInfinityTopos.{v, v + 1} Y)
+    (F W : Y _⦋0⦌) (r : Y ⟶ sliceOver F)
+    (ε : SSet.Homotopy (r ≫ sliceProj F) (𝟙 Y)) (σ : Y ⟶ arrowPointComma F)
+    (hσ : σ ≫ arrowPointCommaEval F = horizontalArrowDiagram ε.h)
+    (hs : σ ≫ arrowPointCommaSlice F = r) (hb : σ ≫ arrowPointCommaBase F = 𝟙 Y)
+    (hCart : ∀ u : (Δ[1] : SSet.{v + 1}) ⟶ Y,
+      IsCartesianEdge (arrowEndpoint Y 1) (u ≫ σ ≫ arrowPointCommaEval F)) :
+    let T := (r ≫ sliceProj F).app (op ⦋0⦌) W
+    let b := SSet.const (X := (Δ[0] : SSet.{v + 1})) T
+    let e := SSet.yonedaEquiv.symm (homEdge ε W).edge
+    ∀ P : SlicePullback b (SSet.const W) e,
+      ∃ a : sliceOver W ⟶ fixedTargetArrowFiber b,
+        a ≫ pullback.fst (arrowEndpoint Y 1) b =
+          overcategoryArrow (SSet.const W) ≫ (ihom (Δ[1] : SSet.{v + 1})).map (r ≫ sliceProj F) ∧
+        AreHomotopic a (P.functor ≫ overcategoryToFixedTargetArrowFiber b) := by
+  intro T b e P
+  let K := sliceOver W
+  let p := arrowEndpoint Y 1
+  let H := snd K (Δ[1] : SSet.{v + 1}) ≫ e
+  let A := overcategoryArrow (SSet.const (X := (Δ[0] : SSet.{v + 1})) W) ≫
+    (ihom (Δ[1] : SSet.{v + 1})).map (r ≫ sliceProj F)
+  obtain ⟨V, hV, hV₀, hV₁, hVC⟩ := exists_targetCounitProbePullbackFamily F W r ε σ hσ hs hb hCart
+  have hH : SSet.ι₀ ≫ H = SSet.const T := probeInitialArrowBase (homEdge ε W)
+  have ha : A ≫ p = stdSimplex.isTerminalObj₀.from K ≫ b := by
+    change (overcategoryArrow (SSet.const W) ≫ (ihom (Δ[1] : SSet.{v + 1})).map (r ≫ sliceProj F)) ≫ p = _
+    rw [← hV₀, Category.assoc, hV, hH, SSet.comp_const]
+  let a : K ⟶ fixedTargetArrowFiber b := pullback.lift A (stdSimplex.isTerminalObj₀.from K) ha
+  have hA : a ≫ pullback.fst p b = A := pullback.lift_fst _ _ _
+  let c := P.functor ≫ overcategoryToFixedTargetArrowFiber b
+  have hc : c ≫ pullback.fst p b = SSet.ι₀ ≫ P.square := by
+    rw [Category.assoc, ← overcategoryArrow, P.square_zero]
+  refine ⟨a, hA, ?_⟩
+  exact areHomotopic_probeSourcesOfCartesianCylinders
+    (EtaleSliceFibration.isCartesianFibration_targetEval hY) H V P.square
+    hV P.square_target (hV₁.trans P.square_one.symm) hVC P.isCartesianEdge_square
+    T hH a c (hA.trans hV₀.symm) hc
+
+
+/-- A cylinder in the target slice ending in the identity reads, after
+projection, as the native arrow family of its initial endpoint. This
+comparison is coherent in all probe parameters and lives in the strict
+target-arrow fibre. -/
+theorem areHomotopic_probeChartOfTerminalCylinder
+    {K Y : SSet.{v}} [Y.Quasicategory] (T : Y _⦋0⦌)
+    (H : K ⊗ (Δ[1] : SSet.{v}) ⟶ sliceOver T)
+    (hH : SSet.ι₁ ≫ H = SSet.const (sliceOne T))
+    (a : K ⟶ fixedTargetArrowFiber (SSet.const (X := (Δ[0] : SSet.{v})) T))
+    (ha : a ≫ pullback.fst _ _ = horizontalArrowDiagram (H ≫ sliceProj T)) :
+    AreHomotopic a (SSet.ι₀ ≫ H ≫ overcategoryToFixedTargetArrowFiber (SSet.const T)) := by
+  let Z := sliceOver T
+  let p := sliceProj T
+  let I := (Δ[1] : SSet.{v})
+  let f := SSet.ι₀ ≫ H
+  let b₀ : (Δ[0] : SSet.{v}) ⟶ Z := SSet.const (sliceOne T)
+  let b₁ : (Δ[0] : SSet.{v}) ⟶ Y := SSet.const T
+  let : Z.Quasicategory := quasicategory_simplicialOvercategory _
+  let hK := (f ▷ I) ≫ pointOvercategoryContraction T
+  have hK₀ : SSet.ι₀ ≫ hK = f := by
+    dsimp only [hK]
+    rw [SSet.ι₀_comp_assoc, pointOvercategoryContraction_zero, Category.comp_id]
+  have hK₁ : SSet.ι₁ ≫ hK = SSet.const (sliceOne T) := by
+    dsimp only [hK]
+    rw [SSet.ι₁_comp_assoc, pointOvercategoryContraction_one,
+      actualPointOvercategoryIdentity_eq_sliceOne, SSet.comp_const, SSet.comp_const]
+  have hKp : hK ≫ p = (f ▷ I) ≫ pointOvercategoryArrowPrism T := by
+    dsimp only [hK]
+    rw [Category.assoc, pointOvercategoryContraction_projection]
+  have hb : b₀ ≫ p = b₁ := by
+    rw [SSet.const_comp]
+    exact congrArg (SSet.const (X := Δ[0])) (simplicialOvercategoryProjection_overcategoryVertex (Edge.id T))
+  have hx {U : K ⊗ I ⟶ Z} (h : SSet.ι₁ ≫ U = SSet.const (sliceOne T)) :
+      horizontalArrowDiagram U ≫ arrowEndpoint Z 1 = stdSimplex.isTerminalObj₀.from K ≫ b₀ := by
+    rw [horizontalArrowDiagram_endpoint_one, h, SSet.comp_const]
+  let j := pullback.lift (horizontalArrowDiagram H) (stdSimplex.isTerminalObj₀.from K) (hx hH)
+  let k := pullback.lift (horizontalArrowDiagram hK) (stdSimplex.isTerminalObj₀.from K) (hx hK₁)
+  have hj : j ≫ pullback.fst (arrowEndpoint Z 1) b₀ = horizontalArrowDiagram H := pullback.lift_fst _ _ _
+  have hk : k ≫ pullback.fst (arrowEndpoint Z 1) b₀ = horizontalArrowDiagram hK := pullback.lift_fst _ _ _
+  let D := fixedTargetArrowFiber b₀
+  let : InnerFibration (fixedTargetSource b₀) :=
+    (IntervalCorrespondence.isRightFibration_fixedTargetSource b₀).innerFibration
+  let : D.Quasicategory := quasicategory_of_innerFibration (fixedTargetSource b₀)
+  have hS : categoricalEquivalences (fixedTargetSource b₀) :=
+    categoricalEquivalences_fixedTargetSource_of_isFinal _ (isFinal_overcategoryVertex_id T)
+  have hBounds : AreHomotopic j k := by
+    refine DiagramSliceAdjunction.areHomotopic_cancel_equivalence _ hS ?_
+    have h : j ≫ fixedTargetSource b₀ = k ≫ fixedTargetSource b₀ := by
+      change j ≫ pullback.fst _ _ ≫ arrowEndpoint Z 0 = k ≫ pullback.fst _ _ ≫ arrowEndpoint Z 0
+      rw [← Category.assoc j, ← Category.assoc k, hj, hk, horizontalArrowDiagram_endpoint_zero,
+        horizontalArrowDiagram_endpoint_zero, hK₀]
+    rw [h]
+    exact AreHomotopic.refl _
+  let m : D ⟶ fixedTargetArrowFiber b₁ := pullback.lift
+    (pullback.fst (arrowEndpoint Z 1) b₀ ≫ (ihom I).map p)
+    (pullback.snd (arrowEndpoint Z 1) b₀) (by
+      rw [Category.assoc, LeanFormalizations.Quasicategories.arrowEndpoint_postcomp, ← Category.assoc,
+        pullback.condition, Category.assoc, hb])
+  have hm : m ≫ pullback.fst (arrowEndpoint Y 1) b₁ =
+      pullback.fst (arrowEndpoint Z 1) b₀ ≫ (ihom I).map p := pullback.lift_fst _ _ _
+  have hEval (L : K ⊗ I ⟶ Z) :
+      horizontalArrowDiagram L ≫ (ihom I).map p = horizontalArrowDiagram (L ≫ p) := by
+    apply uncurry_injective
+    rw [uncurry_natural_right, horizontalArrowDiagram, horizontalArrowDiagram,
+      uncurry_curry, uncurry_curry, Category.assoc]
+  have hRead (d : K ⟶ D) (L : K ⊗ I ⟶ Z)
+      (hd : d ≫ pullback.fst (arrowEndpoint Z 1) b₀ = horizontalArrowDiagram L) :
+      d ≫ m ≫ pullback.fst (arrowEndpoint Y 1) b₁ = horizontalArrowDiagram (L ≫ p) := by
+    rw [hm, ← Category.assoc d, hd, hEval]
+  have hja : j ≫ m = a := by
+    apply pullback.hom_ext
+    · rw [Category.assoc, hRead j H hj, ha]
+    · exact stdSimplex.isTerminalObj₀.hom_ext _ _
+  have hka : k ≫ m = f ≫ overcategoryToFixedTargetArrowFiber b₁ := by
+    apply pullback.hom_ext
+    · rw [Category.assoc, Category.assoc, hRead k hK hk, hKp, horizontalArrowDiagram_comp]
+      have h : horizontalArrowDiagram (pointOvercategoryArrowPrism T) = overcategoryArrow b₁ := by
+        rw [← probeArrowSquare_overcategoryArrow]
+        apply uncurry_injective
+        rw [horizontalArrowDiagram, uncurry_curry, probeArrowSquare, ← Category.assoc,
+          SymmetricCategory.symmetry, Category.id_comp]
+      rw [h]
+    · exact stdSimplex.isTerminalObj₀.hom_ext _ _
+  have h := hBounds.comp_right m
+  rwa [hja, hka] at h
 
 
 end
