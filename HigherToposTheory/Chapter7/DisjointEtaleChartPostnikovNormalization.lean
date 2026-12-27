@@ -71,12 +71,13 @@ def completedChartConePostnikovIso {J : SSet.{u + 1}}
       spaces.{u}}
     (s : HomotopyCategory.mk (colimitConeApex q) ≅ HomotopyCategory.mk
       ((boundedMappingFunctor (smallAffineTopology K) (smallAffineTerminal K)).app
-        (op ⦋0⦌) (spaces.ofKan Y))) :=
+        (op ⦋0⦌) (spaces.ofKan Y)))
+    (comparison : ChartBoundedPostnikovComparison K j := chartBoundedPostnikovIsoDiscrete K j) :=
   let E := homotopyCategoryULiftUp.{u + 1} spaces.{u}
   eqToIso (congrArg HomotopyCategory.mk (completedChartCone_apex K q)) ≪≫
     E.mapIso (s ≪≫ eqToIso (congrArg (fun y ↦ HomotopyCategory.mk
       ((boundedMappingFunctor (smallAffineTopology K) (smallAffineTerminal K)).app (op ⦋0⦌) y))
-      ht.symm) ≪≫ chartBoundedPostnikovIsoAtTest K j t)
+      ht.symm) ≪≫ chartBoundedPostnikovIsoAtTest K j t comparison)
 
 /-- Both chart augmentation legs reach the same selected apex along the
 actual completed refinement. The final arrow uses the original split
@@ -90,16 +91,17 @@ theorem completedChartAugmentation_selectedPostnikovSquare {J : SSet.{u + 1}}
     (s : HomotopyCategory.mk (colimitConeApex q) ≅ HomotopyCategory.mk
       ((boundedMappingFunctor (smallAffineTopology K) (smallAffineTerminal K)).app
         (op ⦋0⦌) (spaces.ofKan Y)))
-    {v w : (nerve (AsSmall.{u + 1} (ChartGeneratedStrict K)ᵒᵖ)) _⦋0⦌} (e : Edge v w) :
+    {v w : (nerve (AsSmall.{u + 1} (ChartGeneratedStrict K)ᵒᵖ)) _⦋0⦌} (e : Edge v w)
+    (comparison : ChartBoundedPostnikovComparison K j := chartBoundedPostnikovIsoDiscrete K j) :
     let H := completedChartAugmentationCylinder K Y
     let l := displayedConeLeg (completedChartCone K q) (completedChartCone_base K Y hq) rfl
-    let A := completedChartConePostnikovIso K j t Y ht (q := q) s
+    let A := completedChartConePostnikovIso K j t Y ht (q := q) s comparison
     homMk (e.map (mappingSpaceDiagram (discreteMappingDiagram K Y))) ≫
         homMk (homEdge H w) ≫ homMk (l w) ≫ A.hom =
       homMk (homEdge H v) ≫ homMk (l v) ≫ A.hom := by
   dsimp only
   simpa only [Category.assoc] using congrArg
-    (fun f ↦ f ≫ (completedChartConePostnikovIso K j t Y ht (q := q) s).hom)
+    (fun f ↦ f ≫ (completedChartConePostnikovIso K j t Y ht (q := q) s comparison).hom)
     (completedChartAugmentation_coconeSquare K Y hq e)
 
 end HigherToposTheory.HypercoverInitiality.DisjointGeometricEtale
