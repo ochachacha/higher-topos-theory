@@ -43,11 +43,22 @@ theorem chartBoundedPostnikov_eval_apex {J : SSet.{u + 1}}
   rw [boundedProVertex_functor]
   exact boundedMappingCone_eval_apex T X y
 
+/-- The type of a comparison from the literal restricted Postnikov apex to
+the finite discrete pro-space restricted to those same tests. -/
+abbrev ChartBoundedPostnikovComparison [∀ i, IsSepClosed (K i)] {J : SSet.{u + 1}}
+    (j : J ⟶ (finitelyTruncatedObjects spaces.{u}).toSSet) :=
+  let P := chartBoundedPostnikovPresentation K
+  let r := opFunctor.map ((pre j).app spaces.{u})
+  HomotopyCategory.mk ((P.cone ≫ r).app (op ⦋0⦌) (simplicialLeftConeVertex P.index)) ≅
+    (mapHomotopyCategory (restrictProSpaceAlong (j ≫ (finitelyTruncatedObjects spaces.{u}).ι))).obj
+      (HomotopyCategory.mk (spacesToProSpaces.app (op ⦋0⦌) (spaces.ofKan (discreteKan I))))
+
 set_option backward.isDefEq.respectTransparency false in
 /-- The map on spaces obtained by evaluating the inverse of the selected
 pro-space comparison. Its source is the original bounded mapping evaluation. -/
 def chartBoundedPostnikovIsoAtTest [∀ i, IsSepClosed (K i)] {J : SSet.{u + 1}}
-    (j : J ⟶ (finitelyTruncatedObjects spaces.{u}).toSSet) (v : J _⦋0⦌) :
+    (j : J ⟶ (finitelyTruncatedObjects spaces.{u}).toSSet) (v : J _⦋0⦌)
+    (comparison : ChartBoundedPostnikovComparison K j := chartBoundedPostnikovIsoDiscrete K j) :
     let y := (j ≫ (finitelyTruncatedObjects spaces.{u}).ι).app (op ⦋0⦌) v
     let b := ((restrictProSpaceAlong (j ≫ (finitelyTruncatedObjects spaces.{u}).ι)).app
       (op ⦋0⦌) (spacesToProSpaces.app (op ⦋0⦌) (spaces.ofKan (discreteKan I))))
@@ -61,7 +72,7 @@ def chartBoundedPostnikovIsoAtTest [∀ i, IsSepClosed (K i)] {J : SSet.{u + 1}}
   let b := ((restrictProSpaceAlong (j ≫ (finitelyTruncatedObjects spaces.{u}).ι)).app
     (op ⦋0⦌) (spacesToProSpaces.app (op ⦋0⦌) (spaces.ofKan (discreteKan I))))
   let e : HomotopyCategory.mk (V.app (op ⦋0⦌) a) ≅ HomotopyCategory.mk (V.app (op ⦋0⦌) b) :=
-    (mapHomotopyCategory V).mapIso (chartBoundedPostnikovIsoDiscrete K j)
+    (mapHomotopyCategory V).mapIso comparison
   let A := opObjEquiv (V.app (op ⦋0⦌) a)
   let B := opObjEquiv (V.app (op ⦋0⦌) b)
   let e' : HomotopyCategory.mk A ≅ HomotopyCategory.mk B :=
