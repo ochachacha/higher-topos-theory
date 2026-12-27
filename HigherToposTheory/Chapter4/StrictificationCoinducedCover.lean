@@ -104,6 +104,55 @@ theorem lift_coordinate {X Y : I ⥤ A} (η : X ⟶ Y) (j : I) {B : A} {b : B �
   rw [NatTrans.comp_app, Category.assoc, cofree_map_π, ← Category.assoc]
   exact congrArg (fun g ↦ g ≫ a) (unit_π X j k g)
 
+/-- The defining pullback is computed objectwise. -/
+theorem component_isPullback (Y : I ⥤ A) (j : I) {B : A} (b : B ⟶ Y.obj j) (k : I) :
+    IsPullback ((toTarget Y j b).app k) ((pullback.snd ((evaluationAdjunctionLeft A j).unit.app Y)
+      ((evaluationRightAdjoint A j).map b)).app k)
+      (((evaluationAdjunctionLeft A j).unit.app Y).app k)
+      (((evaluationRightAdjoint A j).map b).app k) :=
+  (IsPullback.of_hasPullback _ _).map ((evaluation I A).obj k)
+
+set_option backward.isDefEq.respectTransparency false in
+/-- A pointwise tuple of arrows above the translates of a base map defines an
+arrow into the relative coinduction. -/
+def pointwiseLift (Y : I ⥤ A) (j : I) {B : A} (b : B ⟶ Y.obj j) {k : I}
+    {W : A} (p : W ⟶ Y.obj k) (a : (k ⟶ j) → (W ⟶ B))
+    (comm : ∀ g, a g ≫ b = p ≫ Y.map g) : W ⟶ (relative Y j b).obj k :=
+  (component_isPullback Y j b k).lift p (Pi.lift a) (by
+    apply Pi.hom_ext
+    intro g
+    calc
+      _ = p ≫ Y.map g := (Category.assoc _ _ _).trans
+        (congrArg (fun f ↦ p ≫ f) (unit_π Y j k g))
+      _ = _ := by
+        rw [Category.assoc, cofree_map_π, ← Category.assoc, Pi.lift_comp_π]
+        exact (comm g).symm)
+
+@[reassoc (attr := simp)]
+theorem pointwiseLift_toTarget (Y : I ⥤ A) (j : I) {B : A} (b : B ⟶ Y.obj j) {k : I}
+    {W : A} (p : W ⟶ Y.obj k) (a : (k ⟶ j) → (W ⟶ B))
+    (comm : ∀ g, a g ≫ b = p ≫ Y.map g) :
+    pointwiseLift Y j b p a comm ≫ (toTarget Y j b).app k = p :=
+  (component_isPullback Y j b k).lift_fst _ _ _
+
+set_option backward.isDefEq.respectTransparency false in
+@[reassoc]
+theorem pointwiseLift_coordinate (Y : I ⥤ A) (j : I) {B : A} (b : B ⟶ Y.obj j) {k : I}
+    {W : A} (p : W ⟶ Y.obj k) (a : (k ⟶ j) → (W ⟶ B))
+    (comm : ∀ g, a g ≫ b = p ≫ Y.map g) (g : k ⟶ j) :
+    pointwiseLift Y j b p a comm ≫ coordinate Y j b g = a g := by
+  rw [coordinate]
+  exact ((component_isPullback Y j b k).lift_snd_assoc p (Pi.lift a) _ _).trans
+    (Pi.lift_comp_π _ _)
+
+set_option backward.isDefEq.respectTransparency false in
+theorem hom_ext (Y : I ⥤ A) (j : I) {B : A} (b : B ⟶ Y.obj j) {k : I}
+    {W : A} {f h : W ⟶ (relative Y j b).obj k}
+    (hp : f ≫ (toTarget Y j b).app k = h ≫ (toTarget Y j b).app k)
+    (ha : ∀ g : k ⟶ j, f ≫ coordinate Y j b g = h ≫ coordinate Y j b g) : f = h := by
+  refine (component_isPullback Y j b k).hom_ext hp (Pi.hom_ext _ _ fun g ↦ ?_)
+  exact (Category.assoc _ _ _).trans ((ha g).trans (Category.assoc _ _ _).symm)
+
 variable [ModelCategory A]
 
 set_option backward.isDefEq.respectTransparency false in
@@ -112,15 +161,70 @@ trivial fibration. Each component is a base change of a small product of
 copies of the given trivial fibration. -/
 theorem toTarget_trivialFibration (Y : I ⥤ A) (j : I) {B : A} (b : B ⟶ Y.obj j)
     (hb : trivialFibrations A b) (k : I) : trivialFibrations A ((toTarget Y j b).app k) := by
-  apply (trivialFibrations A).of_isPullback
-    (((IsPullback.of_hasPullback ((evaluationAdjunctionLeft A j).unit.app Y)
-      ((evaluationRightAdjoint A j).map b)).map ((evaluation I A).obj k)).flip)
-  rw [evaluation_obj_map, evaluationRightAdjoint_map_app]
+  apply (trivialFibrations A).of_isPullback (component_isPullback Y j b k).flip
+  rw [evaluationRightAdjoint_map_app]
   have h : Pi.lift (fun g : k ⟶ j ↦ Pi.π _ g ≫ b) = Limits.Pi.map (fun _ : k ⟶ j ↦ b) :=
     Pi.hom_ext _ _ (by simp)
   change trivialFibrations A (Pi.lift (fun g : k ⟶ j ↦ Pi.π _ g ≫ b))
   exact h.symm ▸ (show trivialFibrations A (Limits.Pi.map (fun _ : k ⟶ j ↦ b)) from
     MorphismProperty.limMap _ (fun _ ↦ hb))
+
+/-- At the identity coordinate the other entries can be lifted independently.
+Thus the relative coinduction also projects by a trivial fibration to the
+chosen ambient factor. -/
+theorem identityCoordinate_trivialFibration (Y : I ⥤ A) (j : I) {B : A}
+    (b : B ⟶ Y.obj j) (hb : trivialFibrations A b) :
+    trivialFibrations A (coordinate Y j b (𝟙 j)) := by
+  classical
+  rw [← cofibrations_rlp]
+  intro U V i hi
+  constructor
+  intro u v sq
+  let p := v ≫ b
+  have overId : coordinate Y j b (𝟙 j) ≫ b = (toTarget Y j b).app j := by
+    simpa only [Y.map_id, Category.comp_id] using coordinate_over Y j b (𝟙 j)
+  have base : u ≫ (toTarget Y j b).app j = i ≫ p := by
+    rw [← overId, ← Category.assoc, sq.w, Category.assoc]
+  let s (g : j ⟶ j) : CommSq (u ≫ coordinate Y j b g) i b (p ≫ Y.map g) :=
+    ⟨by rw [Category.assoc, coordinate_over, ← Category.assoc, base, Category.assoc]⟩
+  let := hasLiftingProperty_of_wfs _ _ hi hb
+  let a (g : j ⟶ j) : V ⟶ B := if g = 𝟙 j then v else (s g).lift
+  have over (g : j ⟶ j) : a g ≫ b = p ≫ Y.map g := by
+    by_cases h : g = 𝟙 j
+    · subst g
+      simp [a, p]
+    · simpa only [a, ite_eq_right h] using (s g).fac_right
+  have left (g : j ⟶ j) : i ≫ a g = u ≫ coordinate Y j b g := by
+    by_cases h : g = 𝟙 j
+    · subst g
+      simpa [a] using sq.w.symm
+    · simpa only [a, ite_eq_right h] using (s g).fac_left
+  let l := pointwiseLift Y j b p a over
+  refine ⟨⟨l, ?_, ?_⟩⟩
+  · apply hom_ext Y j b
+    · rw [Category.assoc, pointwiseLift_toTarget, base]
+    · intro g
+      rw [Category.assoc, pointwiseLift_coordinate, left]
+  · rw [pointwiseLift_coordinate]
+    simp [a]
+
+/-- A cofibration in the chosen ambient factor extends to a section of the
+identity coordinate, over the target and under the original component. -/
+theorem exists_factorSection {X Y : I ⥤ A} (η : X ⟶ Y) (j : I)
+    {B : A} {a : X.obj j ⟶ B} {b : B ⟶ Y.obj j} (fac : a ≫ b = η.app j)
+    (ha : cofibrations A a) (hb : trivialFibrations A b) :
+    ∃ s : B ⟶ (relative Y j b).obj j,
+      a ≫ s = (lift η j a fac).app j ∧ s ≫ coordinate Y j b (𝟙 j) = 𝟙 B ∧
+      s ≫ (toTarget Y j b).app j = b := by
+  have ha' : (lift η j a fac).app j ≫ coordinate Y j b (𝟙 j) = a := by
+    simpa only [X.map_id, Category.id_comp] using lift_coordinate η j a fac (𝟙 j)
+  let sq : CommSq ((lift η j a fac).app j) a (coordinate Y j b (𝟙 j)) (𝟙 B) :=
+    ⟨ha'.trans (Category.comp_id _).symm⟩
+  let := hasLiftingProperty_of_wfs _ _ ha (identityCoordinate_trivialFibration Y j b hb)
+  refine ⟨sq.lift, sq.fac_left, sq.fac_right, ?_⟩
+  have overId : coordinate Y j b (𝟙 j) ≫ b = (toTarget Y j b).app j := by
+    simpa only [Y.map_id, Category.comp_id] using coordinate_over Y j b (𝟙 j)
+  rw [← overId, ← Category.assoc, sq.fac_right, Category.id_comp]
 
 end
 
