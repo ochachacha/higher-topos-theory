@@ -4,6 +4,7 @@ import HigherToposTheory.Chapter7.WielandOuterNativeProbeComparison
 import HigherToposTheory.Chapter7.WielandLoopSpaceSheaf
 import all HigherToposTheory.Chapter7.WielandLoopMappingComparison
 import HigherToposTheory.Chapter6.SheavesOnDisjointFamilies
+import HigherToposTheory.Chapter6.ProductDiagramLegs
 import HigherToposTheory.Chapter7.WielandLoopSpacePresheaf
 import HigherToposTheory.Chapter4.SpacesLimitExistence
 
@@ -232,17 +233,26 @@ example :
       homMk (homEdge h (orbitOuterVertex R s)) =
         (orbitOuterNativeIdentityValueIso R F hE θ hθ V (𝟙 (I.obj V)) trivial).hom ∧
       homMk (homEdge h (orbitOuterVertex R t)) =
-        (orbitOuterNativeIdentityValueIso R F hE θ hθ U (I.map π₀) trivial).hom := by
+        (orbitOuterNativeIdentityValueIso R F hE θ hθ U (I.map π₀) trivial).hom ∧
+      (∃ q : simplicialLeftCone ((SSet.uliftFunctor.{1,0}).obj
+          (nerve (CostructuredArrow (outerProjection I R) t)).op) ⟶ spaces.{0},
+        IsLimitDiagram q ∧ IsLimitDiagram (liftedConeMap (includeProbe I R t) ≫ q) ∧
+        (limitConeLeg q (orbitOuterIdentityCommaVertex R U (I.map π₀) trivial)).edge =
+          (homEdge (orbitOuterCounitHomotopy R (nativeOrbitDiagram F) θ.opCounit)
+            (ULift.up (opObjEquiv.symm (nerveVertex triangle.left)))).edge) := by
   let F := nativeOrbitDiagram periodFourSheaf.val
   obtain ⟨E, hAdj, hE⟩ := exists_orbitOuterRightExtension R
   obtain ⟨q, d, hq, hd, hqLim, hdLim, _⟩ := exists_orbitOuterIteratedLimit R F hAdj
   obtain ⟨θ, hθ, _, _, _, _⟩ := exists_orbitOuterCounitLimitComparison R F hAdj q hq hqLim d hd hdLim
   obtain ⟨h, hm⟩ := exists_orbitOuterNativeDomainComparison R periodFourSheaf.val θ hθ
-  exact ⟨E, hE, θ, hθ, h, SliceClassification.homEdge_naturality h _,
+  refine ⟨E, hE, θ, hθ, h, SliceClassification.homEdge_naturality h _,
     orbitOuterNativeDomainComparison_identity R periodFourSheaf.val hE θ hθ h V (𝟙 (I.obj V))
       trivial (hm _),
     orbitOuterNativeDomainComparison_identity R periodFourSheaf.val hE θ hθ h U (I.map π₀)
-      trivial (hm _)⟩
+      trivial (hm _), ?_⟩
+  obtain ⟨q₁, _, _, hq₁Lim, hq₁FiberLim, hLeg⟩ :=
+    exists_orbitOuterPointwiseLimit_counit_identity R F hE θ hθ U (I.map π₀) trivial
+  exact ⟨q₁, hq₁Lim, hq₁FiberLim, hLeg⟩
 
 -- The original total counit cone transports along the selected native
 -- counit to a limiting cone on the period-four native round-trip probes.

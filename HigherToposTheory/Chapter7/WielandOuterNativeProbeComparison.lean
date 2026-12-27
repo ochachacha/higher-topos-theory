@@ -21,6 +21,8 @@ import all HigherToposTheory.Chapter4.CategoricalIntervals
 import all HigherToposTheory.Chapter6.SheavesOnDisjointFamilies
 import all HigherToposTheory.Chapter1.OppositeEdgeHomotopies
 import LeanFormalizations.Quasicategories.FilteredUniverse
+import HigherToposTheory.Chapter6.ConnectiveProductMorphisms
+import HigherToposTheory.Chapter2.UndercategoryLeftFibration
 import all HigherToposTheory.Chapter5.LocalizationColimits
 import all HigherToposTheory.Chapter4.JoinMappingBridgeStructure
 import all HigherToposTheory.Chapter4.LeftKanFactorizationCocartesian
@@ -743,6 +745,131 @@ theorem nonempty_iso_nativeOuterDomain_at_orbit
     asIso (homMk (homEdge (nativeOrbitCounitHomotopy F) a₀)) ≪≫
     (eqToIso (congrArg HomotopyCategory.mk ha.symm) ≪≫ asIso (homMk e) ≪≫
       eqToIso (congrArg HomotopyCategory.mk ht)).symm⟩
+
+section IdentityCone
+
+open Limits SieveFactorization
+open LeanFormalizations.Quasicategories (quasicategory_op quasicategory_ulift_iff isInitial_op_of_isFinal)
+open scoped CategoryTheory.Prod
+
+private abbrev orbitOuterIdentityCommaObject
+    (a : WielandObj p) (f : (I).obj a ⟶ X) (hf : R f) :
+    CostructuredArrow (outerProjection I R) (R.arrows.categoryMk f hf) :=
+  CostructuredArrow.mk (Y := orbitOuterIdentityFactorization R a f hf) (𝟙 _)
+
+/-- The identity triangle on the identity factorization, in the original outgoing comma index. -/
+abbrev orbitOuterIdentityCommaVertex (a : WielandObj p) (f : (I).obj a ⟶ X) (hf : R f) :
+    ((U₁).obj (nerve (CostructuredArrow (outerProjection I R) (R.arrows.categoryMk f hf))).op) _⦋0⦌ :=
+  ULift.up (opObjEquiv.symm (nerveVertex
+    (CostructuredArrow.mk (Y := orbitOuterIdentityFactorization R a f hf) (𝟙 _))))
+
+set_option backward.isDefEq.respectTransparency false in
+private theorem orbitOuterIdentityCommaVertex_isInitial
+    (a : WielandObj p) (f : (I).obj a ⟶ X) (hf : R f) :
+    LeanFormalizations.Quasicategories.IsInitial _ (orbitOuterIdentityCommaVertex R a f hf) := by
+  let b := orbitOuterIdentityCommaObject R a f hf
+  let P := outerProjection I R
+  let lift (k : CostructuredArrow P (R.arrows.categoryMk f hf)) : k ⟶ b :=
+    let h := (outerProjection_map_bijective_into_identity R k.left a f hf).surjective k.hom
+    CostructuredArrow.homMk h.choose (Category.comp_id _ |>.trans h.choose_spec)
+  let hterm : IsTerminal b := {
+    lift := fun k ↦ lift k.pt
+    uniq := fun k m _ ↦ by
+      apply CostructuredArrow.hom_ext
+      apply (outerProjection_map_bijective_into_identity R k.pt.left a f hf).injective
+      exact ((Category.comp_id _).symm.trans (CostructuredArrow.w m)).trans
+        ((CostructuredArrow.w (lift k.pt)).symm.trans (Category.comp_id _)) }
+  have hfin := (isFinal_nerve_iff_nonempty_isTerminal b).2 ⟨hterm⟩
+  exact (isInitial_ulift_iff.{0,1}).2 (isInitial_op_of_isFinal hfin)
+
+set_option backward.isDefEq.respectTransparency false in
+set_option maxHeartbeats 1050000 in
+/-- The selected outer right Kan counit is the literal leg at the identity
+factorization of a limiting cone on the original comma diagram. -/
+theorem exists_orbitOuterPointwiseLimit_counit_identity
+    (F : orbitIndex[p] ⟶ D)
+    {E : (ihom A[R]).obj D ⟶ (ihom B[R]).obj D}
+    (hE : CoveringSievePlus.IsPointwiseRightExtensionFunctor (orbitOuterIndexMap R) E)
+    (θ : AdjunctionUnitTransformation (opFunctor.map E) (opFunctor.map L[R]))
+    (hθ : letI : ((ihom A[R]).obj D).op.Quasicategory := quasicategory_op; θ.IsUnit)
+    (a : WielandObj p) (f : (I).obj a ⟶ X) (hf : R f) :
+    let s := R.arrows.categoryMk f hf
+    let K := (U₁).obj (nerve (CostructuredArrow (outerProjection I R) s)).op
+    let d := liftOp[CostructuredArrow.proj (outerProjection I R) s ⋙ totalProj I R] ≫ F
+    let w := (orbitOuterExtensionDiagram R F E).app (op ⦋0⦌) (orbitOuterVertex R s)
+    ∃ q : simplicialLeftCone K ⟶ D,
+      simplicialLeftConeDiagram.app K ≫ q = d ∧
+      simplicialLeftConePoint.app K ≫ q = SSet.const w ∧
+      IsLimitDiagram q ∧ IsLimitDiagram (liftedConeMap (includeProbe I R s) ≫ q) ∧
+      (limitConeLeg q (orbitOuterIdentityCommaVertex R a f hf)).edge =
+        (homEdge (orbitOuterCounitHomotopy R F θ.opCounit) (orbitOuterIdentityProbe R a f hf)).edge := by
+  dsimp only
+  let s := R.arrows.categoryMk f hf
+  let K := (U₁).obj (nerve (CostructuredArrow (outerProjection I R) s)).op
+  let d : K ⟶ D := liftOp[CostructuredArrow.proj (outerProjection I R) s ⋙ totalProj I R] ≫ F
+  let w := (orbitOuterExtensionDiagram R F E).app (op ⦋0⦌) (orbitOuterVertex R s)
+  let z := orbitOuterIdentityCommaVertex R a f hf
+  let j : (Δ[0] : SSet.{1}) ⟶ K := SSet.const z
+  let c := homEdge (orbitOuterCounitHomotopy R F θ.opCounit) (orbitOuterIdentityProbe R a f hf)
+  let e : (Δ[1] : SSet.{1}) ⟶ D := SSet.yonedaEquiv.symm c.edge
+  let u : (Δ[0] : SSet.{1}) ⟶ D := SSet.const w
+  let e' := (simplicialJoinStdIso.{1} 0 0).hom ≫ e
+  let π := simplicialUndercategoryProjection u
+  have he₀ : simplicialJoinInl _ _ ≫ e' = u := by
+    dsimp only [e', e, u]
+    rw [← Category.assoc, simplicialJoinStdIso_inl,
+      show AugmentedSimplexCategory.inl' ⦋0⦌ ⦋0⦌ = SimplexCategory.δ (1 : Fin 2) by decide]
+    apply SSet.yonedaEquiv.injective
+    change SSet.yonedaEquiv (stdSimplex.δ (1 : Fin 2) ≫ SSet.yonedaEquiv.symm c.edge) = _
+    rw [stdSimplex.δ_comp_yonedaEquiv_symm, Equiv.apply_symm_apply, c.src_eq, SSet.yonedaEquiv_const]
+    rfl
+  have he₁ : simplicialJoinInr _ _ ≫ e' = j ≫ d := by
+    dsimp only [e', e, j]
+    rw [← Category.assoc, simplicialJoinStdIso_inr, SSet.const_comp,
+      show AugmentedSimplexCategory.inr' ⦋0⦌ ⦋0⦌ = SimplexCategory.δ (0 : Fin 2) by decide]
+    apply SSet.yonedaEquiv.injective
+    change SSet.yonedaEquiv (stdSimplex.δ (0 : Fin 2) ≫ SSet.yonedaEquiv.symm c.edge) = _
+    rw [stdSimplex.δ_comp_yonedaEquiv_symm, Equiv.apply_symm_apply, c.tgt_eq, SSet.yonedaEquiv_const]
+    rfl
+  let k := (simplicialUndercategoryHomEquiv u Δ[0]).symm ⟨e', he₀⟩
+  let sq : CommSq k j π d := ⟨by
+    rw [simplicialUndercategoryProjection_homEquiv, Equiv.apply_symm_apply]
+    exact he₁⟩
+  let : K.Quasicategory := (quasicategory_ulift_iff _).2 quasicategory_op
+  have hi := orbitOuterIdentityCommaVertex_isInitial R a f hf
+  let : HasLiftingProperty j π :=
+    hi.leftAnodyneExtensions_point π
+      ((isLeftFibration_iff_leftFibrations _).1 (isLeftFibration_simplicialUndercategoryProjection u))
+  let q := (simplicialUndercategoryHomEquiv u K sq.lift).val
+  have hBase : simplicialLeftConeDiagram.app K ≫ q = d :=
+    (simplicialUndercategoryProjection_homEquiv u sq.lift).symm.trans sq.fac_right
+  have hLeg : (limitConeLeg q z).edge = c.edge := by
+    rw [limitConeLeg_edge]
+    change SSet.yonedaEquiv ((simplicialJoinStdIso.{1} 0 0).inv ≫
+      (simplicialJoinBifunctor.map (𝟙 _ ×ₘ j) ≫ q)) = _
+    have heq : simplicialJoinBifunctor.map (𝟙 _ ×ₘ j) ≫ q = e' := by
+      dsimp only [q]
+      rw [← simplicialUndercategoryHomEquiv_naturality, sq.fac_left, Equiv.apply_symm_apply]
+    rw [heq, show e' = (simplicialJoinStdIso.{1} 0 0).hom ≫ e from rfl, Iso.inv_hom_id_assoc]
+    exact Equiv.apply_symm_apply _ _
+  obtain ⟨q₀, hBase₀, _, hLim₀, _, _⟩ := exists_orbitOuterPointwiseLimit R F hE s
+  have hLim : IsLimitDiagram q := by
+    apply isLimitDiagram_of_isIso_comparison hLim₀ (hBase₀.trans hBase.symm)
+    intro χ hχ
+    let l := (limitConeLeg q₀ z).ofEq rfl (congrArg (fun g : K ⟶ D ↦ g.app (op ⦋0⦌) z)
+      (hBase₀.trans hBase.symm))
+    let e₀ := Edge.mk' (SSet.yonedaEquiv
+      ((simplicialJoinStdIso.{1} 0 0).inv ≫ simplicialLeftConeFunctor.map j ≫ q₀))
+    let : IsIso (homMk l) := isIso_homMk_of_edge_eq e₀ l (limitConeLeg_edge q₀ z).symm
+      (isIso_homMk_of_isLimitDiagram_initial hi q₀ hLim₀)
+    let : IsIso (homMk (limitConeLeg q z)) := isIso_homMk_of_edge_eq _ _ hLeg.symm
+      (isIso_orbitOuterCounit_identity R F hE θ hθ a f hf)
+    let : IsIso (χ ≫ homMk l) := (hχ z l rfl).symm ▸ inferInstance
+    exact IsIso.of_isIso_comp_right χ (homMk l)
+  exact ⟨q, hBase, (simplicialUndercategoryHomEquiv u K sq.lift).property, hLim,
+    (outerFiber_limit_iff I R s q).1 hLim, hLeg⟩
+
+end IdentityCone
 
 open EquivalenceCylinderBoundaryReduction (IsEquivalenceCylinder isEquivalenceCylinder_iff)
 
