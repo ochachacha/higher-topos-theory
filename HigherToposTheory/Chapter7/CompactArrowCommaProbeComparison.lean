@@ -1,0 +1,403 @@
+module
+
+public import HigherToposTheory.Chapter7.CompactArrowCommaTargetChart
+public import HigherToposTheory.Chapter7.CompactArrowCommaRelativeHom
+import all HigherToposTheory.Chapter7.CompactArrowCommaTargetChart
+import all HigherToposTheory.Chapter7.CompactArrowPointComma
+import all HigherToposTheory.Chapter7.CompactArrowCommaCounitTransport
+import all HigherToposTheory.Chapter7.CompactArrowCommaRelativeHom
+import HigherToposTheory.Chapter5.PresheafRecognition
+import HigherToposTheory.Chapter5.AccessibleCompactRestriction
+import all HigherToposTheory.Chapter6.NTopoi
+import HigherToposTheory.Chapter6.SliceProducts
+import all HigherToposTheory.Chapter4.PointedYonedaTransport
+import all HigherToposTheory.Chapter4.PointedMappingFibration
+import all HigherToposTheory.Chapter6.RelativePairCone
+
+/-!
+# Native product comparison at a compact comma probe
+
+The actual Cartesian endpoint square supplies the source of the native
+relative Hom test, with its endpoint projection and probe projection.
+-/
+
+public section
+
+open CategoryTheory Limits MonoidalCategory MonoidalClosed Opposite SSet
+open LeanFormalizations.Quasicategories
+open HigherToposTheory.SliceClassification (sliceProj sliceOver sliceOne)
+open HigherToposTheory.RelativeHomotopyBoundary (typedSlicePullback)
+open HigherToposTheory.ElementaryToposCartesianClosed (IsProductWithFunctor)
+open SSet.HomotopyCategory (mk homMk)
+open scoped Simplicial
+
+universe v
+
+namespace HigherToposTheory
+
+noncomputable section
+
+private theorem exists_arrowProbeNativeTestIso
+    {C X : SSet.{v + 1}} [X.Quasicategory] (hX : IsInfinityTopos.{v, v + 1} X)
+    {V : (Δ[1] : SSet.{v + 1}) ⟶ (ihom (Δ[1] : SSet.{v + 1})).obj X}
+    (hV : HigherToposTheory.IsCartesianEdge (arrowEndpoint X 1) V)
+    (α : (Δ[1] : SSet.{v + 1}) ⟶ X) (hα : V ≫ arrowEndpoint X 1 = α)
+    {G : simplicialOvercategory (edgeEndpointPoint α 1) ⟶
+      simplicialOvercategory (edgeEndpointPoint α 0)}
+    (hG : (slicePullbackCorrespondence α).IsAssociatedRight G)
+    (g : C ⟶ sliceOver (edgeVertex α 1)) (w : C _⦋0⦌)
+    (b : mk (overcategoryVertex (edgeOfMap α)) ≅ mk (g.app (op ⦋0⦌) w)) :
+    let f := edgeOfMap α
+    let w₀ := SSet.yonedaEquiv (stdSimplex.δ (1 : Fin 2) ≫ V)
+    let w₁ := SSet.yonedaEquiv (stdSimplex.δ (0 : Fin 2) ≫ V)
+    let hFaces := arrowSquare_target_faces f (hα.trans (Equiv.symm_apply_apply _ _).symm)
+    let x := arrowVertexInSliceOfEq w₀ hFaces.1
+    let a := arrowVertexInSliceOfEq w₁ hFaces.2
+    ∀ {P : sliceOver (edgeVertex α 1) ⟶ sliceOver (edgeVertex α 1)}
+      {test : C ⟶ sliceOver (edgeVertex α 1)},
+      IsProductWithFunctor a P → AreHomotopic test (g ≫ P) →
+      ∃ F : simplicialOvercategory (edgeEndpointPoint α 0) ⟶
+          simplicialOvercategory (edgeEndpointPoint α 1),
+        IsQuasicategoryLeftAdjoint F G ∧
+        ∃ (l : Edge (F.app (op ⦋0⦌) x) a)
+          (r : Edge (F.app (op ⦋0⦌) x) (overcategoryVertex f))
+          (l' : mk (test.app (op ⦋0⦌) w) ⟶ mk a)
+          (r' : mk (test.app (op ⦋0⦌) w) ⟶ mk (g.app (op ⦋0⦌) w))
+          (i : mk (F.app (op ⦋0⦌) x) ≅ mk (test.app (op ⦋0⦌) w)),
+          (l.map (sliceProj (edgeVertex α 1))).edge =
+            SSet.yonedaEquiv (V ≫ arrowEndpoint X 0) ∧
+          (r.map (sliceProj (edgeVertex α 1))).edge = (arrowVertexEdge w₀).edge ∧
+          i.hom ≫ l' = homMk l ∧ i.hom ≫ r' = homMk r ≫ b.hom := by
+  intro f w₀ w₁ hFaces x a P test hP htest
+  let : (sliceOver (edgeVertex α 1)).Quasicategory := quasicategory_simplicialOvercategory _
+  obtain ⟨F, hF, l, r, hl, hr, ⟨hProd⟩⟩ := exists_arrowProbePostcomposeProduct hX hV α hα hG
+  obtain ⟨l', r', i, _, hl', hr'⟩ := exists_nativeTestIso_of_product
+    (isInfinityTopos_simplicialOvercategory hX (edgeVertex α 1)) g a hP htest w
+    (homMk l) (homMk r) hProd b
+  exact ⟨F, hF, l, r, l', r', i, hl, hr, hl', hr'⟩
+
+private theorem overcategoryVertex_transport_of_edge
+    {Y : SSet.{v}} {x T T' : Y _⦋0⦌} (f : Edge x T) (h : T = T') :
+    (eqToHom (congrArg (@sliceOver Y) h.symm)).app (op ⦋0⦌)
+        (overcategoryVertex (f.ofEq rfl h)) = overcategoryVertex f := by
+  subst T'
+  rfl
+
+/-- Compare postcomposition of the actual transported compact endpoint
+with the chosen native test. The probe factor comes from the actual
+target counit square. Both product projections are recorded in the
+target homotopy category. -/
+theorem exists_actualCompactProbeNativeTestIso
+    {Y : SSet.{v + 1}} [Y.Quasicategory] (hY : IsInfinityTopos.{v, v + 1} Y)
+    (F : Y _⦋0⦌) (r : Y ⟶ sliceOver F) (σ : Y ⟶ arrowPointComma F)
+    (hs : σ ≫ arrowPointCommaSlice F = r) (hb : σ ≫ arrowPointCommaBase F = 𝟙 Y)
+    {B : SSet.{v + 1}} (p : B ⟶ Y) (j : B ⟶ pullback (arrowEndpoint (sliceOver F) 1) r)
+    (hj : j ≫ pullback.snd (arrowEndpoint (sliceOver F) 1) r = p)
+    (e : (Δ[1] : SSet.{v + 1}) ⟶ B)
+    (he : HigherToposTheory.IsCartesianEdge (pullback.snd (arrowEndpoint (sliceOver F) 1) r) (e ≫ j))
+    (hσ : HigherToposTheory.IsCartesianEdge (arrowEndpoint Y 1)
+      ((e ≫ p) ≫ σ ≫ arrowPointCommaEval F)) :
+    let probe := e ≫ p
+    let α := probe ≫ r ≫ sliceProj F
+    let V := e ≫ j ≫ pullback.fst (arrowEndpoint (sliceOver F) 1) r ≫
+      (ihom (Δ[1] : SSet.{v + 1})).map (sliceProj F)
+    let R := probe ≫ σ ≫ arrowPointCommaEval F
+    let a := SSet.yonedaEquiv (stdSimplex.δ (0 : Fin 2) ≫ R)
+    let T := (arrowEndpoint Y 0).app (op ⦋0⦌) a
+    let W := (arrowEndpoint Y 1).app (op ⦋0⦌) a
+    let f := arrowVertexEdge a
+    ∃ (hT : edgeVertex α 1 = T) (hW : edgeVertex probe 1 = W)
+      (hα : V ≫ arrowEndpoint Y 1 = α),
+      let w₀ := SSet.yonedaEquiv (stdSimplex.δ (1 : Fin 2) ≫ V)
+      let w₁ := SSet.yonedaEquiv (stdSimplex.δ (0 : Fin 2) ≫ V)
+      let k := edgeOfMap α
+      let hFaces := arrowSquare_target_faces k (hα.trans (Equiv.symm_apply_apply _ _).symm)
+      let x := arrowVertexInSliceOfEq w₀ hFaces.1
+      let a₁ := arrowVertexInSliceOfEq w₁ hFaces.2
+      let w := overcategoryVertex ((edgeOfMap probe).ofEq rfl hW)
+      ∀ {g : simplicialOvercategory (edgeEndpointPoint (SSet.yonedaEquiv.symm f.edge) 1) ⟶
+        simplicialOvercategory (edgeEndpointPoint (SSet.yonedaEquiv.symm f.edge) 0)},
+        (slicePullbackCorrespondence (SSet.yonedaEquiv.symm f.edge)).IsAssociatedRight g →
+        let g₁ : sliceOver W ⟶ sliceOver (edgeVertex α 1) :=
+          typedSlicePullback f g ≫ eqToHom (congrArg (@sliceOver Y) hT.symm)
+        ∀ {G : simplicialOvercategory (edgeEndpointPoint α 1) ⟶
+          simplicialOvercategory (edgeEndpointPoint α 0)},
+          (slicePullbackCorrespondence α).IsAssociatedRight G →
+          ∀ {P : sliceOver (edgeVertex α 1) ⟶ sliceOver (edgeVertex α 1)}
+            {test : sliceOver W ⟶ sliceOver (edgeVertex α 1)},
+            IsProductWithFunctor a₁ P → AreHomotopic test (g₁ ≫ P) →
+            ∃ L : simplicialOvercategory (edgeEndpointPoint α 0) ⟶
+                simplicialOvercategory (edgeEndpointPoint α 1),
+              IsQuasicategoryLeftAdjoint L G ∧
+              ∃ (b : mk (overcategoryVertex k) ≅ mk (g₁.app (op ⦋0⦌) w))
+                (l : Edge (L.app (op ⦋0⦌) x) a₁)
+                (r' : Edge (L.app (op ⦋0⦌) x) (overcategoryVertex k))
+                (l' : mk (test.app (op ⦋0⦌) w) ⟶ mk a₁)
+                (r'' : mk (test.app (op ⦋0⦌) w) ⟶ mk (g₁.app (op ⦋0⦌) w))
+                (i : mk (L.app (op ⦋0⦌) x) ≅ mk (test.app (op ⦋0⦌) w)),
+                (l.map (sliceProj (edgeVertex α 1))).edge =
+                  SSet.yonedaEquiv (V ≫ arrowEndpoint Y 0) ∧
+                (r'.map (sliceProj (edgeVertex α 1))).edge = (arrowVertexEdge w₀).edge ∧
+                i.hom ≫ l' = homMk l ∧ i.hom ≫ r'' = homMk r' ≫ b.hom := by
+  intro probe α V R a T W f
+  obtain ⟨hT, hW, hBase⟩ := targetCounitChart_probeFactor hY F r σ hs hb (e ≫ p) hσ
+  obtain ⟨hα, hCart⟩ := compactEndpointChart_probeArrow hY F r p j hj e he
+  refine ⟨hT, hW, hα, ?_⟩
+  intro w₀ w₁ k hFaces x a₁ w g hg g₁ G hG P test hP htest
+  obtain ⟨b⟩ := hBase hg
+  let S : sliceOver T ⟶ sliceOver (edgeVertex α 1) := eqToHom (congrArg (@sliceOver Y) hT.symm)
+  let b₀ := (mapHomotopyCategory S).mapIso b
+  have hb₀ : (mapHomotopyCategory S).obj (mk (overcategoryVertex ((edgeOfMap α).ofEq rfl hT))) =
+      mk (overcategoryVertex k) := congrArg mk (overcategoryVertex_transport_of_edge k hT)
+  let b₁ : mk (overcategoryVertex k) ≅ mk (g₁.app (op ⦋0⦌) w) := eqToIso hb₀.symm ≪≫ b₀
+  obtain ⟨L, hL, l, r', l', r'', i, hl, hr, hi₁, hi₂⟩ :=
+    exists_arrowProbeNativeTestIso hY hCart α hα hG g₁ w b₁ hP htest
+  exact ⟨L, hL, b₁, l, r', l', r'', i, hl, hr, hi₁, hi₂⟩
+
+private theorem overcategoryToFixedTargetArrowFiber_readback_vertex
+    {Y : SSet.{v + 1}} (T : Y _⦋0⦌)
+    (v₀ : (fixedTargetArrowFiber (SSet.const (X := Δ[0]) T)) _⦋0⦌)
+    (h : (pullback.fst (arrowEndpoint Y 1) (SSet.const (X := Δ[0]) T) ≫
+      arrowEndpoint Y 1).app (op ⦋0⦌) v₀ = T) :
+    (overcategoryToFixedTargetArrowFiber (SSet.const T)).app (op ⦋0⦌)
+      (arrowVertexInSliceOfEq ((pullback.fst (arrowEndpoint Y 1) (SSet.const T)).app (op ⦋0⦌) v₀) h) = v₀ := by
+  let w := (pullback.fst (arrowEndpoint Y 1) (SSet.const T)).app (op ⦋0⦌) v₀
+  let e := (arrowVertexEdge w).ofEq rfl h
+  have he : SSet.yonedaEquiv.symm e.edge = arrowVertexEquiv Y w := by
+    change SSet.yonedaEquiv.symm (arrowVertexEdge w).edge = _
+    rw [arrowVertexEdge_edge_eq, Equiv.symm_apply_apply]
+  apply SSet.yonedaEquiv.symm.injective
+  apply pullback.hom_ext
+  · apply SSet.yonedaEquiv.injective
+    rw [SSet.yonedaEquiv_comp, SSet.yonedaEquiv_comp, Equiv.apply_symm_apply, Equiv.apply_symm_apply]
+    change (pullback.fst (arrowEndpoint Y 1) (SSet.const T)).app (op ⦋0⦌)
+        ((overcategoryToFixedTargetArrowFiber (SSet.const T)).app (op ⦋0⦌) (overcategoryVertex e)) = w
+    rw [overcategoryToFixedTargetArrowFiber_app_overcategoryVertex, he, Equiv.symm_apply_apply]
+  · exact stdSimplex.isTerminalObj₀.hom_ext _ _
+
+private theorem exists_fixedTargetChartWithNativeEndpoints
+    {Y E : SSet.{v + 1}} [Y.Quasicategory] [E.Quasicategory]
+    (hY : IsInfinityTopos.{v, v + 1} Y) (T : Y _⦋0⦌)
+    (f : E ⟶ fixedTargetArrowFiber (SSet.const (X := Δ[0]) T)) (hf : SimplicialMap.IsFullyFaithful f) :
+    ∃ j : E ⟶ sliceOver T, SimplicialMap.IsFullyFaithful j ∧
+      ∀ (x : E _⦋0⦌)
+        (h : (f ≫ pullback.fst (arrowEndpoint Y 1) (SSet.const (X := Δ[0]) T) ≫
+          arrowEndpoint Y 1).app (op ⦋0⦌) x = T),
+        Nonempty (mk (j.app (op ⦋0⦌) x) ≅
+          mk (arrowVertexInSliceOfEq ((f ≫ pullback.fst (arrowEndpoint Y 1)
+            (SSet.const (X := Δ[0]) T)).app (op ⦋0⦌) x) h)) := by
+  let b : (Δ[0] : SSet.{v + 1}) ⟶ Y := SSet.const T
+  let k := overcategoryToFixedTargetArrowFiber b
+  let : (fixedTargetArrowFiber b).Quasicategory :=
+    (EtaleSliceFibration.isInfinityTopos_targetEvalFiber hY T).quasicategory_ambient
+  let : (sliceOver T).Quasicategory := quasicategory_simplicialOvercategory _
+  have hk := categoricalEquivalences_overcategoryToFixedTargetArrowFiber b
+  obtain ⟨r, hr, _, h₂⟩ := exists_homotopyInverse' hk
+  have hrff : SimplicialMap.IsFullyFaithful r :=
+    ((SimplicialMap.isGeometricEquivalence_iff r).1
+      ((SimplicialMap.isCategoricalEquivalence_iff_categoricalEquivalences r).2 hr)).1
+  let j := f ≫ r
+  have hJ : AreHomotopic (j ≫ k) f := by
+    have h₂' : AreHomotopic (r ≫ k) (𝟙 (fixedTargetArrowFiber b)) := h₂
+    have h := h₂'.comp_left f
+    rw [Category.comp_id] at h
+    change AreHomotopic ((f ≫ r) ≫ k) f
+    rw [Category.assoc]
+    exact h
+  refine ⟨j, AccessibleLocalization.isFullyFaithful_comp hf hrff, ?_⟩
+  intro x h
+  let v₀ := f.app (op ⦋0⦌) x
+  let w := (pullback.fst (arrowEndpoint Y 1) b).app (op ⦋0⦌) v₀
+  obtain ⟨e⟩ := hJ.nonempty_iso_app x
+  have hw := overcategoryToFixedTargetArrowFiber_readback_vertex T v₀ h
+  have hfK : SimplicialMap.IsFullyFaithful k :=
+    ((SimplicialMap.isGeometricEquivalence_iff k).1
+      ((SimplicialMap.isCategoricalEquivalence_iff_categoricalEquivalences k).2 hk)).1
+  obtain ⟨J⟩ := hfK.ordinary
+  exact ⟨J.preimageIso (e ≪≫ eqToIso (congrArg mk hw.symm))⟩
+
+/-- Read the native join-slice endpoints of the actual compact chart at
+a probe. The chart into the strict arrow fibre retains the literal arrow
+and the join-slice chart gives those same endpoints up to isomorphism. -/
+theorem exists_compactProbeChartWithNativeEndpoints
+    {Y : SSet.{v + 1}} [Y.Quasicategory] (hY : IsInfinityTopos.{v, v + 1} Y)
+    (F U : Y _⦋0⦌) (r : Y ⟶ sliceOver F)
+    (J : compactArrowPointComma Y F ⟶ pullback (arrowEndpoint (sliceOver F) 1) r)
+    (hJ : J ≫ pullback.snd (arrowEndpoint (sliceOver F) 1) r = compactArrowPointCommaBase Y F)
+    (hFull : SimplicialMap.IsFullyFaithful (baseChangeMap hJ (SSet.const (X := Δ[0]) U))) :
+    let T := (r ≫ sliceProj F).app (op ⦋0⦌) U
+    let b := (SSet.const U : (Δ[0] : SSet.{v + 1}) ⟶ Y)
+    let C := pullback (compactArrowPointCommaBase Y F) b
+    ∃ (s : C ⟶ fixedTargetArrowFiber (SSet.const (X := Δ[0]) T)) (j : C ⟶ sliceOver T),
+      s ≫ pullback.fst (arrowEndpoint Y 1) (SSet.const T) =
+        pullback.fst (compactArrowPointCommaBase Y F) b ≫ J ≫
+          pullback.fst (arrowEndpoint (sliceOver F) 1) r ≫
+            (ihom (Δ[1] : SSet.{v + 1})).map (sliceProj F) ∧
+      SimplicialMap.IsFullyFaithful j ∧
+      ∀ (x : C _⦋0⦌)
+        (h : (s ≫ pullback.fst (arrowEndpoint Y 1) (SSet.const (X := Δ[0]) T) ≫
+          arrowEndpoint Y 1).app (op ⦋0⦌) x = T),
+        Nonempty (mk (j.app (op ⦋0⦌) x) ≅
+          mk (arrowVertexInSliceOfEq ((s ≫ pullback.fst (arrowEndpoint Y 1)
+            (SSet.const (X := Δ[0]) T)).app (op ⦋0⦌) x) h)) := by
+  intro T b C
+  let Z := sliceOver F
+  let L := sliceProj F
+  let t := r.app (op ⦋0⦌) U
+  let d := arrowEndpoint Z 1
+  let b' : (Δ[0] : SSet.{v + 1}) ⟶ Z := SSet.const t
+  let m := baseChangeMap hJ b
+  let I := pullbackLeftPullbackSndIso d r b ≪≫ pullback.congrHom rfl (SSet.const_comp U r)
+  let n := fixedTargetArrowFiberPostcomp L t
+  let s := m ≫ I.hom ≫ n
+  have hL := (isRightFibration_iff_rightFibrations L).1 (isRightFibration_simplicialOvercategoryProjection _)
+  have hN : categoricalEquivalences n := by
+    apply categoricalEquivalence_of_rlp_monomorphisms
+    rw [SSet.rlp_monomorphisms]
+    exact trivialKanFibrations_fixedTargetArrowFiberPostcomp L hL t
+  have hNff : SimplicialMap.IsFullyFaithful n :=
+    ((SimplicialMap.isGeometricEquivalence_iff n).1
+      ((SimplicialMap.isCategoricalEquivalence_iff_categoricalEquivalences n).2 hN)).1
+  have hIff : SimplicialMap.IsFullyFaithful I.hom :=
+    OrdinaryNerveAdjunction.isFullyFaithful_of_isIso I.hom
+  have hS : SimplicialMap.IsFullyFaithful s :=
+    AccessibleLocalization.isFullyFaithful_comp hFull
+      (AccessibleLocalization.isFullyFaithful_comp hIff hNff)
+  let : C.Quasicategory := quasicategory_compactCommaAt hY F U
+  obtain ⟨j, hj, hRead⟩ := exists_fixedTargetChartWithNativeEndpoints hY T s hS
+  refine ⟨s, j, ?_, hj, hRead⟩
+  have hn : n ≫ pullback.fst (arrowEndpoint Y 1) (SSet.const (X := Δ[0]) T) =
+      pullback.fst d b' ≫ (ihom (Δ[1] : SSet.{v + 1})).map L := pullback.lift_fst _ _ _
+  have hI : I.hom ≫ pullback.fst d b' = pullback.fst (pullback.snd d r) b ≫ pullback.fst d r := by
+    have hK {c : (Δ[0] : SSet.{v + 1}) ⟶ Z} (h : b ≫ r = c) :
+        (pullback.congrHom (f₁ := d) rfl h).hom ≫ pullback.fst d c =
+          pullback.fst d (b ≫ r) := by
+      subst c
+      simp [pullback.congrHom]
+    rw [Iso.trans_hom, Category.assoc, hK, pullbackLeftPullbackSndIso_hom_fst]
+  change (m ≫ I.hom ≫ n) ≫ _ = _
+  simp only [Category.assoc, hn]
+  rw [← Category.assoc I.hom, hI, Category.assoc, ← Category.assoc m, baseChangeMap_fst hJ]
+  rfl
+
+
+/-- Evaluate the selected original endpoint section on the actual probe
+edge to the identity. The two endpoint vertices and projection are fixed. -/
+theorem exists_originalCompactEndpointProbe
+    {Y : SSet.{v + 1}} [Y.Quasicategory] {F W U : Y _⦋0⦌}
+    (s : Over.mk (sliceProj W) ⟶ Over.mk (compactArrowCommaCoreBase F))
+    (u : Edge U W) :
+    let p := compactArrowPointCommaBase Y F
+    let i := (cartesianEdgeSubcomplex p).ι
+    ∃ e : (Δ[1] : SSet.{v + 1}) ⟶ compactArrowPointComma Y F,
+      HigherToposTheory.IsCartesianEdge p e ∧ e ≫ p = SSet.yonedaEquiv.symm u.edge ∧
+      stdSimplex.δ (1 : Fin 2) ≫ e = SSet.const ((s.left ≫ i).app (op ⦋0⦌) (overcategoryVertex u)) ∧
+      stdSimplex.δ (0 : Fin 2) ≫ e = SSet.const ((s.left ≫ i).app (op ⦋0⦌) (sliceOne W)) := by
+  intro p i
+  obtain ⟨γ, hγ⟩ := exists_edge_overcategoryVertex_of_compStruct (Edge.CompStruct.compId u)
+  let c := SSet.yonedaEquiv.symm γ.edge
+  let e := (c ≫ s.left) ≫ i
+  have hs : s.left ≫ i ≫ p = sliceProj W := s.w
+  have hc : c ≫ sliceProj W = SSet.yonedaEquiv.symm u.edge := by
+    have hγ' : (sliceProj W).app (op ⦋1⦌) γ.edge = u.edge := hγ
+    change SSet.yonedaEquiv.symm γ.edge ≫ sliceProj W = _
+    rw [SSet.yonedaEquiv_symm_comp, hγ']
+  refine ⟨e, isCartesianEdge_comp_cartesianEdgeSubcomplex_ι (c ≫ s.left), ?_, ?_, ?_⟩
+  · change ((c ≫ s.left) ≫ i) ≫ p = _
+    rw [Category.assoc, Category.assoc, hs, hc]
+  · change stdSimplex.δ (1 : Fin 2) ≫ ((c ≫ s.left) ≫ i) = _
+    rw [Category.assoc c s.left i, ← Category.assoc, γ.δ_one_yonedaEquiv_symm,
+      SSet.yonedaEquiv_symm_zero, SSet.const_comp]
+  · change stdSimplex.δ (0 : Fin 2) ≫ ((c ≫ s.left) ≫ i) = _
+    rw [Category.assoc c s.left i, ← Category.assoc, γ.δ_zero_yonedaEquiv_symm,
+      SSet.yonedaEquiv_symm_zero, SSet.const_comp]
+
+private theorem actualPointOvercategoryIdentity_eq_sliceOne
+    {Y : SSet.{v}} (W : Y _⦋0⦌) :
+    actualPointOvercategoryIdentity W = (SSet.const (X := Δ[0]) (sliceOne W)) := by
+  let I := simplicialOvercategoryIsoShared (SSet.const (X := (Δ[0] : SSet.{v})) W)
+  apply (cancel_mono I.hom).1
+  change (SSet.const (pointOvercategoryIdentity W) ≫ I.inv) ≫ I.hom = SSet.const (sliceOne W) ≫ I.hom
+  rw [Category.assoc, I.inv_hom_id, Category.comp_id, SSet.const_comp]
+  congr 1
+  exact (RelativePairCone.shared_id W).symm
+
+/-- Contract all probes to the identity in the actual slice and apply the
+chosen compact endpoint section. The resulting family is over the original
+probe prism and its edges are Cartesian. -/
+theorem exists_originalCompactEndpointProbeCylinder
+    {Y : SSet.{v + 1}} [Y.Quasicategory] {F W : Y _⦋0⦌}
+    (s : Over.mk (sliceProj W) ⟶ Over.mk (compactArrowCommaCoreBase F)) :
+    let p := compactArrowPointCommaBase Y F
+    let i := (cartesianEdgeSubcomplex p).ι
+    ∃ H : SSet.Homotopy (s.left ≫ i)
+        (SSet.const ((s.left ≫ i).app (op ⦋0⦌) (sliceOne W))),
+      H.h ≫ p = pointOvercategoryArrowPrism W ∧
+      ∀ v : (sliceOver W) _⦋0⦌,
+        HigherToposTheory.IsCartesianEdge p (IntervalCorrespondence.intervalEdge v ≫ H.h) := by
+  intro p i
+  let h := pointOvercategoryContraction W
+  let e := h ≫ s.left ≫ i
+  have h₀ : SSet.ι₀ ≫ e = s.left ≫ i := by
+    rw [← Category.assoc, pointOvercategoryContraction_zero, Category.id_comp]
+  have h₁ : SSet.ι₁ ≫ e = SSet.const ((s.left ≫ i).app (op ⦋0⦌) (sliceOne W)) := by
+    rw [← Category.assoc, pointOvercategoryContraction_one,
+      actualPointOvercategoryIdentity_eq_sliceOne, SSet.comp_const, SSet.const_comp]
+  refine ⟨simplicialHomotopyOfCylinder e h₀ h₁, ?_, ?_⟩
+  · change (h ≫ s.left ≫ i) ≫ p = _
+    have hs : s.left ≫ i ≫ p = sliceProj W := s.w
+    rw [Category.assoc, Category.assoc, hs]
+    exact pointOvercategoryContraction_projection W
+  · intro v
+    change HigherToposTheory.IsCartesianEdge p (IntervalCorrespondence.intervalEdge v ≫ h ≫ s.left ≫ i)
+    rw [← Category.assoc (IntervalCorrespondence.intervalEdge v), ← Category.assoc]
+    exact isCartesianEdge_comp_cartesianEdgeSubcomplex_ι _
+
+/-- The literal compact endpoint chart takes the whole original probe
+cylinder to a family of Cartesian squares over the target inverse image
+of the same probe prism. -/
+theorem exists_compactEndpointChart_probeCylinder
+    {Y : SSet.{v + 1}} [Y.Quasicategory] (hY : IsInfinityTopos.{v, v + 1} Y)
+    {F W : Y _⦋0⦌} (r : Y ⟶ sliceOver F)
+    (J : compactArrowPointComma Y F ⟶ pullback (arrowEndpoint (sliceOver F) 1) r)
+    (hJ : J ≫ pullback.snd (arrowEndpoint (sliceOver F) 1) r = compactArrowPointCommaBase Y F)
+    (hCart : ∀ e : (Δ[1] : SSet.{v + 1}) ⟶ compactArrowPointComma Y F,
+      HigherToposTheory.IsCartesianEdge (compactArrowPointCommaBase Y F) e →
+        HigherToposTheory.IsCartesianEdge (pullback.snd (arrowEndpoint (sliceOver F) 1) r) (e ≫ J))
+    (s : Over.mk (sliceProj W) ⟶ Over.mk (compactArrowCommaCoreBase F)) :
+    let p := compactArrowPointCommaBase Y F
+    let i := (cartesianEdgeSubcomplex p).ι
+    let G := J ≫ pullback.fst (arrowEndpoint (sliceOver F) 1) r ≫
+      (ihom (Δ[1] : SSet.{v + 1})).map (sliceProj F)
+    ∃ D : SSet.Homotopy (s.left ≫ i ≫ G)
+        (SSet.const ((s.left ≫ i ≫ G).app (op ⦋0⦌) (sliceOne W))),
+      D.h ≫ arrowEndpoint Y 1 = pointOvercategoryArrowPrism W ≫ r ≫ sliceProj F ∧
+      ∀ v : (sliceOver W) _⦋0⦌,
+        HigherToposTheory.IsCartesianEdge (arrowEndpoint Y 1) (IntervalCorrespondence.intervalEdge v ≫ D.h) := by
+  intro p i G
+  obtain ⟨H, hH, hC⟩ := exists_originalCompactEndpointProbeCylinder s
+  let d := pullback.fst (arrowEndpoint (sliceOver F) 1) r
+  let q := pullback.snd (arrowEndpoint (sliceOver F) 1) r
+  have hg : G ≫ arrowEndpoint Y 1 = p ≫ r ≫ sliceProj F := by
+    simp only [G, Category.assoc, LeanFormalizations.Quasicategories.arrowEndpoint_postcomp]
+    change J ≫ d ≫ arrowEndpoint (sliceOver F) 1 ≫ sliceProj F = _
+    rw [← Category.assoc d, show d ≫ arrowEndpoint (sliceOver F) 1 = q ≫ r from pullback.condition,
+      Category.assoc, ← Category.assoc J, hJ]
+  let D : SSet.Homotopy (s.left ≫ i ≫ G)
+      (SSet.const ((s.left ≫ i ≫ G).app (op ⦋0⦌) (sliceOne W))) :=
+    simplicialHomotopyOfCylinder (H.h ≫ G)
+      (by rw [← Category.assoc, H.h₀, Category.assoc])
+      (by rw [← Category.assoc, H.h₁, SSet.const_comp]; rfl)
+  refine ⟨D, ?_, fun v ↦ ?_⟩
+  · change (H.h ≫ G) ≫ arrowEndpoint Y 1 = _
+    rw [Category.assoc, hg, ← Category.assoc H.h, hH]
+  · let e := IntervalCorrespondence.intervalEdge v ≫ H.h
+    have hCJ := hCart e (hC v)
+    have h := (compactEndpointChart_probeArrow hY F r p J hJ e hCJ).2
+    change HigherToposTheory.IsCartesianEdge (arrowEndpoint Y 1)
+      (IntervalCorrespondence.intervalEdge v ≫ H.h ≫ G)
+    simpa only [e, G, Category.assoc] using h
+
+
+end
+end HigherToposTheory
