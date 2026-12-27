@@ -166,5 +166,35 @@ example :
   obtain ⟨h, _⟩ := exists_orbitOuterNativeProbeComparison R periodFourSheaf.val θ.opCounit
   exact ⟨E, h, SliceClassification.homEdge_naturality h _⟩
 
+-- The transposed comparison follows the original level-zero to level-one
+-- restriction in the opposite index. The forward site arrow is the projection.
+set_option backward.isDefEq.respectTransparency false in
+set_option maxHeartbeats 850000 in
+example :
+    let e := SiteSheaves.uliftEdge (opEdge (nerve.edgeMk triangle.hom))
+    let a := ULift.up (opObjEquiv.symm (nerveVertex triangle.left))
+    ∃ (E : (ihom _).obj spaces.{0} ⟶ (ihom _).obj spaces.{0})
+      (ε : SSet.Homotopy (E ≫ (MonoidalClosed.pre (orbitOuterIndexMap R)).app spaces.{0}) (𝟙 _))
+      (h : SSet.Homotopy (nativeOuterDomainDiagram R periodFourSheaf.val)
+        (orbitOuterExtensionDiagram R (nativeOrbitDiagram periodFourSheaf.val) E)),
+      homMk (e.map _) ≫ homMk (homEdge h _) = homMk (homEdge h _) ≫ homMk (e.map _) ∧
+      homMk (homEdge (SliceClassification.homotopyPrecomp (orbitOuterIndexMap R) h) a) ≫
+          homMk (homEdge (orbitOuterCounitHomotopy R (nativeOrbitDiagram periodFourSheaf.val) ε) a) =
+        homMk (homEdge (nativeFactorizationRestriction R periodFourSheaf.val) a) ≫
+          homMk (homEdge (SliceClassification.homotopyPrecomp
+            ((SSet.uliftFunctor.{1,0}).map (opFunctor.map (nerveMap (totalProj I R))))
+            (nativeOrbitCounitHomotopy periodFourSheaf.val)) a) ∧
+      ((e.map (nativeOuterDomainDiagram R periodFourSheaf.val))).edge =
+        ((SiteSheaves.uliftEdge (opEdge (nerve.edgeMk (I.map π₀)))).map
+          (presheaves.vertexEquiv (nerve (FiniteSite 2))
+            ((SieveComponents.orbitRightExtension 2).app (op ⦋0⦌) periodFourSheaf.val))).edge := by
+  let F := nativeOrbitDiagram periodFourSheaf.val
+  obtain ⟨E, hE, _⟩ := exists_orbitOuterRightExtension R
+  obtain ⟨q, d, hq, hd, hqLim, hdLim, _⟩ := exists_orbitOuterIteratedLimit R F hE
+  obtain ⟨θ, hθ, _, _, _, _⟩ := exists_orbitOuterCounitLimitComparison R F hE q hq hqLim d hd hdLim
+  obtain ⟨h, hh⟩ := exists_orbitOuterNativeDomainComparison R periodFourSheaf.val θ hθ
+  exact ⟨E, θ.opCounit, h, SliceClassification.homEdge_naturality h _, hh _,
+    nativeOuterDomainDiagram_edge R periodFourSheaf.val triangle.hom⟩
+
 end
 end HigherToposTheoryExamples.WielandOuterSieveRightKan

@@ -6,12 +6,18 @@ public import HigherToposTheory.Chapter7.WielandOriginalSpaceSheafEquivalence
 import all HigherToposTheory.Chapter7.WielandFiniteSheafRightExtensionUnit
 import all HigherToposTheory.Chapter6.TopologicalLocalizations.PlusDiagonal
 import all HigherToposTheory.Chapter6.SheafPlusUniversalProperty
+import HigherToposTheory.Chapter4.NerveHomotopyTheorems
+import all HigherToposTheory.Chapter5.LocallyCocartesianCriterion
+public import HigherToposTheory.Chapter6.SheavesOnDisjointFamilies
+import HigherToposTheory.Chapter6.TopologicalLocalizations.SieveLimitPresheaf
+import LeanFormalizations.Quasicategories.ArrowHomotopyFull
+import LeanFormalizations.Quasicategories.HomotopyCategoryEdges
 
 /-! # The native right-extension counit on the original total probes -/
 
 @[expose] public section
 
-open CategoryTheory MonoidalClosed Opposite SSet
+open CategoryTheory MonoidalCategory MonoidalClosed Opposite SSet
 open SSet.HomotopyCategory (homMk)
 open scoped Simplicial
 
@@ -144,6 +150,147 @@ theorem exists_orbitOuterNativeProbeComparison
     apply (cancel_epi (homMk (homEdge n a))).1
     rw [← Category.assoc, hInv a, Category.id_comp, Category.comp_id]
   rw [← hcomp a, Category.assoc, hInv', Category.comp_id]
+
+local notation "U₁" => SSet.uliftFunctor.{1,0}
+local notation "I" => orbitInclusion p
+local notation "D" => spaces.{0}
+local notation "A[" r "]" => (U₁).obj (nerve (SieveFactorization.Total I r)).op
+local notation "B[" r "]" => (U₁).obj (nerve (r).arrows.category).op
+local notation "N[" f "]" => CategoryTheory.nerveMap f
+local notation "liftOp[" f "]" => (U₁).map (opFunctor.map N[f])
+
+private abbrev outerDomain (R : Sieve X) := SieveFactorization.outerProjection I R ⋙ R.arrows.diagram
+
+/-- Evaluate the native finite-action extension on the domains of the
+original outer sieve arrows. -/
+abbrev nativeOuterDomainDiagram (F : (presheaves (nerve (WielandObj p))) _⦋0⦌) :
+    B[R] ⟶ D :=
+  liftOp[R.arrows.diagram] ≫
+    presheaves.vertexEquiv (nerve (FiniteSite p)) ((orbitRightExtension p).app (op ⦋0⦌) F)
+
+/-- The native diagram sends the opposite of an outer triangle to the
+restriction along its actual domain arrow. -/
+theorem nativeOuterDomainDiagram_edge
+    (F : (presheaves (nerve (WielandObj p))) _⦋0⦌)
+    {s t : R.arrows.category} (f : s ⟶ t) :
+    ((SiteSheaves.uliftEdge (opEdge (nerve.edgeMk f))).map (nativeOuterDomainDiagram R F)).edge =
+      ((SiteSheaves.uliftEdge (opEdge (nerve.edgeMk (R.arrows.diagram.map f)))).map
+        (presheaves.vertexEquiv (nerve (FiniteSite p)) ((orbitRightExtension p).app (op ⦋0⦌) F))).edge := by
+  let d := presheaves.vertexEquiv (nerve (FiniteSite p)) ((orbitRightExtension p).app (op ⦋0⦌) F)
+  change d.app (op ⦋1⦌) (ULift.up (opObjEquiv.symm
+    ((nerve.edgeMk f).map N[R.arrows.diagram]).edge)) =
+    d.app (op ⦋1⦌) (ULift.up (opObjEquiv.symm (nerve.edgeMk (R.arrows.diagram.map f)).edge))
+  have h : ((nerve.edgeMk f).map N[R.arrows.diagram]).edge =
+      (nerve.edgeMk (R.arrows.diagram.map f)).edge := by
+    congr 1
+    apply nerve.homEquiv.injective
+    exact (nerve.homEquiv_edgeMk_map_nerveMap f R.arrows.diagram).trans (nerve.homEquiv_edgeMk _).symm
+  exact congrArg (fun k : (nerve (FiniteSite p)) _⦋1⦌ ↦
+    d.app (op ⦋1⦌) (ULift.up (opObjEquiv.symm k))) h
+
+private def factorizationLeg : SieveFactorization.totalProj I R ⋙ I ⟶ outerDomain R where
+  app a := a.fiber.hom
+  naturality _ _ m := CostructuredArrow.w m.fiber
+
+set_option backward.isDefEq.respectTransparency false in
+private theorem liftOp_comp {C J K : Type} [SmallCategory C] [SmallCategory J] [SmallCategory K]
+    (f : C ⥤ J) (g : J ⥤ K) :
+    liftOp[f ⋙ g] = liftOp[f] ≫ liftOp[g] := by
+  rw [show N[f ⋙ g] = N[f] ≫ N[g] from rfl, Functor.map_comp, Functor.map_comp]
+
+set_option backward.isDefEq.respectTransparency false in
+/-- The native restriction to the inner probe follows the actual
+factorization arrow at every object of the total category. -/
+@[no_expose] def nativeFactorizationRestriction (F : (presheaves (nerve (WielandObj p))) _⦋0⦌) :
+    SSet.Homotopy (orbitOuterIndexMap R ≫ nativeOuterDomainDiagram R F)
+      (orbitFactorizationDiagram R (nativeOrbitRoundTripDiagram F)) := by
+  let H := homotopyUnderOpposite (nerveNatTransHomotopy (factorizationLeg R))
+  let d := presheaves.vertexEquiv (nerve (FiniteSite p)) ((orbitRightExtension p).app (op ⦋0⦌) F)
+  refine LeanFormalizations.Quasicategories.simplicialHomotopyOfCylinder (uliftCylinder H.h ≫ d) ?_ ?_
+  · rw [← Category.assoc, ι₀_uliftCylinder, H.h₀]
+    change liftOp[outerDomain R] ≫ d = _
+    rw [liftOp_comp, Category.assoc]
+  · rw [← Category.assoc, ι₁_uliftCylinder, H.h₁]
+    change liftOp[SieveFactorization.totalProj I R ⋙ I] ≫ d = probes[R] ≫ nativeOrbitRoundTripDiagram F
+    rw [liftOp_comp, Category.assoc, nativeOrbitRoundTripDiagram_eq]
+
+open LeanFormalizations.Quasicategories (exists_edge_of_homotopyCategory_hom)
+open LeanFormalizations.Quasicategories.ArrowHomotopyComparison (compStruct_of_homMk_comp_eq)
+open CoveringSievePlus (homotopyFunctionEdge evalFunctionEdge_compStruct)
+
+local notation "L[" r "]" => (MonoidalClosed.pre (orbitOuterIndexMap r)).app D
+
+set_option backward.isDefEq.respectTransparency false in
+set_option maxHeartbeats 1200000 in
+private theorem exists_outerCounitMate
+    (F : orbitIndex[p] ⟶ D) (d : B[R] ⟶ D)
+    {E : (ihom A[R]).obj D ⟶ (ihom B[R]).obj D}
+    (θ : AdjunctionUnitTransformation (opFunctor.map E) (opFunctor.map L[R]))
+    (hθ : letI : ((ihom A[R]).obj D).op.Quasicategory :=
+      LeanFormalizations.Quasicategories.quasicategory_op; θ.IsUnit)
+    (n : SSet.Homotopy (orbitOuterIndexMap R ≫ d) (orbitFactorizationDiagram R F)) :
+    ∃ h : SSet.Homotopy d (orbitOuterExtensionDiagram R F E),
+      ∀ a, homMk (homEdge (homotopyPrecomp (orbitOuterIndexMap R) h) a) ≫
+        homMk (homEdge (orbitOuterCounitHomotopy R F θ.opCounit) a) = homMk (homEdge n a) := by
+  let δ := orbitOuterIndexMap R
+  let f := orbitFactorizationDiagram R F
+  let g := orbitOuterExtensionDiagram R F E
+  let v := functionSpaceVertexEquiv A[R] D f
+  let w := functionSpaceVertexEquiv B[R] D d
+  let ε := homEdge θ.opCounit v
+  let en := (homotopyFunctionEdge n).ofEq (functionSpaceVertexEquiv_pre δ d).symm rfl
+  let : ((ihom A[R]).obj D).Quasicategory := functorSimplicialSet_quasicategory _ _
+  let : ((ihom B[R]).obj D).Quasicategory := functorSimplicialSet_quasicategory _ _
+  let : ((ihom A[R]).obj D).op.Quasicategory := LeanFormalizations.Quasicategories.quasicategory_op
+  let : ((ihom B[R]).obj D).op.Quasicategory := LeanFormalizations.Quasicategories.quasicategory_op
+  obtain ⟨m, hm⟩ := (SliceClassification.bijective_opCounit θ hθ w v).2 (homMk en)
+  obtain ⟨e, he⟩ := exists_edge_of_homotopyCategory_hom m
+  have hm' : homMk (e.map L[R]) ≫ homMk ε = homMk en := by
+    rw [← mapHomotopyCategory_map_homMk, he]
+    exact hm
+  obtain ⟨τ⟩ := compStruct_of_homMk_comp_eq hm'
+  let h := PlusDiagonalAux.edgeHomotopy (e.ofEq rfl
+    (Equiv.apply_symm_apply (functionSpaceVertexEquiv B[R] D) (E.app (op ⦋0⦌) v)).symm)
+  let hδ := homotopyPrecomp δ h
+  let o := orbitOuterCounitHomotopy R F θ.opCounit
+  have h₀ : (e.map L[R]).edge = (homotopyFunctionEdge hδ).edge := by
+    change _ = SSet.yonedaEquiv (curry ((δ ▷ (Δ[1] : SSet.{1})) ≫
+      uncurry (SSet.yonedaEquiv.symm e.edge)))
+    rw [← curry_pre_app, curry_uncurry, SSet.yonedaEquiv_comp, Equiv.apply_symm_apply]
+    rfl
+  have h₁ : ε.edge = (homotopyFunctionEdge o).edge := by
+    symm
+    change SSet.yonedaEquiv (curry o.h) = _
+    rw [orbitOuterCounitHomotopy_cylinder, curry_uncurry, Equiv.apply_symm_apply]
+  let τ' : Edge.CompStruct (homotopyFunctionEdge hδ) (homotopyFunctionEdge o)
+      (homotopyFunctionEdge n) :=
+    Edge.CompStruct.mk τ.simplex (τ.d₂.trans h₀) (τ.d₀.trans h₁) τ.d₁
+  refine ⟨h, fun a ↦ ?_⟩
+  have hh := HomotopyCategory.homMk_comp_homMk (evalFunctionEdge_compStruct a τ')
+  rw [CoveringSievePlus.evalFunctionEdge_homotopy, CoveringSievePlus.evalFunctionEdge_homotopy,
+    CoveringSievePlus.evalFunctionEdge_homotopy] at hh
+  exact hh
+
+set_option backward.isDefEq.respectTransparency false in
+set_option maxHeartbeats 900000 in
+/-- The comparison on outer arrows transposes the actual native restriction
+along the factorization, followed by the native counit. -/
+theorem exists_orbitOuterNativeDomainComparison
+    (F : (presheaves (nerve (WielandObj p))) _⦋0⦌)
+    {E : (ihom A[R]).obj D ⟶ (ihom B[R]).obj D}
+    (θ : AdjunctionUnitTransformation (opFunctor.map E) (opFunctor.map L[R]))
+    (hθ : letI : ((ihom A[R]).obj D).op.Quasicategory :=
+      LeanFormalizations.Quasicategories.quasicategory_op; θ.IsUnit) :
+    ∃ h : SSet.Homotopy (nativeOuterDomainDiagram R F)
+        (orbitOuterExtensionDiagram R (nativeOrbitDiagram F) E),
+      ∀ a, homMk (homEdge (homotopyPrecomp (orbitOuterIndexMap R) h) a) ≫
+          homMk (homEdge (orbitOuterCounitHomotopy R (nativeOrbitDiagram F) θ.opCounit) a) =
+        homMk (homEdge (nativeFactorizationRestriction R F) a) ≫
+          homMk (homEdge (homotopyPrecomp probes[R] (nativeOrbitCounitHomotopy F)) a) := by
+  obtain ⟨n, hn⟩ := SliceClassification.exists_homotopy_comp
+    (nativeFactorizationRestriction R F) (homotopyPrecomp probes[R] (nativeOrbitCounitHomotopy F))
+  obtain ⟨h, hh⟩ := exists_outerCounitMate R (nativeOrbitDiagram F) (nativeOuterDomainDiagram R F) θ hθ n
+  exact ⟨h, fun a ↦ (hh a).trans (hn a).symm⟩
 
 end
 
