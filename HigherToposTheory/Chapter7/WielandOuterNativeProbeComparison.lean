@@ -7,6 +7,9 @@ import all HigherToposTheory.Chapter7.WielandFiniteSheafRightExtensionUnit
 import all HigherToposTheory.Chapter6.TopologicalLocalizations.PlusDiagonal
 import all HigherToposTheory.Chapter6.SheafPlusUniversalProperty
 import HigherToposTheory.Chapter4.NerveHomotopyTheorems
+import HigherToposTheory.Chapter4.OrdinaryQuillenTheoremA
+import Mathlib.CategoryTheory.Adjunction.Comma
+import Mathlib.CategoryTheory.Sites.Sieves.Functoriality
 import HigherToposTheory.Chapter6.TopologicalLocalizations.PlusConstructionKanEdges
 import HigherToposTheory.Chapter6.LeftExactLocalizations.LimitComparisonTransport
 public import HigherToposTheory.Chapter2.EquivalenceCylinderBoundaryReduction
@@ -899,6 +902,124 @@ theorem exists_orbitOuterPointwiseLimit_counit_identity
     (outerFiber_limit_iff I R s q).1 hLim, hLeg⟩
 
 end IdentityCone
+
+section OrbitCoverTransport
+
+open SieveFactorization (Total totalProj totalCompose totalCompose_cofinal totalCompose_proj
+  liftedConeMap_limit_iff)
+
+variable {x : WielandObj p} (S : Sieve x)
+
+local notation "Rₛ" => S.functorPushforward I
+local notation "Eligibleₛ" =>
+  ObjectProperty.FullSubcategory (fun a : CostructuredArrow I ((I).obj x) ↦ Rₛ a.hom)
+
+private theorem originalOrbitArrow_mem (a : Eligibleₛ) :
+    S ((I).preimage a.obj.hom) := by
+  have h := Sieve.functorPullback_functorPushforward_eq I (S := S)
+  apply (congrArg (fun Q : Sieve x ↦ Q ((I).preimage a.obj.hom)) h).mp
+  change Rₛ ((I).map ((I).preimage a.obj.hom))
+  rw [(I).map_preimage]
+  exact a.property
+
+private def eligibleToOrbitCover : Eligibleₛ ⥤ S.arrows.category where
+  obj a := S.arrows.categoryMk ((I).preimage a.obj.hom) (originalOrbitArrow_mem S a)
+  map f := ObjectProperty.homMk (Over.homMk f.hom.left (by
+    apply (I).map_injective
+    change (I).map (f.hom.left ≫ (I).preimage _) = (I).map ((I).preimage _)
+    rw [Functor.map_comp, (I).map_preimage, (I).map_preimage]
+    exact CostructuredArrow.w f.hom))
+  map_id _ := by
+    apply ObjectProperty.hom_ext
+    exact Over.OverMorphism.ext rfl
+  map_comp _ _ := by
+    apply ObjectProperty.hom_ext
+    exact Over.OverMorphism.ext rfl
+
+private theorem eligibleToOrbitCover_isEquivalence : (eligibleToOrbitCover S).IsEquivalence := by
+  let G := eligibleToOrbitCover S
+  have hf : G.Faithful := ⟨fun {a b f g} h ↦ by
+    apply ObjectProperty.hom_ext
+    apply CostructuredArrow.hom_ext
+    exact congrArg (fun m : G.obj a ⟶ G.obj b ↦ m.hom.left) h⟩
+  have hh : G.Full := ⟨fun {a b} f ↦ by
+    let k : a.obj.left ⟶ b.obj.left := f.hom.left
+    have h : k ≫ (I).preimage b.obj.hom = (I).preimage a.obj.hom := Over.w f.hom
+    have hw : (I).map k ≫ b.obj.hom = a.obj.hom := by
+      rw [← (I).map_preimage b.obj.hom, ← Functor.map_comp, h, (I).map_preimage]
+    refine ⟨ObjectProperty.homMk (CostructuredArrow.homMk k hw), ?_⟩
+    apply ObjectProperty.hom_ext
+    exact Over.OverMorphism.ext rfl⟩
+  have he : G.EssSurj := ⟨fun a ↦ by
+    let b : Eligibleₛ :=
+      ⟨CostructuredArrow.mk ((I).map a.obj.hom), Sieve.image_mem_functorPushforward _ _ a.property⟩
+    refine ⟨b, ⟨ObjectProperty.isoMk _ (Over.isoMk (Iso.refl _) ?_)⟩⟩
+    change 𝟙 _ ≫ a.obj.hom = (I).preimage ((I).map a.obj.hom)
+    rw [Category.id_comp, Functor.preimage_map]⟩
+  exact { faithful := hf, full := hh, essSurj := he }
+
+/-- Compose an original total factorization and read its composite back as
+an arrow of the original orbit sieve, using the full inclusion. -/
+@[no_expose] def orbitCoverTotalProjection : Total I Rₛ ⥤ S.arrows.category :=
+  totalCompose I Rₛ ⋙ eligibleToOrbitCover S
+
+private theorem orbitCoverTotalProjection_source :
+    orbitCoverTotalProjection S ⋙ S.arrows.diagram = totalProj I Rₛ :=
+  totalCompose_proj I Rₛ
+
+set_option backward.isDefEq.respectTransparency false in
+set_option maxHeartbeats 1600000 in
+private theorem orbitCoverTotalProjection_cofinal :
+    IsCofinal (nerveMap (orbitCoverTotalProjection S)) := by
+  let G := eligibleToOrbitCover S
+  let : G.IsEquivalence := eligibleToOrbitCover_isEquivalence S
+  have hG : IsCofinal (nerveMap G) := by
+    apply (isCofinal_nerveMap_iff _).2
+    intro a
+    exact isWeaklyContractible_nerve_of_isInitial
+      (mkInitialOfLeftAdjoint _ G.asEquivalence.symm.toAdjunction a)
+  change IsCofinal (nerveMap (totalCompose I Rₛ) ≫ nerveMap G)
+  exact (totalCompose_cofinal I Rₛ).comp hG
+
+/-- Pull the original covering-site cone back to the total category, keeping
+the cone point and using composition of probes on the base. -/
+@[no_expose] def orbitCoverTotalCone
+    (c : simplicialLeftCone ((U₁).obj (nerve (S.arrows.category)ᵒᵖ)) ⟶ D) :
+    simplicialLeftCone A[Rₛ] ⟶ D :=
+  liftedConeMap (orbitCoverTotalProjection S) ≫
+    simplicialLeftConeFunctor.map ((U₁).map (nerveOpIso S.arrows.category).inv) ≫ c
+
+set_option backward.isDefEq.respectTransparency false in
+set_option maxHeartbeats 800000 in
+/-- The pullback of an original limiting cover cone is a limit on the
+literal total probe diagram of the orbit-generated finite-action sieve. -/
+theorem orbitCoverTotalCone_limit
+    (F : orbitIndex[p] ⟶ D)
+    (c : simplicialLeftCone ((U₁).obj (nerve (S.arrows.category)ᵒᵖ)) ⟶ D)
+    (hc : simplicialLeftConeDiagram.app _ ≫ c =
+      (U₁).map ((nerveOpIso S.arrows.category).hom ≫
+        opFunctor.map (nerveMap S.arrows.diagram)) ≫ F)
+    (hlim : IsLimitDiagram c) :
+    simplicialLeftConeDiagram.app _ ≫ orbitCoverTotalCone S c = orbitFactorizationDiagram Rₛ F ∧
+      IsLimitDiagram (orbitCoverTotalCone S c) := by
+  let e := (U₁).mapIso (nerveOpIso S.arrows.category).symm
+  have hb : simplicialLeftConeDiagram.app _ ≫ (simplicialLeftConeFunctor.map e.hom ≫ c) =
+      liftOp[S.arrows.diagram] ≫ F := by
+    rw [← Category.assoc, ← simplicialLeftConeDiagram.naturality, Functor.id_map, Category.assoc, hc]
+    change (U₁).map (nerveOpIso S.arrows.category).inv ≫
+      (U₁).map ((nerveOpIso S.arrows.category).hom ≫ opFunctor.map (nerveMap S.arrows.diagram)) ≫ F = _
+    rw [← Functor.map_comp_assoc, Iso.inv_hom_id_assoc]
+    rfl
+  constructor
+  · change simplicialLeftConeDiagram.app _ ≫
+      simplicialLeftConeFunctor.map liftOp[orbitCoverTotalProjection S] ≫
+        (simplicialLeftConeFunctor.map e.hom ≫ c) = _
+    rw [← Category.assoc, ← simplicialLeftConeDiagram.naturality, Functor.id_map, Category.assoc, hb]
+    rw [← Category.assoc, ← liftOp_comp, orbitCoverTotalProjection_source]
+  · apply (liftedConeMap_limit_iff (orbitCoverTotalProjection S) (orbitCoverTotalProjection_cofinal S) _).1
+    exact (isLimitDiagram_restrict_iff_of_op_cofinal (isCofinal_of_isIso (opFunctor.map e.hom)) c).1 hlim
+
+end OrbitCoverTransport
 
 open EquivalenceCylinderBoundaryReduction (IsEquivalenceCylinder isEquivalenceCylinder_iff)
 
