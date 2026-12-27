@@ -81,7 +81,8 @@ private abbrev liftRight := SSet.uliftFunctor.{1, 1}
 
 set_option backward.isDefEq.respectTransparency false in
 /-- The right input keeps its level-one carrier. The comparison recovered from
-the weighted span sends the original bottom vertex to the presented top. -/
+the weighted span through a chain at level two sends the original bottom vertex
+to the presented top. -/
 example :
     ∃ (K : SSet.{0}) (P : SimplicialModelCat.{0, 1}),
       P.carrier = EnrichedPresheaf SSet.{0} (realizationSingularCategory K) ∧
@@ -118,7 +119,10 @@ example :
   let criterion := exists_liftedCategoricalEquivalence_iff_exists_originalQuillenSpan
     fewModel rightSimplicial hCombLeft hCombRight
   obtain ⟨K, P, hP, ⟨qL⟩, ⟨qR⟩⟩ := criterion.1 ⟨_, hf⟩
-  obtain ⟨f, hf⟩ := criterion.2 ⟨K, P, hP, ⟨qL⟩, ⟨qR⟩⟩
+  let chainCriterion := exists_liftedCategoricalEquivalence_iff_isJoinedTo_in_larger_universe.{0, 0, 1, 2}
+    fewModel rightSimplicial hCombLeft hCombRight
+  have chain := chainCriterion.1 (criterion.2 ⟨K, P, hP, ⟨qL⟩, ⟨qR⟩⟩)
+  obtain ⟨f, hf⟩ := chainCriterion.2 chain
   let b : BifibrantCategory Arrow₂ := ⟨⊥_ (Underlying (Fin 2)), inferInstance, ⟨trivial⟩⟩
   let x : (liftLeft.obj left.bifibrantNerve) _⦋0⦌ := ULift.up ((simplicialNerveVertexEquiv _).symm b)
   refine ⟨K, P, hP, ⟨qL⟩, ⟨qR⟩, f, hf, x, eq_zero _, ?_⟩

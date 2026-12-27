@@ -1,6 +1,7 @@
 module
 
 public import HigherToposTheory.Appendix.ProjectiveYonedaAmbientQuillenChain
+import HigherToposTheory.Appendix.ProjectiveYonedaUniverseTransport
 import HigherToposTheory.Chapter3.CartesianClassifierSectionLimit
 import HigherToposTheory.Chapter4.GeometricUniverseLift
 
@@ -146,6 +147,87 @@ theorem exists_originalQuillenSpan_of_categoricalEquivalence
       Nonempty (P.QuillenEquivalence (SimplicialModelCat.ofEnrichedOrdinaryModel N hN)) := by
   exact (exists_liftedCategoricalEquivalence_iff_exists_originalQuillenSpan hM hN hCombM hCombN).1
     ⟨_, categoricalEquivalences_uliftFunctor_map.{max u v, max (u + 1) v} he⟩
+
+set_option backward.isDefEq.respectTransparency false in
+/-- A categorical equivalence of the lifted bifibrant nerves
+gives two weighted Quillen equivalences to the original models. Their presentations
+form a chain in any common object universe containing the endpoints and the
+strict enriched presheaves, as allowed by §1.2.15. Conversely any such ambient
+chain yields a categorical equivalence at the indicated nerve level. The reverse
+implication only uses the simplicial model structures and the Quillen links.
+
+The final sentence of HTT Remark A.3.7.7 interchanges the direction labels.
+Corollary A.3.1.12 goes from a simplicial Quillen equivalence to equivalence of the
+nerves under its cofibrancy hypothesis. The method of [19] constructs Quillen
+links from an equivalence of the nerves. Here the reverse implication uses the
+simplicial Quillen chain comparison, which also applies without that cofibrancy
+hypothesis. -/
+theorem exists_liftedCategoricalEquivalence_iff_isJoinedTo_in_larger_universe
+    {M : Type v} [Category.{a} M] [EnrichedOrdinaryCategory SSet.{u} M] [ModelCategory M]
+    {N : Type w} [Category.{b} N] [EnrichedOrdinaryCategory SSet.{u} N] [ModelCategory N]
+    (hM : IsSimplicialModelCategory.{u} M) (hN : IsSimplicialModelCategory.{u} N)
+    (hCombM : IsCombinatorialModelCategory.{u} M) (hCombN : IsCombinatorialModelCategory.{u} N) :
+    let A := SimplicialModelCat.ofEnrichedOrdinaryModel M hM
+    let B := SimplicialModelCat.ofEnrichedOrdinaryModel N hN
+    (∃ e : (SSet.uliftFunctor.{max (u + 1) v w, max u v}).obj A.bifibrantNerve ⟶
+        (SSet.uliftFunctor.{max (u + 1) v w, max u w}).obj B.bifibrantNerve,
+      categoricalEquivalences e) ↔
+    (A.liftObjects.{u, v, max (u + 1) v w s}).IsJoinedTo
+      (B.liftObjects.{u, w, max (u + 1) v w s}) := by
+  dsimp only
+  constructor
+  · intro he
+    obtain ⟨_, P, _, ⟨qA⟩, ⟨qB⟩⟩ :=
+      (exists_liftedCategoricalEquivalence_iff_exists_originalQuillenSpan hM hN hCombM hCombN).1 he
+    have hA := SimplicialModelCat.isQuillenEquivalentTo_liftObjects.{u, u + 1, v, max w s}
+      qA.quillen qA.enrichedAdjunction qA.derivedEquivalence
+    have hB := SimplicialModelCat.isQuillenEquivalentTo_liftObjects.{u, u + 1, w, max v s}
+      qB.quillen qB.enrichedAdjunction qB.derivedEquivalence
+    exact .trans _ (P.liftObjects.{u, u + 1, max (u + 1) v w s}) _
+      (.symm _ _ hA.isJoinedTo) hB.isJoinedTo
+  · intro chain
+    obtain ⟨e, he⟩ :=
+      SimplicialModelCat.exists_categoricalEquivalence_of_liftObjects_isJoinedTo.{u, v, w, max (u + 1) s}
+        chain
+    let i := weightedLiftIso.{max u v, max (u + 1) v w, s}
+      (SimplicialModelCat.ofEnrichedOrdinaryModel M hM).bifibrantNerve
+    let j := weightedLiftIso.{max u w, max (u + 1) v w, s}
+      (SimplicialModelCat.ofEnrichedOrdinaryModel N hN).bifibrantNerve
+    let E := (i.inv ≫ e) ≫ j.hom
+    have hE : categoricalEquivalences E :=
+      categoricalEquivalences.comp_mem _ _
+        (categoricalEquivalences.comp_mem _ _ (categoricalEquivalences.of_isIso _) he)
+        (categoricalEquivalences.of_isIso _)
+    let ff := fullyFaithfulSSetULift.{max (u + 1) v w, s}
+    let e₀ := ff.preimage E
+    refine ⟨e₀, (categoricalEquivalences_uliftFunctor_map_iff e₀).1 ?_⟩
+    rwa [ff.map_preimage]
+
+set_option backward.isDefEq.respectTransparency false in
+/-- At a shared original object level, the iff can be tested on the original
+nerves themselves, independently of how large a universe the chain requires. -/
+theorem exists_categoricalEquivalence_iff_isJoinedTo_in_larger_universe
+    {M N : Type v} [Category.{a} M] [EnrichedOrdinaryCategory SSet.{u} M] [ModelCategory M]
+    [Category.{b} N] [EnrichedOrdinaryCategory SSet.{u} N] [ModelCategory N]
+    (hM : IsSimplicialModelCategory.{u} M) (hN : IsSimplicialModelCategory.{u} N)
+    (hCombM : IsCombinatorialModelCategory.{u} M) (hCombN : IsCombinatorialModelCategory.{u} N) :
+    let A := SimplicialModelCat.ofEnrichedOrdinaryModel M hM
+    let B := SimplicialModelCat.ofEnrichedOrdinaryModel N hN
+    (∃ e : A.bifibrantNerve ⟶ B.bifibrantNerve, categoricalEquivalences e) ↔
+    (A.liftObjects.{u, v, max (u + 1) v s}).IsJoinedTo
+      (B.liftObjects.{u, v, max (u + 1) v s}) := by
+  dsimp only
+  refine Iff.trans ?_
+    (exists_liftedCategoricalEquivalence_iff_isJoinedTo_in_larger_universe.{u, v, v, s}
+      hM hN hCombM hCombN)
+  constructor
+  · rintro ⟨e, he⟩
+    exact ⟨_, categoricalEquivalences_uliftFunctor_map he⟩
+  · rintro ⟨e, he⟩
+    let ff := fullyFaithfulSSetULift.{max u v, max (u + 1) v}
+    let e₀ := ff.preimage e
+    refine ⟨e₀, (categoricalEquivalences_uliftFunctor_map_iff e₀).1 ?_⟩
+    rwa [ff.map_preimage]
 
 end ProjectiveYoneda
 
