@@ -1,6 +1,7 @@
 module
 
 import HigherToposTheory.Chapter7.WielandOuterSheafDescent
+import HigherToposTheory.Chapter7.WielandSpaceStalk
 import HigherToposTheory.Chapter7.WielandLoopSpaceSheaf
 import HigherToposTheory.Chapter7.WielandLoopMappingComparison
 import all HigherToposTheory.Chapter7.WielandFiniteSheafRightExtensionUnit
@@ -171,7 +172,11 @@ example :
          SSet.const ((nativeOrbitDiagram F).app (op ⦋0⦌) (ULift.up (opObjEquiv.symm (nerveVertex V)))) ∧
        IsLimitDiagram d) ∧
       counitLegsAt W (I.map cover) first_mem E θ.opCounit ∧
-      counitLegsAt U (I.map step ≫ I.map cover) second_mem E θ.opCounit := by
+      counitLegsAt U (I.map step ≫ I.map cover) second_mem E θ.opCounit ∧
+      ∃ Q, IsColimitTransformation
+        ((spaceStalkTower 3 ▷ (Δ[1] : SSet.{1})) ≫ (nativeOrbitCounitHomotopy F).h) Q ∧
+        transformationEdge Q (simplicialRightConeVertex TowerIndex) =
+          SSet.yonedaEquiv.symm ((homEdge η levelTwoLoopSheaf).map (spaceStalk 3)).edge := by
   let F := levelTwoLoopSheaf.val
   have hR : R ∈ finiteTopology 3 (I.obj V) :=
     (orbit_pushforward_cover_iff 3 S).2 original_cover
@@ -184,11 +189,16 @@ example :
     hIdentity W (I.map cover) first_mem
   obtain ⟨_, qT, _, _, hqT, hLegT, hFiberT, _, _, hNativeT, hNativeLegT⟩ :=
     hIdentity U (I.map step ≫ I.map cover) second_mem
+  obtain ⟨Q, hQ, hApex⟩ := spaceStalk_colimitTransformation 3 (homEdge η levelTwoLoopSheaf)
+  have hTower : IsColimitTransformation
+      ((spaceStalkTower 3 ▷ (Δ[1] : SSet.{1})) ≫ (nativeOrbitCounitHomotopy F).h) Q := by
+    rw [hCylinder, ← MonoidalClosed.uncurry_pre_app, SSet.yonedaEquiv_symm_comp]
+    exact hQ
   exact ⟨cover_proper, finite_cover_proper, hR, transition_noninvertible, E, hE, θ, hθ, η, hη,
     hCylinder, SliceClassification.homEdge_naturality (nativeOrbitCounitHomotopy F) orbitStep,
     hRestriction, hSquare, hTotal,
     ⟨qS, hqS, hLegS, hFiberS, hNativeS, hNativeLegS⟩,
-    ⟨qT, hqT, hLegT, hFiberT, hNativeT, hNativeLegT⟩⟩
+    ⟨qT, hqT, hLegT, hFiberT, hNativeT, hNativeLegT⟩, Q, hTower, hApex⟩
 
 end
 
