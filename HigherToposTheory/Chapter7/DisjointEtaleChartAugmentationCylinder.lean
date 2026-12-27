@@ -28,45 +28,57 @@ variable {I : Type u} [Finite I] (K : I → Type u) [∀ i, Field (K i)] [∀ i,
     discreteMappingDiagram K Y ⟶ chartComponentMappingDiagram K Y :=
   chartDiscreteToAffineMapping K Y ≫ chartAffineToComponentMapping K Y
 
-private abbrev chartAugmentationLift (Y : KanCat.{u}) :=
-  Functor.whiskerRight (Functor.whiskerLeft AsSmall.down (chartAugmentation K Y))
+private abbrev chartMapLift {D : Type (u + 1)} [Category.{u} D]
+    {F G : D ⥤ KanCat.{u}} (α : F ⟶ G) :=
+  Functor.whiskerRight (Functor.whiskerLeft AsSmall.down α)
     (AsSmall.up : KanCat.{u} ⥤ AsSmall.{u + 1} KanCat.{u})
 
-/-- The cylinder of the composite of the two actual strict chart maps. -/
-def chartAugmentationCylinder (Y : KanCat.{u}) :
-    SSet.Homotopy (mappingSpaceDiagram (discreteMappingDiagram K Y))
-      (mappingSpaceDiagram (chartComponentMappingDiagram K Y)) :=
-  homotopyPostcomp liftedKanOrdinaryNerve (nerveNatTransHomotopy (chartAugmentationLift K Y))
+private def chartMapCylinder {D : Type (u + 1)} [Category.{u} D]
+    {F G : D ⥤ KanCat.{u}} (α : F ⟶ G) :
+    SSet.Homotopy (mappingSpaceDiagram F) (mappingSpaceDiagram G) :=
+  homotopyPostcomp liftedKanOrdinaryNerve (nerveNatTransHomotopy (chartMapLift α))
 
 set_option backward.isDefEq.respectTransparency false in
-/-- The evaluated vertical edge of the cylinder is the actual augmentation
-on test mapping spaces, with both endpoints in the original diagram. -/
-theorem chartAugmentationCylinder_leg (Y : KanCat.{u})
-    (v : (nerve (AsSmall.{u + 1} (ChartGeneratedStrict K)ᵒᵖ)) _⦋0⦌) :
-    (homEdge (chartAugmentationCylinder K Y) v).edge =
-      ULift.up (spacesEdgeOfHom ((chartAugmentation K Y).app (AsSmall.down.obj (v.obj 0)))).edge := by
+private theorem chartMapCylinder_leg {D : Type (u + 1)} [Category.{u} D]
+    {F G : D ⥤ KanCat.{u}} (α : F ⟶ G) (v : (nerve (AsSmall.{u + 1} D)) _⦋0⦌) :
+    (homEdge (chartMapCylinder α) v).edge =
+      ULift.up (spacesEdgeOfHom (α.app (AsSmall.down.obj (v.obj 0)))).edge := by
   let E := AsSmall.{u + 1} KanCat.{u}
   let a := AsSmall.down.obj (v.obj 0)
-  let m := ComposableArrows.mk₁ ((chartAugmentationLift K Y).app (v.obj 0))
+  let m := ComposableArrows.mk₁ ((chartMapLift α).app (v.obj 0))
   have hm : ((AsSmall.down : E ⥤ KanCat.{u}).mapComposableArrows 1).obj m =
-      ComposableArrows.mk₁ ((chartAugmentation K Y).app a) := by
+      ComposableArrows.mk₁ ((α).app a) := by
     refine ComposableArrows.ext₁ rfl rfl ?_
     rw [eqToHom_refl, eqToHom_refl, Category.id_comp, Category.comp_id]
     rfl
-  have hc : (chartAugmentationCylinder K Y).h =
-      nerveNatTransCylinder (chartAugmentationLift K Y) ≫ liftedKanOrdinaryNerve := by
-    unfold chartAugmentationCylinder
+  have hc : (chartMapCylinder α).h =
+      nerveNatTransCylinder (chartMapLift α) ≫ liftedKanOrdinaryNerve := by
+    unfold chartMapCylinder
     change (nerveNatTransHomotopy _).h ≫ liftedKanOrdinaryNerve = _
     rw [nerveNatTransHomotopy_h]
   calc
-    _ = cylinderEdge (chartAugmentationCylinder K Y).h v :=
+    _ = cylinderEdge (chartMapCylinder α).h v :=
       (Equiv.apply_symm_apply _ _).symm.trans
-        (congrArg SSet.yonedaEquiv (homEdge_yoneda (chartAugmentationCylinder K Y) v))
+        (congrArg SSet.yonedaEquiv (homEdge_yoneda (chartMapCylinder α) v))
     _ = _ := by
       rw [hc, cylinderEdge_comp, WeakExponentialLimit.cylinderEdge_nerveNatTransCylinder]
       exact congrArg (fun c ↦
         (upSpaces.map (ordinaryToSimplicialNerve KanCat.{u})).app (op ⦋1⦌) c)
         ((nerveAsSmallIso_inv_app _ _).trans (congrArg ULift.up hm))
+
+/-- The cylinder of the composite of the two actual strict chart maps. -/
+def chartAugmentationCylinder (Y : KanCat.{u}) :
+    SSet.Homotopy (mappingSpaceDiagram (discreteMappingDiagram K Y))
+      (mappingSpaceDiagram (chartComponentMappingDiagram K Y)) :=
+  chartMapCylinder (chartAugmentation K Y)
+
+/-- The evaluated vertical edge of the cylinder is the actual augmentation
+on test mapping spaces, with both endpoints in the original diagram. -/
+theorem chartAugmentationCylinder_leg (Y : KanCat.{u})
+    (v : (nerve (AsSmall.{u + 1} (ChartGeneratedStrict K)ᵒᵖ)) _⦋0⦌) :
+    (homEdge (chartAugmentationCylinder K Y) v).edge =
+      ULift.up (spacesEdgeOfHom ((chartAugmentation K Y).app (AsSmall.down.obj (v.obj 0)))).edge :=
+  chartMapCylinder_leg (chartAugmentation K Y) v
 
 set_option backward.isDefEq.respectTransparency false in
 theorem chartAugmentationCylinder_leg_isIso (Y : KanCat.{u})
