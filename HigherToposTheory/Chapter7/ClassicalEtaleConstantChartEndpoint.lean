@@ -6,6 +6,9 @@ import all HigherToposTheory.Chapter7.HypercoverCompletedPresheafChartUnit
 public import HigherToposTheory.Chapter7.HypercoverCompletedPresheafHomChart
 import all HigherToposTheory.Chapter7.HypercoverCompletedPresheafHomChart
 import all HigherToposTheory.Chapter7.HypercoverFixedLocalHomEquivalence
+import all HigherToposTheory.Chapter7.BoundedHypercoverKanTestNaturality
+import all HigherToposTheory.Chapter6.LocalModelStructure.SieveComparison
+public import HigherToposTheory.Chapter7.HypercoverLocalizationCylinder
 
 /-! The completed constant test through the original completed presheaf Hom chart. -/
 
@@ -98,6 +101,28 @@ public theorem raisedConstantTest_chart :
   unfold raisedConstantTest raisedCompletedPresheafHomChart completedConstantTest
   simp only [Category.assoc, Iso.inv_hom_id_assoc]
   rw [← pointwiseCompletedNerve_comp]
+
+open HoyoisLocalizedComparison in
+public theorem raisedConstantTest_vertex (Y : KanCat.{u}) :
+    (raisedConstantTest C hX).app (op ⦋0⦌) (spaces.ofKan Y) =
+      completedCoefficientVertex C (constantCoefficient Y.obj) := by
+  let e := raisedPresheafNerveIso C
+  let x := (pointwiseConstantTest hX ≫ pointwiseCompletedNerve C).app (op ⦋0⦌) (spaces.ofKan Y)
+  let y := kanBifibrantNerveIso.inv.app (op ⦋0⦌) (spaces.ofKan Y)
+  have hy : (ForgetEnrichment.to SSet.{u} (y.obj ⟨⟨0⟩⟩)).obj = Y.obj := by
+    rw [← kanBifibrantNerveIso_hom_obj, show kanBifibrantNerveIso.hom.app (op ⦋0⦌) y =
+      spaces.ofKan Y from Iso.inv_hom_id_app_apply kanBifibrantNerveIso _ _,
+      spaces.vertexEquiv_ofKan]
+  apply (coherentNerveVertexEquiv _).injective
+  rw [completedCoefficientVertex, Equiv.apply_symm_apply]
+  change coherentNerveVertexEquiv _ (e.inv.app (op ⦋0⦌) x) = _
+  rw [← simplicialNerveEnrichmentULiftIso_vertex]
+  change simplicialNerveVertexEquiv _ (e.hom.app (op ⦋0⦌) (e.inv.app (op ⦋0⦌) x)) = _
+  rw [Iso.inv_hom_id_app_apply]
+  change (strictToPresheaf C).obj
+    ((nativeEnrichedDiagonal (presheafIndex C)).obj
+      (ForgetEnrichment.to SSet.{u} (y.obj ⟨⟨0⟩⟩)).obj) = _
+  rw [hy, constantStrictObj]
 
 end
 
