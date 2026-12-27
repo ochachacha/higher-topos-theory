@@ -1,6 +1,6 @@
 module
 
-import HigherToposTheory.Chapter7.WielandOriginalOrbitCoverCone
+import HigherToposTheory.Chapter7.WielandOuterSheafDescent
 import HigherToposTheory.Chapter7.WielandLoopSpaceSheaf
 import HigherToposTheory.Chapter7.WielandLoopMappingComparison
 import all HigherToposTheory.Chapter7.WielandFiniteSheafRightExtensionUnit
@@ -100,7 +100,7 @@ private abbrev secondCoverObject := S.arrows.categoryMk (step ≫ cover)
 example :
     let F := levelTwoLoopSheaf
     IsLimitDiagram (orbitCoverTotalCone S (orbitSheafCoverCone S F)) ∧
-      simplicialLeftConePoint.app _ ≫ orbitSheafCoverCone S F =
+      simplicialLeftConePoint.app _ ≫ orbitCoverTotalCone S (orbitSheafCoverCone S F) =
         SSet.const ((nativeOrbitDiagram F.val).app (op ⦋0⦌)
           (ULift.up (opObjEquiv.symm (nerveVertex V)))) ∧
       (limitConeLeg (orbitSheafCoverCone S F) (ULift.up (nerveVertex (op firstCoverObject)))).edge =
@@ -109,8 +109,8 @@ example :
         ((SiteSheaves.uliftEdge (opEdge (nerve.edgeMk (step ≫ cover)))).map
           (nativeOrbitDiagram F.val)).edge := by
   let F := levelTwoLoopSheaf
-  exact ⟨(orbitCoverTotalCone_limit S _ _ (orbitSheafCoverCone_base S F)
-    (orbitSheafCoverCone_isLimit S F original_cover)).2, orbitSheafCoverCone_point S F,
+  obtain ⟨_, hPoint, hLimit⟩ := orbitSheafCoverTotalCone_limit S F original_cover
+  exact ⟨hLimit, hPoint,
     orbitSheafCoverCone_leg S F firstCoverObject, orbitSheafCoverCone_leg S F secondCoverObject⟩
 
 private abbrev A := (SSet.uliftFunctor.{1,0}).obj (nerve (Total I R)).op

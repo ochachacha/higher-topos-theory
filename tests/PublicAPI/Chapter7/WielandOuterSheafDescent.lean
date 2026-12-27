@@ -1,0 +1,5 @@
+import HigherToposTheory
+
+open HigherToposTheory.WielandProfiniteSite
+
+example : List Lean.Name := [``orbitSheafCoverTotalCone_limit]
