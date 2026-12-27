@@ -374,4 +374,72 @@ private theorem properOpenSliceMappingTest :
     (presheaves.const (nerve (Over twoPoints)) (discreteKan Bool))
   exact ⟨W, p, a, L, η, hη, hNoSection, comparison, hcomparison⟩
 
+local notation "SmallSliceJ" => GrothendieckTopology.over J₃ (singletonOpen 0)
+local notation "SmallSliceShv" =>
+  SSet.Subcomplex.toSSet (SiteSheaves.sheavesOnSite (nerveTopology SmallSliceJ))
+local notation "SmallSliceHyp" => SSet.Subcomplex.toSSet (hypercompletion SmallSliceShv)
+
+/-- The stage map and coefficient comparison for restriction to the proper singleton. -/
+private theorem properOpenSliceRestrictedMappingReadback :
+    ¬ IsIso singletonIntoTwoPoints ∧
+    ∃ (W : (Opens (Fin 3))ᵒᵖ ⥤ SSet.{0}) (p : W ⟶ representableSSet twoPoints)
+      (a : presheaves (nerve (Over twoPoints)) ⟶ SliceShv) (L : SliceShv ⟶ SliceHyp)
+      (aY : presheaves (nerve (Over (singletonOpen 0))) ⟶ SmallSliceShv)
+      (LY : SmallSliceShv ⟶ SmallSliceHyp)
+      (η : AdjunctionUnitTransformation (a ≫ L) sliceInclusion),
+      let f := singletonIntoTwoPoints
+      let F := a ≫ L
+      let G := presheaves.restrict (nerveMap (Over.map f)) ≫ aY ≫ LY
+      let T := sliceInclusion ≫ G
+      let β := (representableSliceReflectorUnitComparison J₃ f aY LY η).toSimplicialObjectHomotopy
+      let R := pullback (Functor.whiskerLeft (Over.forget twoPoints).op p)
+        (representableSliceSection twoPoints)
+      let U := completedHypercoverPresheaf R
+      let B := completedHypercoverPresheaf (representableSSet (Over.mk (𝟙 twoPoints)))
+      let K := presheaves.const (nerve (Over twoPoints)) (discreteKan Bool)
+      let z := F.app (op ⦋0⦌) K
+      let e := completedHypercoverAugmentation (representableSliceAugmentation p)
+      IsEmpty (representableSSet (Over.mk (𝟙 twoPoints)) ⟶ R) ∧
+      StrictLocalAcyclic SmallSliceJ
+        (representableSliceAugmentation (representableBaseChangeAugmentation f p)) ∧
+      let q := 𝟙 (representableSSet twoPoints)
+      let hr : p ≫ q = p := Category.comp_id p
+      let r := representableBaseChangeAugmentationMap f p hr
+      (representableSliceAugmentationMap r (representableBaseChangeAugmentationMap_snd f p hr) ≫
+        (representableSliceRestrictionIso f q).hom =
+        (representableSliceRestrictionIso f p).hom ≫
+          Functor.whiskerLeft (Over.map f).op (representableSliceAugmentationMap p hr)) ∧
+      ∃ m : (vertex _ U ⟶[H] vertex _ K) ⟶ (vertex _ (F.app (op ⦋0⦌) B) ⟶[H] vertex _ z),
+        m ≫ homotopyHomPrecompose (homotopyEnrichmentEdge (e.map F)) (vertex _ z) =
+          homotopyHomMap F (x := U) (y := K) rfl rfl ∧
+        homotopyHomMap G (x := U) (y := K) rfl rfl ≫
+          homotopyHomPostcompose (vertex _ (G.app (op ⦋0⦌) U))
+            (homotopyEnrichmentEdge (Edge.ofSimplicialObjectHomotopy β K)) =
+          m ≫ homotopyHomMap T (x := F.app (op ⦋0⦌) B) (y := z) rfl rfl ≫
+            homotopyHomPrecompose (homotopyEnrichmentEdge ((e.map F).map T))
+              (vertex _ (T.app (op ⦋0⦌) z)) ≫
+            homotopyHomPrecompose (homotopyEnrichmentEdge (Edge.ofSimplicialObjectHomotopy β U))
+              (vertex _ (T.app (op ⦋0⦌) z)) := by
+  obtain ⟨_, W, p, _, _, hp, hNoSection, _⟩ := properOpenSliceAugmentation
+  obtain ⟨a, ha, _⟩ := exists_topologicalLocalization_sheavesOnSite (nerveTopology SliceJ)
+  obtain ⟨aY, _, _⟩ := exists_topologicalLocalization_sheavesOnSite (nerveTopology SmallSliceJ)
+  let : (SliceShv : SSet.{1}).Quasicategory := fullSubcategory_quasicategory _
+  let : (SliceHyp : SSet.{1}).Quasicategory := fullSubcategory_quasicategory _
+  obtain ⟨L, hL⟩ := (isInfinityTopos_sheavesOnSite
+    (nerveTopology SliceJ)).exists_accessibleLeftExactLocalization_hypercompletion
+  let : (SmallSliceShv : SSet.{1}).Quasicategory := fullSubcategory_quasicategory _
+  obtain ⟨LY, _⟩ := (isInfinityTopos_sheavesOnSite
+    (nerveTopology SmallSliceJ)).exists_accessibleLeftExactLocalization_hypercompletion
+  obtain ⟨η, hη⟩ := (isQuasicategoryLeftAdjoint_iff_exists_unitTransformation
+    (a ≫ L) sliceInclusion).1 (isQuasicategoryLeftAdjoint_comp _ _ _ _ ha.adjunction hL.adjunction)
+  let K := presheaves.const (nerve (Over twoPoints)) (discreteKan Bool)
+  obtain ⟨_, _, m, hm, _⟩ := existsUnique_representableSliceMappingTest J₃ hp.1
+    ha.adjunction hL.adjunction ha.leftExact hL.leftExact η hη K
+  exact ⟨properOpenSliceAugmentationRestriction.1, W, p, a, L, aY, LY, η, hNoSection,
+    strictLocalAcyclic_representableSliceAugmentation J₃
+      (strictLocalAcyclic_representableBaseChangeAugmentation J₃ singletonIntoTwoPoints hp.1.1),
+    representableSliceRestrictionIso_naturality singletonIntoTwoPoints p (Category.comp_id p),
+    m, hm.1, representableSliceMappingTest_restrict_readback J₃ singletonIntoTwoPoints
+      p aY LY η K m hm.1⟩
+
 end HigherToposTheory.HypercoverReflectorFinalityExample
