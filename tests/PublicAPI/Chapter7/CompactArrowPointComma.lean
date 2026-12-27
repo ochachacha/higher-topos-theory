@@ -51,5 +51,11 @@ example : List Lean.Name := [
   ``compactSectionInclusion,
   ``compactSectionsOverProduct,
   ``compactSectionsOverProductProjection,
-  ``exists_compactCommaSectionComparison
+  ``exists_compactCommaSectionComparison,
+  ``exists_compactCommaChartColimit_of_mem_apex,
+  ``exists_compactCommaFiberColimit_of_closed,
+  ``cartesianSectionsAlong,
+  ``mem_cartesianSectionsAlong_compactComma_iff,
+  ``exists_cartesianCompactCommaSectionComparison,
+  ``exists_trivialKanFibration_compactCommaCartesianSliceEvaluation
 ]
