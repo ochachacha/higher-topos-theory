@@ -6,4 +6,5 @@ open HigherToposTheory.HypercoverInitiality.DisjointGeometricEtale
 
 example : List Lean.Name :=
   [``chartBoundedPostnikov_eval_apex,
-    ``chartBoundedPostnikovIsoAtTest]
+    ``chartBoundedPostnikovIsoAtTest,
+    ``ChartBoundedPostnikovComparison]

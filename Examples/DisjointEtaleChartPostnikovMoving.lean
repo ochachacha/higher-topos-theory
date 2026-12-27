@@ -39,14 +39,12 @@ private theorem swapTest_vertex (L : Type u) [Field L] (t : (Δ[1] : SSet.{u + 1
   have hi := congrArg SSet.yonedaEquiv (h i)
   rwa [SSet.const_comp, SSet.yonedaEquiv_const, Equiv.apply_symm_apply] at hi
 
-set_option backward.isDefEq.respectTransparency false in
-set_option maxHeartbeats 800000 in
-/-- The original strict moving collapse survives in the square at both test
-vertices. The split apex readback in the square is the one intertwining the
-actual named bounded comparison and the native split comparison edge. -/
-theorem exists_chartSelectedPostnikov_moving (L : Type u) [Field L] [IsSepClosed L]
-    (a : ChartGeneratedStrict (twoFields L)) (i : Two.{u})
-    (x : ((originalSummandDiagram (twoFields L) i).obj a.obj).obj (op ⦋0⦌)) :
+/-- The moving split chart square with the specified comparison at the
+two-summand Postnikov test. -/
+abbrev ChartPostnikovMovingSquare (L : Type u) [Field L] [IsSepClosed L]
+    (a : ChartGeneratedStrict (twoFields L))
+    (comparison : ∀ j : (Δ[1] : SSet.{u + 1}) ⟶ (finitelyTruncatedObjects spaces.{u}).toSSet,
+      ChartBoundedPostnikovComparison (twoFields L) j) : Prop :=
     let K := twoFields L
     let Y := discreteKan Two.{u}
     let J := smallAffineTopology K
@@ -79,10 +77,23 @@ theorem exists_chartSelectedPostnikov_moving (L : Type u) [Field L] [IsSepClosed
               let e : C _⦋1⦌ := ComposableArrows.mk₁ (AsSmall.up.map (Quiver.Hom.op r))
               let H := completedChartAugmentationCylinder K Y
               let l := displayedConeLeg (completedChartCone K q) (completedChartCone_base K Y hq) rfl
-              let E := completedChartConePostnikovIso K j t Y ht (q := q) s
+              let E := completedChartConePostnikovIso K j t Y ht (q := q) s (comparison j)
               homMk ((Edge.mk' e).map (mappingSpaceDiagram (discreteMappingDiagram K Y))) ≫
                   homMk (homEdge H (C.δ 0 e)) ≫ homMk (l (C.δ 0 e)) ≫ E.hom =
-                homMk (homEdge H (C.δ 1 e)) ≫ homMk (l (C.δ 1 e)) ≫ E.hom := by
+                homMk (homEdge H (C.δ 1 e)) ≫ homMk (l (C.δ 1 e)) ≫ E.hom
+
+set_option backward.isDefEq.respectTransparency false in
+set_option maxHeartbeats 800000 in
+/-- The original strict moving collapse survives in the square at both test
+vertices. The split apex readback in the square is the one intertwining the
+actual named bounded comparison and the native split comparison edge. -/
+theorem exists_chartSelectedPostnikov_moving (L : Type u) [Field L] [IsSepClosed L]
+    (a : ChartGeneratedStrict (twoFields L)) (i : Two.{u})
+    (x : ((originalSummandDiagram (twoFields L) i).obj a.obj).obj (op ⦋0⦌))
+    (comparison : ∀ j : (Δ[1] : SSet.{u + 1}) ⟶ (finitelyTruncatedObjects spaces.{u}).toSSet,
+      ChartBoundedPostnikovComparison (twoFields L) j :=
+        chartBoundedPostnikovIsoDiscrete (twoFields L)) :
+    ChartPostnikovMovingSquare L a comparison := by
   let K := twoFields L
   let Y := discreteKan Two.{u}
   obtain ⟨q, hq, hc, d, s, f, hd, _⟩ := exists_disjointSplitApexReadback K Y
@@ -92,6 +103,6 @@ theorem exists_chartSelectedPostnikov_moving (L : Type u) [Field L] [IsSepClosed
   let e : C _⦋1⦌ := ComposableArrows.mk₁ (AsSmall.up.map (Quiver.Hom.op r))
   refine ⟨q, hq, d, s, f, hc, hd, b, r, z, w, hne, he, j, hj, hn, fun t ↦ ?_⟩
   have ht := (congrArg (fun g ↦ g.app (op ⦋0⦌) t) hj).trans (swapTest_vertex L t)
-  exact ⟨ht, completedChartAugmentation_selectedPostnikovSquare K j t Y ht hq s (Edge.mk' e)⟩
+  exact ⟨ht, completedChartAugmentation_selectedPostnikovSquare K j t Y ht hq s (Edge.mk' e) (comparison j)⟩
 
 end HigherToposTheory.HypercoverInitiality.DisjointGeometricEtale
