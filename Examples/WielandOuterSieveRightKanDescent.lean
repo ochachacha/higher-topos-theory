@@ -1,6 +1,6 @@
 module
 
-import HigherToposTheory.Chapter7.WielandOuterNativeProbeComparison
+import HigherToposTheory.Chapter7.WielandOriginalOrbitCoverCone
 import HigherToposTheory.Chapter7.WielandLoopSpaceSheaf
 import HigherToposTheory.Chapter7.WielandLoopMappingComparison
 import all HigherToposTheory.Chapter7.WielandFiniteSheafRightExtensionUnit
@@ -104,13 +104,16 @@ private theorem originalCoverCone_base :
   rw [hF]
   exact wielandLoopSieveCone_base S _
 
--- The literal covering-site cone remains limiting on the total probes.
+-- The original orbit-sheaf predicate gives the cover cone and its covered value.
 example :
-    simplicialLeftConeDiagram.app _ ≫ orbitCoverTotalCone S originalCoverCone =
-        orbitFactorizationDiagram R (nativeOrbitDiagram levelTwoLoopSheaf.val) ∧
-      IsLimitDiagram (orbitCoverTotalCone S originalCoverCone) :=
-  orbitCoverTotalCone_limit S _ originalCoverCone originalCoverCone_base
-    (wielandLoopSieveCone_isLimit S original_cover _)
+    let F := levelTwoLoopSheaf
+    IsLimitDiagram (orbitCoverTotalCone S (orbitSheafCoverCone S F)) ∧
+      simplicialLeftConePoint.app _ ≫ orbitSheafCoverCone S F =
+        SSet.const ((nativeOrbitDiagram F.val).app (op ⦋0⦌)
+          (ULift.up (opObjEquiv.symm (nerveVertex V)))) := by
+  let F := levelTwoLoopSheaf
+  exact ⟨(orbitCoverTotalCone_limit S _ _ (orbitSheafCoverCone_base S F)
+    (orbitSheafCoverCone_isLimit S F original_cover)).2, orbitSheafCoverCone_point S F⟩
 
 private abbrev A := (SSet.uliftFunctor.{1,0}).obj (nerve (Total I R)).op
 private abbrev B := (SSet.uliftFunctor.{1,0}).obj (nerve R.arrows.category).op
