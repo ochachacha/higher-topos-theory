@@ -17,4 +17,10 @@ example : List Lean.Name :=
     ``inducedSliceEndOfBanding_coefficient_formula,
     ``relativeCircleApexMap,
     ``relativeCircleMarkingClassifier,
-    ``relativeCircleMarkingClassifier_map_edge]
+    ``relativeCircleMarkingClassifier_map_edge,
+    ``relativeCircleMarks,
+    ``relativeCircleMarkOfVertex,
+    ``isFixedBandComponent_relativeCircle_iff,
+    ``relativeCircleDiagram_atVertex,
+    ``exists_relativeCircleLimitCone_in_slice,
+    ``exists_relativeCircleApex_in_slice]
