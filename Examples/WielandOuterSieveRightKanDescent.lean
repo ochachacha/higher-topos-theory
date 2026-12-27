@@ -176,7 +176,7 @@ example :
   have hR : R ∈ finiteTopology 3 (I.obj V) :=
     (orbit_pushforward_cover_iff 3 S).2 original_cover
   obtain ⟨E, hE, θ, hθ, η, _, hη, hCylinder, _, hTotal, _, hMoving, hIdentity⟩ :=
-    exists_orbitOuterSheafDescentComparison S (SieveComponents.orbitRightExtension_adjunction 3)
+    exists_orbitOuterSheafDescentComparison_of_covering S (SieveComponents.orbitRightExtension_adjunction 3)
       levelTwoLoopSheaf original_cover
   obtain ⟨hRestriction, hSquare⟩ :=
     hMoving U W (I.map step ≫ I.map cover) (I.map cover) second_mem first_mem transition

@@ -85,7 +85,7 @@ set_option maxHeartbeats 2100000 in
 on the total factorization diagram. The same chosen counit gives the
 identity leg of the limiting cone on each ordinary comma, its fiber of
 identity triangles, and the native simplicial comma. -/
-theorem exists_orbitOuterSheafDescentComparison
+theorem exists_orbitOuterSheafDescentComparison_of_covering
     (hNative : IsQuasicategoryLeftAdjoint (orbitRestriction p) (orbitRightExtension p))
     (F : (wielandInfinitySheaves p : SSet) _⦋0⦌)
     (hS : S ∈ wielandTopology p x) :
@@ -157,32 +157,22 @@ theorem exists_orbitOuterSheafDescentComparison
            IsLimitDiagram qn ∧ (limitConeLeg qn (e.hom.app (op ⦋0⦌) z)).edge = leg)) := by
   dsimp only
   let G := nativeOrbitDiagram F.val
-  let d := orbitCoverTotalCone S (orbitSheafCoverCone S F)
-  obtain ⟨hd, hPoint, hdLim⟩ := orbitSheafCoverTotalCone_limit S F hS
-  obtain ⟨E, hAdj, hE⟩ := exists_orbitOuterRightExtension Rₛ
-  obtain ⟨q, _, hq, _, hqLim, _, _⟩ := exists_orbitOuterIteratedLimit Rₛ G hAdj
-  obtain ⟨θ, hθ, k, hk, e, he⟩ :=
-    exists_orbitOuterCounitLimitComparison Rₛ G hAdj q hq hqLim d hd hdLim
-  obtain ⟨η, hη, _⟩ := SieveComponents.exists_chosenOrbitSheafRightExtensionCounit p hNative
-  obtain ⟨h, hm⟩ := exists_orbitOuterNativeDomainComparison Rₛ F.val θ hθ
-  refine ⟨E, hE, θ, hθ, η, h, hη, nativeOrbitCounitHomotopy_sheaf_cylinder hNative F η hη, hm,
-    ⟨hPoint, hdLim⟩, ⟨q, k, hd, hq, hqLim, hk, e, he⟩, ?_, ?_⟩
+  let c := orbitSheafCoverCone S F
+  obtain ⟨_, hPoint, hdLim⟩ := orbitSheafCoverTotalCone_limit S F hS
+  obtain ⟨E, hE, θ, hθ, η, h, hη, hCylinder, hm, hComparison, hMoving, hIdentity⟩ :=
+    exists_orbitOuterSheafDescentComparison S hNative F c
+      (orbitSheafCoverCone_base S F) (orbitSheafCoverCone_isLimit S F hS)
+  refine ⟨E, hE, θ, hθ, η, h, hη, hCylinder, hm, ⟨hPoint, hdLim⟩, hComparison, ?_, ?_⟩
   · intro a b f g hf hg m
-    have ha := orbitOuterNativeDomainComparison_identity Rₛ F.val hE θ hθ h a f hf (hm _)
-    have hb := orbitOuterNativeDomainComparison_identity Rₛ F.val hE θ hθ h b g hg (hm _)
-    refine ⟨nativeOuterDomainDiagram_edge Rₛ F.val m, ?_⟩
-    rw [← ha, ← hb]
-    exact SliceClassification.homEdge_naturality h (SiteSheaves.uliftEdge (opEdge (nerve.edgeMk m)))
+    exact ⟨nativeOuterDomainDiagram_edge Rₛ F.val m, hMoving a b f g hf hg m⟩
   · intro a f hf
     let s := (Rₛ).arrows.categoryMk f hf
     let e := orbitOuterCommaIso Rₛ s
     let z := orbitOuterIdentityCommaVertex Rₛ a f hf
     let v := ULift.up (opObjEquiv.symm (nerveVertex
       (CostructuredArrow.mk (𝟙 ((I).obj a)) : CostructuredArrow I ((I).obj a))))
-    obtain ⟨q', hBase, hApex, hq', hFiber, hLeg⟩ :=
-      exists_orbitOuterPointwiseLimit_counit_identity Rₛ G hE θ hθ a f hf
-    refine ⟨orbitOuterNativeDomainComparison_identity Rₛ F.val hE θ hθ h a f hf (hm _),
-      q', hBase, hApex, hq', hLeg, ⟨hFiber, ?_⟩, ?_⟩
+    obtain ⟨hValue, q', hBase, hApex, hq', hFiber, hLeg⟩ := hIdentity a f hf
+    refine ⟨hValue, q', hBase, hApex, hq', hLeg, ⟨hFiber, ?_⟩, ?_⟩
     · have hv : liftOp[includeProbe I Rₛ s].app (op ⦋0⦌) v = z := by
         apply ULift.ext
         change opObjEquiv.symm ((CategoryTheory.nerveMap (includeProbe I Rₛ s)).app (op ⦋0⦌)
