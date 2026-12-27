@@ -120,6 +120,30 @@ private def pointwiseKanHom {P Q : Cᵒᵖ ⥤ SSet.{u}}
     pointwiseKanDiagram P hP ⟶ pointwiseKanDiagram Q hQ :=
   ForgetEnrichment.homOf SSet.{u} (eHomEquiv SSet.{u} f ≫ (presheafToStrict C).map P Q)
 
+private theorem pointwiseKanHom_id {P : Cᵒᵖ ⥤ SSet.{u}} (hP : ∀ x, (P.obj x).KanComplex) :
+    pointwiseKanHom (hP := hP) (hQ := hP) (𝟙 P) = 𝟙 _ := by
+  unfold pointwiseKanHom
+  rw [← ForgetEnrichment.homOf_homTo SSet.{u} (𝟙 _), ForgetEnrichment.homTo_id]
+  congr 1
+  rw [eHomEquiv_id, (presheafToStrict C).map_id]
+  rfl
+
+private theorem pointwiseKanHom_comp {P Q R : Cᵒᵖ ⥤ SSet.{u}}
+    (hP : ∀ x, (P.obj x).KanComplex) (hQ : ∀ x, (Q.obj x).KanComplex)
+    (hR : ∀ x, (R.obj x).KanComplex) (f : P ⟶ Q) (g : Q ⟶ R) :
+    pointwiseKanHom (hP := hP) (hQ := hR) (f ≫ g) =
+      pointwiseKanHom (hP := hP) (hQ := hQ) f ≫ pointwiseKanHom (hP := hQ) (hQ := hR) g := by
+  unfold pointwiseKanHom
+  rw [← ForgetEnrichment.homOf_homTo SSet.{u} (_ ≫ _), ForgetEnrichment.homTo_comp,
+    ForgetEnrichment.homTo_homOf, ForgetEnrichment.homTo_homOf]
+  congr 1
+  let T := presheafToStrict C
+  change _ = _ ≫ eComp SSet.{u} (T.obj P) (T.obj Q) (T.obj R)
+  simp only [eHomEquiv_comp, Category.assoc]
+  refine (congrArg (fun k ↦ (λ_ (𝟙_ SSet.{u})).inv ≫
+    (eHomEquiv SSet.{u} f ⊗ₘ eHomEquiv SSet.{u} g) ≫ k) (T.map_comp P Q R)).trans ?_
+  rw [tensorHom_comp_tensorHom_assoc]
+
 private def pointwiseKanChart (C : Type u) [SmallCategory C] :
     enrichedNerve (objectwiseKan C).FullSubcategory ⟶ presheaves (nerve C) :=
   objectwiseRestriction C ≫ (projectivePresheafTargetIso C).hom
@@ -313,12 +337,40 @@ theorem isFinal_completedHypercoverPresheaf (J : GrothendieckTopology C)
     IsFinal (SSet.Subcomplex.toSSet (hypercompletion (SiteSheaves.sheavesOnSite (nerveTopology J) : SSet.{u + 1}))) ((a ≫ L).app (op ⦋0⦌) (completedHypercoverPresheaf P)) :=
   (isFinal_completedHypercoverPresheaf' J hX hp.1.isLocalEquivalence ha hL haLex hLLex).1
 
+/-- The coherent presheaf edge represented by the pointwise Ex∞ image of a strict map. -/
+def completedPresheafEdge {P Q : Cᵒᵖ ⥤ SSet.{u}} (p : P ⟶ Q) :
+    (presheaves (nerve C)).Edge (completedHypercoverPresheaf P)
+      (completedHypercoverPresheaf Q) :=
+  pointwiseKanPresheafEdge (fun _ ↦ kanComplex_exInfinity _) (fun _ ↦ kanComplex_exInfinity _)
+    (Functor.whiskerRight p exInfinity)
+
 /-- The edge induced by the original augmentation on the pointwise Ex∞ diagrams. -/
 def completedHypercoverAugmentation {X : C} {P : Cᵒᵖ ⥤ SSet.{u}} (p : P ⟶ representableSSet X) :
     (presheaves (nerve C)).Edge (completedHypercoverPresheaf P)
       (completedHypercoverPresheaf (representableSSet X)) :=
-  pointwiseKanPresheafEdge (fun _ ↦ kanComplex_exInfinity _) (fun _ ↦ kanComplex_exInfinity _)
-    (Functor.whiskerRight p exInfinity)
+  completedPresheafEdge p
+
+/-- The given pointwise completion and its actual edges, viewed in the homotopy
+category of the Book's coherent presheaves. -/
+@[expose] def completedPresheafFunctor :
+    (Cᵒᵖ ⥤ SSet.{u}) ⥤ (presheaves (nerve C)).HomotopyCategory where
+  obj P := HomotopyCategory.mk (completedHypercoverPresheaf P)
+  map f := homMk (completedPresheafEdge f)
+  map_id P := by
+    change homMk (completedPresheafEdge (𝟙 P)) = _
+    have hi : Functor.whiskerRight (𝟙 P) exInfinity = 𝟙 (P ⋙ exInfinity) :=
+      ((Functor.whiskeringRight _ _ _).obj exInfinity).map_id P
+    simp only [completedPresheafEdge, hi, pointwiseKanPresheafEdge,
+      pointwiseKanHom_id, simplicialNerveEdge_id, ← mapHomotopyCategory_map_homMk,
+      HomotopyCategory.homMk_id]
+    exact (mapHomotopyCategory (pointwiseKanChart C)).map_id _
+  map_comp f g := by
+    change homMk (completedPresheafEdge (f ≫ g)) =
+      homMk (completedPresheafEdge f) ≫ homMk (completedPresheafEdge g)
+    simp only [completedPresheafEdge, Functor.whiskerRight_comp, pointwiseKanPresheafEdge,
+      ← mapHomotopyCategory_map_homMk, ← Functor.map_comp, homMk_simplicialNerveEdge_comp]
+    exact congrArg (fun k ↦ (mapHomotopyCategory (pointwiseKanChart C)).map
+      (homMk (simplicialNerveEdge k))) (pointwiseKanHom_comp _ _ _ _ _)
 
 /-- Under the named reflectors, the actual completed augmentation is an equivalence
 between final objects. -/
@@ -508,6 +560,20 @@ theorem representableSliceRestrictionIso_hom_snd (f : Y ⟶ X) (p : P ⟶ repres
   rw [← cancel_mono (representableSliceRestrictionTargetIso f).inv, Category.assoc,
     Category.assoc, Iso.hom_inv_id, Category.comp_id]
   exact IsPullback.isoIsPullback_hom_snd _ _ _ _
+
+/-- The two completed endpoints of the strict base-change comparison commute with the
+actual augmentation in the homotopy category of coherent lower-slice presheaves. -/
+theorem completedRepresentableSliceRestriction_augmentation (f : Y ⟶ X)
+    (p : P ⟶ representableSSet X) :
+    ((completedPresheafFunctor (C := Over Y)).mapIso (representableSliceRestrictionIso f p)).hom ≫
+        (completedPresheafFunctor (C := Over Y)).map
+          (Functor.whiskerLeft (Over.map f).op (representableSliceAugmentation p)) =
+      homMk (completedHypercoverAugmentation
+          (representableSliceAugmentation (representableBaseChangeAugmentation f p))) ≫
+        ((completedPresheafFunctor (C := Over Y)).mapIso (representableSliceRestrictionTargetIso f)).hom := by
+  let T := completedPresheafFunctor (C := Over Y)
+  change T.map _ ≫ T.map _ = T.map _ ≫ T.map _
+  rw [← T.map_comp, ← T.map_comp, representableSliceRestrictionIso_hom_snd]
 
 /-- The actual restricted augmentation has strict local lifts for the slice topology `J.over Y`. -/
 theorem strictLocalAcyclic_restrictRepresentableSliceAugmentation (J : GrothendieckTopology C)
