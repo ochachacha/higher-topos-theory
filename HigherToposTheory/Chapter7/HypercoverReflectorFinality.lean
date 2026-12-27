@@ -590,6 +590,114 @@ theorem representableSliceRestrictionIso_naturality (f : Y ⟶ X)
       representableSliceAugmentationMap_snd_assoc, ← Functor.whiskerLeft_comp,
       representableSliceAugmentationMap_snd]
 
+variable {Z : C}
+
+local notation "yMap(" f ")" =>
+  Functor.whiskerRight (yoneda.map f) (Functor.const SimplexCategoryᵒᵖ)
+
+private theorem isPullback_representableBaseChangeComp (g : Z ⟶ Y) (f : Y ⟶ X)
+    (p : P ⟶ representableSSet X) :
+    IsPullback (pullback.fst (representableBaseChangeAugmentation f p) (yMap(g)) ≫
+        pullback.fst p (yMap(f)))
+      (representableBaseChangeAugmentation g (representableBaseChangeAugmentation f p))
+      p (yMap(g ≫ f)) := by
+  rw [yoneda.map_comp, Functor.whiskerRight_comp]
+  exact (IsPullback.of_hasPullback (representableBaseChangeAugmentation f p) (yMap(g))).paste_horiz
+    (IsPullback.of_hasPullback p (yMap(f)))
+
+/-- The iterated pullback along `yZ ⟶ yY ⟶ yX` identifies with the pullback along the composite. -/
+def representableBaseChangeAugmentationCompIso (g : Z ⟶ Y) (f : Y ⟶ X)
+    (p : P ⟶ representableSSet X) :
+    pullback (representableBaseChangeAugmentation f p) (yMap(g)) ≅ pullback p (yMap(g ≫ f)) :=
+  (isPullback_representableBaseChangeComp g f p).isoPullback
+
+@[reassoc (attr := simp)]
+theorem representableBaseChangeAugmentationCompIso_hom_fst (g : Z ⟶ Y) (f : Y ⟶ X)
+    (p : P ⟶ representableSSet X) :
+    (representableBaseChangeAugmentationCompIso g f p).hom ≫ pullback.fst p (yMap(g ≫ f)) =
+      pullback.fst (representableBaseChangeAugmentation f p) (yMap(g)) ≫ pullback.fst p (yMap(f)) :=
+  (isPullback_representableBaseChangeComp g f p).isoPullback_hom_fst
+
+@[reassoc (attr := simp)]
+theorem representableBaseChangeAugmentationCompIso_hom_snd (g : Z ⟶ Y) (f : Y ⟶ X)
+    (p : P ⟶ representableSSet X) :
+    (representableBaseChangeAugmentationCompIso g f p).hom ≫
+        representableBaseChangeAugmentation (g ≫ f) p =
+      representableBaseChangeAugmentation g (representableBaseChangeAugmentation f p) :=
+  (isPullback_representableBaseChangeComp g f p).isoPullback_hom_snd
+
+/-- Successive restriction agrees with restriction along the composite via `Over.mapComp`. -/
+def representableSliceRestrictionCompIso (g : Z ⟶ Y) (f : Y ⟶ X)
+    (D : (Over X)ᵒᵖ ⥤ SSet.{u}) :
+    (Over.map g).op ⋙ ((Over.map f).op ⋙ D) ≅ (Over.map (g ≫ f)).op ⋙ D :=
+  (Functor.associator (Over.map g).op (Over.map f).op D).symm ≪≫
+    Functor.isoWhiskerRight
+      ((Functor.opComp (Over.map g) (Over.map f)).symm ≪≫ NatIso.op (Over.mapComp g f)) D
+
+private theorem representableSliceRestrictionCompIso_naturality (g : Z ⟶ Y) (f : Y ⟶ X)
+    {D E : (Over X)ᵒᵖ ⥤ SSet.{u}} (k : D ⟶ E) :
+    (representableSliceRestrictionCompIso g f D).hom ≫ Functor.whiskerLeft (Over.map (g ≫ f)).op k =
+      Functor.whiskerLeft (Over.map g).op (Functor.whiskerLeft (Over.map f).op k) ≫
+        (representableSliceRestrictionCompIso g f E).hom := by
+  apply NatTrans.ext
+  funext T
+  simp [representableSliceRestrictionCompIso, Functor.opComp]
+
+private theorem representableSliceRestrictionCompIso_hom_forget (g : Z ⟶ Y) (f : Y ⟶ X)
+    (P : Cᵒᵖ ⥤ SSet.{u}) :
+    (representableSliceRestrictionCompIso g f ((Over.forget X).op ⋙ P)).hom =
+      (𝟙 ((Over.forget Z).op ⋙ P)) := by
+  apply NatTrans.ext
+  funext T
+  simp [representableSliceRestrictionCompIso, Functor.opComp]
+
+private theorem representableSliceRestrictionTargetIso_comp (g : Z ⟶ Y) (f : Y ⟶ X) :
+    (representableSliceRestrictionTargetIso (g ≫ f)).hom =
+      (representableSliceRestrictionTargetIso g).hom ≫
+        Functor.whiskerLeft (Over.map g).op (representableSliceRestrictionTargetIso f).hom ≫
+        (representableSliceRestrictionCompIso g f (representableSSet (Over.mk (𝟙 X)))).hom := by
+  apply NatTrans.ext
+  funext T
+  apply NatTrans.ext
+  funext n
+  exact ConcreteCategory.ext_apply fun _ ↦ Over.mkIdTerminal.hom_ext _ _
+
+/-- The original slice augmentation comparison commutes with successive actual restriction. -/
+theorem representableSliceRestrictionIso_comp (g : Z ⟶ Y) (f : Y ⟶ X)
+    (p : P ⟶ representableSSet X) :
+    representableSliceAugmentationMap (representableBaseChangeAugmentationCompIso g f p).hom
+        (representableBaseChangeAugmentationCompIso_hom_snd g f p) ≫
+        (representableSliceRestrictionIso (g ≫ f) p).hom =
+      (representableSliceRestrictionIso g (representableBaseChangeAugmentation f p)).hom ≫
+        Functor.whiskerLeft (Over.map g).op (representableSliceRestrictionIso f p).hom ≫
+        (representableSliceRestrictionCompIso g f
+          (pullback (Functor.whiskerLeft (Over.forget X).op p) (representableSliceSection X))).hom := by
+  apply (((Functor.whiskeringLeft _ _ _).obj (Over.map (g ≫ f)).op).map_isPullback
+    (isPullback_representableSliceAugmentation p)).hom_ext
+  · change (_ ≫ _) ≫ Functor.whiskerLeft (Over.map (g ≫ f)).op (pullback.fst _ _) =
+      (_ ≫ _ ≫ _) ≫ Functor.whiskerLeft (Over.map (g ≫ f)).op (pullback.fst _ _)
+    simp only [Category.assoc, representableSliceRestrictionIso_hom_fst,
+      representableSliceAugmentationMap_fst_assoc, representableSliceRestrictionCompIso_naturality,
+      representableSliceRestrictionCompIso_hom_forget]
+    let π := Functor.whiskerLeft (Over.map g).op (Functor.whiskerLeft (Over.map f).op
+      (pullback.fst (Functor.whiskerLeft (Over.forget X).op p) (representableSliceSection X)))
+    change _ = _ ≫ _ ≫ (π ≫ 𝟙 _)
+    rw [Category.comp_id π]
+    dsimp only [π]
+    rw [← Functor.whiskerLeft_comp (Over.forget Z).op,
+      representableBaseChangeAugmentationCompIso_hom_fst, ← Functor.whiskerLeft_comp (Over.map g).op,
+      representableSliceRestrictionIso_hom_fst, Functor.whiskerLeft_comp (Over.map g).op,
+      ← Category.assoc, representableSliceRestrictionIso_hom_fst,
+      Functor.whiskerLeft_comp (Over.forget Z).op, Category.assoc]
+    rfl
+  · change (_ ≫ _) ≫ Functor.whiskerLeft (Over.map (g ≫ f)).op (representableSliceAugmentation p) =
+      (_ ≫ _ ≫ _) ≫ Functor.whiskerLeft (Over.map (g ≫ f)).op (representableSliceAugmentation p)
+    simp only [Category.assoc, representableSliceRestrictionIso_hom_snd,
+      representableSliceAugmentationMap_snd_assoc, representableSliceRestrictionCompIso_naturality]
+    rw [← Functor.whiskerLeft_comp_assoc, representableSliceRestrictionIso_hom_snd,
+      Functor.whiskerLeft_comp, representableSliceRestrictionTargetIso_comp]
+    simp only [Category.assoc, reassoc_of% representableSliceRestrictionIso_hom_snd]
+
 local notation "Shv" K => SSet.Subcomplex.toSSet (SiteSheaves.sheavesOnSite (nerveTopology K))
 local notation "Hyp" K => SSet.Subcomplex.toSSet (hypercompletion (Shv K))
 

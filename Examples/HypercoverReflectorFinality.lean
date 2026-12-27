@@ -287,6 +287,51 @@ private theorem properOpenSliceRefinementReadback :
       (representableSliceRestrictionIso_naturality f p (Category.comp_id p))
   · exact (representableSliceSection_app ((Over.map f).obj T) _ _).trans (Category.id_comp f)
 
+private def emptyIntoSingleton : (⊥ : Opens (Fin 3)) ⟶ singletonOpen 0 := homOfLE bot_le
+
+/-- Restrict the moving vertex further along the proper empty open into the singleton. The
+direct and successive restrictions agree there, and their augmentation reads the composite. -/
+private theorem properOpenSliceSuccessiveRestrictionReadback :
+    ¬ IsIso emptyIntoSingleton ∧
+    ∃ (W : (Opens (Fin 3))ᵒᵖ ⥤ SSet.{0}) (p : W ⟶ representableSSet twoPoints),
+      IsSplitHypercover J₃ p ∧ IsEmpty ((W.obj (op twoPoints)) _⦋0⦌) ∧
+      let f := singletonIntoTwoPoints
+      let g := emptyIntoSingleton
+      let T := Over.mk (𝟙 (⊥ : Opens (Fin 3)))
+      let q := representableBaseChangeAugmentation f p
+      let qg := representableBaseChangeAugmentation g q
+      let R := pullback (Functor.whiskerLeft (Over.forget twoPoints).op p)
+        (representableSliceSection twoPoints)
+      let left := representableSliceAugmentationMap (representableBaseChangeAugmentationCompIso g f p).hom
+          (representableBaseChangeAugmentationCompIso_hom_snd g f p) ≫
+        (representableSliceRestrictionIso (g ≫ f) p).hom
+      let right := (representableSliceRestrictionIso g q).hom ≫
+        Functor.whiskerLeft (Over.map g).op (representableSliceRestrictionIso f p).hom ≫
+        (representableSliceRestrictionCompIso g f R).hom
+      ∃ z : ((pullback (Functor.whiskerLeft (Over.forget (⊥ : Opens (Fin 3))).op qg)
+          (representableSliceSection (⊥ : Opens (Fin 3)))).obj (op T)) _⦋0⦌,
+        (left.app (op T)).app (op ⦋0⦌) z = (right.app (op T)).app (op ⦋0⦌) z ∧
+        ((representableSliceAugmentation p ≫ representableSliceSection twoPoints).app
+          (op ((Over.map (g ≫ f)).obj T))).app (op ⦋0⦌) ((right.app (op T)).app (op ⦋0⦌) z) =
+            g ≫ f := by
+  refine ⟨?_, ?_⟩
+  · intro h
+    let := h
+    exact (inv emptyIntoSingleton).le (show (0 : Fin 3) ∈ singletonOpen 0 by simp [singletonOpen])
+  obtain ⟨_, W, p, hp, hW, z, _, _, _⟩ := properOpenSliceAugmentationRestriction
+  let f := singletonIntoTwoPoints
+  let g := emptyIntoSingleton
+  let T := Over.mk (𝟙 (⊥ : Opens (Fin 3)))
+  let q := representableBaseChangeAugmentation f p
+  let S := pullback (Functor.whiskerLeft (Over.forget (singletonOpen 0)).op q)
+    (representableSliceSection (singletonOpen 0))
+  let t : (Over.map g).obj T ⟶ singletonTerminal := Over.mkIdTerminal.from _
+  let z' := ((representableSliceRestrictionIso g q).inv.app (op T)).app (op ⦋0⦌)
+    ((S.map t.op).app (op ⦋0⦌) z)
+  refine ⟨W, p, hp, hW, z', ?_, ?_⟩
+  · exact congrArg (fun m ↦ (m.app (op T)).app (op ⦋0⦌) z') (representableSliceRestrictionIso_comp g f p)
+  · exact (representableSliceSection_app ((Over.map (g ≫ f)).obj T) _ _).trans (Category.id_comp _)
+
 private noncomputable abbrev sliceInclusion : SliceHyp ⟶ presheaves (nerve (Over twoPoints)) :=
   (hypercompletion SliceShv).ι ≫
   (SiteSheaves.sheavesOnSite (nerveTopology SliceJ)).ι
