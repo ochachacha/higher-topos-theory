@@ -5,8 +5,10 @@ open HigherToposTheory.SmallEtaleLimitSite.ClassicalEtaleRestriction
 
 example : List Lean.Name :=
   [``connectedEtaleRepresentedTests, ``connectedEtaleZeroTests, ``connectedEtaleStageIso,
-    ``connectedEtaleStageIso_naturality, ``connectedEtaleRepresentedTestsIso,
+    ``connectedEtaleStageIso_naturality, ``zeroRepresentative,
+    ``connectedEtaleRepresentedClass, ``connectedEtaleZeroClass, ``connectedEtaleRepresentedTestsIso,
     ``connectedEtaleRepresentedTestsIso_class, ``connectedEtaleRefinements_final,
+    ``hasColimit_connectedEtaleZeroTests, ``hasColimit_connectedEtaleRepresentedTests,
     ``connectedEtaleClassicalColimitIso, ``connectedEtaleClassicalColimitIso_leg,
     ``boundedPostnikovTestValue, ``boundedPostnikovTestValue_eq, ``boundedPostnikovWeakTest,
     ``postnikovTestSourceIso, ``connectedEtaleColimitIsoPostnikov, ``connectedEtaleColimitIsoPostnikov_leg,
