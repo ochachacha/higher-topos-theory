@@ -7,6 +7,8 @@ import all HigherToposTheory.Chapter7.WielandFiniteSheafRightExtensionUnit
 import all HigherToposTheory.Chapter6.TopologicalLocalizations.PlusDiagonal
 import all HigherToposTheory.Chapter6.SheafPlusUniversalProperty
 import HigherToposTheory.Chapter4.NerveHomotopyTheorems
+import HigherToposTheory.Chapter6.TopologicalLocalizations.PlusConstructionKanEdges
+import LeanFormalizations.Quasicategories.LeftMappingSpaceContractions
 import all HigherToposTheory.Chapter5.LocallyCocartesianCriterion
 public import HigherToposTheory.Chapter6.SheavesOnDisjointFamilies
 import HigherToposTheory.Chapter6.TopologicalLocalizations.SieveLimitPresheaf
@@ -23,6 +25,7 @@ open scoped Simplicial
 
 namespace HigherToposTheory.WielandProfiniteSite
 
+open SieveFactorization (includeProbe liftedConeMap)
 open SieveComponents (orbitRightExtension orbitRightExtension_pointwise orbitRestriction
   orbitRightExtensionCounit isIso_orbitRightExtensionCounit)
 open SliceClassification (homEdge homotopyPrecomp)
@@ -291,6 +294,65 @@ theorem exists_orbitOuterNativeDomainComparison
     (nativeFactorizationRestriction R F) (homotopyPrecomp probes[R] (nativeOrbitCounitHomotopy F))
   obtain ⟨h, hh⟩ := exists_outerCounitMate R (nativeOrbitDiagram F) (nativeOuterDomainDiagram R F) θ hθ n
   exact ⟨h, fun a ↦ (hh a).trans (hn a).symm⟩
+
+set_option backward.isDefEq.respectTransparency false in
+set_option maxHeartbeats 900000 in
+/-- At an outer arrow whose domain is an original orbit, the native
+finite-action value and the outer right-extension value are isomorphic.
+Both compare to the original probe at the identity of that orbit. -/
+theorem nonempty_iso_nativeOuterDomain_at_orbit
+    (F : (presheaves (nerve (WielandObj p))) _⦋0⦌)
+    {E : (ihom A[R]).obj D ⟶ (ihom B[R]).obj D}
+    (hE : CoveringSievePlus.IsPointwiseRightExtensionFunctor (orbitOuterIndexMap R) E)
+    (a : WielandObj p) (f : (I).obj a ⟶ X) (hf : R f) :
+    let s := R.arrows.categoryMk f hf
+    Nonempty (HomotopyCategory.mk ((nativeOuterDomainDiagram R F).app (op ⦋0⦌) (orbitOuterVertex R s)) ≅
+      HomotopyCategory.mk ((orbitOuterExtensionDiagram R (nativeOrbitDiagram F) E).app
+        (op ⦋0⦌) (orbitOuterVertex R s))) := by
+  intro s
+  let K₀ := nerve (CostructuredArrow I ((I).obj a))
+  let K := (U₁).obj K₀.op
+  let idProbe : CostructuredArrow I ((I).obj a) := CostructuredArrow.mk (𝟙 ((I).obj a))
+  let z : K _⦋0⦌ := ULift.up (opObjEquiv.symm (nerveVertex idProbe))
+  have hFin : LeanFormalizations.Quasicategories.IsFinal K₀ (nerveVertex idProbe) :=
+    (isFinal_nerve_iff_nonempty_isTerminal idProbe).2 ⟨CostructuredArrow.mkIdTerminal⟩
+  have hInit : LeanFormalizations.Quasicategories.IsInitial K z :=
+    (isInitial_ulift_iff.{0,1}).2 (LeanFormalizations.Quasicategories.isInitial_op_of_isFinal hFin)
+  let : K.Quasicategory := (LeanFormalizations.Quasicategories.quasicategory_ulift_iff _).2
+    LeanFormalizations.Quasicategories.quasicategory_op
+  obtain ⟨q, _, hp, _, hq, hb⟩ :=
+    exists_orbitOuterPointwiseLimit R (nativeOrbitDiagram F) hE s
+  let q' : simplicialLeftCone K ⟶ D := liftedConeMap (includeProbe I R s) ≫ q
+  let e := limitConeLeg q' z
+  have he : IsIso (homMk e) :=
+    isIso_homMk_of_edge_eq _ e (limitConeLeg_edge _ _).symm (isIso_homMk_of_isLimitDiagram_initial hInit q' hq)
+  have ha :
+      limitConeApex q' = (orbitOuterExtensionDiagram R (nativeOrbitDiagram F) E).app
+        (op ⦋0⦌) (orbitOuterVertex R s) := by
+    change SSet.yonedaEquiv (simplicialLeftConePoint.app K ≫ q') = _
+    have h : simplicialLeftConePoint.app K ≫ q' = simplicialLeftConePoint.app _ ≫ q := by
+      change simplicialLeftConePoint.app K ≫
+        simplicialLeftConeFunctor.map liftOp[includeProbe I R s] ≫ q = _
+      rw [← Category.assoc, ← simplicialLeftConePoint.naturality, Functor.const_obj_map]
+      exact congrArg (· ≫ q) (Category.id_comp _)
+    rw [h, hp, SSet.yonedaEquiv_const]
+  let a₀ := OrdinaryPresheafDensity.siteVertex a
+  have ht : (simplicialLeftConeDiagram.app K ≫ q').app (op ⦋0⦌) z =
+      (nativeOrbitDiagram F).app (op ⦋0⦌) a₀ := by
+    change (simplicialLeftConeDiagram.app _ ≫ liftedConeMap (includeProbe I R s) ≫ q).app (op ⦋0⦌) z = _
+    rw [hb]
+    rfl
+  have hn : (nativeOuterDomainDiagram R F).app (op ⦋0⦌) (orbitOuterVertex R s) =
+      (nativeOrbitRoundTripDiagram F).app (op ⦋0⦌) a₀ := by
+    rw [nativeOrbitRoundTripDiagram_eq]
+    let d := presheaves.vertexEquiv (nerve (FiniteSite p)) ((orbitRightExtension p).app (op ⦋0⦌) F)
+    exact congrArg (fun k : (nerve (FiniteSite p)) _⦋0⦌ ↦
+      d.app (op ⦋0⦌) (ULift.up (opObjEquiv.symm k))) (ComposableArrows.ext₀ rfl)
+  have hi := isIso_nativeOrbitCounitHomotopy_component F a₀
+  exact ⟨eqToIso (congrArg HomotopyCategory.mk hn) ≪≫
+    asIso (homMk (homEdge (nativeOrbitCounitHomotopy F) a₀)) ≪≫
+    (eqToIso (congrArg HomotopyCategory.mk ha.symm) ≪≫ asIso (homMk e) ≪≫
+      eqToIso (congrArg HomotopyCategory.mk ht)).symm⟩
 
 end
 

@@ -196,5 +196,20 @@ example :
   exact ⟨E, θ.opCounit, h, SliceClassification.homEdge_naturality h _, hh _,
     nativeOuterDomainDiagram_edge R periodFourSheaf.val triangle.hom⟩
 
+-- At the two ends of the same moving projection, the native extension
+-- value and the pointwise outer extension value agree up to isomorphism.
+example :
+    ∃ E : (ihom _).obj spaces.{0} ⟶ (ihom _).obj spaces.{0},
+      let F := periodFourSheaf.val
+      let G := nativeOuterDomainDiagram R F
+      let H := orbitOuterExtensionDiagram R (nativeOrbitDiagram F) E
+      Nonempty (HomotopyCategory.mk (G.app (op ⦋0⦌) (orbitOuterVertex R s)) ≅
+        HomotopyCategory.mk (H.app (op ⦋0⦌) (orbitOuterVertex R s))) ∧
+      Nonempty (HomotopyCategory.mk (G.app (op ⦋0⦌) (orbitOuterVertex R t)) ≅
+        HomotopyCategory.mk (H.app (op ⦋0⦌) (orbitOuterVertex R t))) := by
+  obtain ⟨E, _, hE⟩ := exists_orbitOuterRightExtension R
+  exact ⟨E, nonempty_iso_nativeOuterDomain_at_orbit R periodFourSheaf.val hE V (𝟙 (I.obj V)) trivial,
+    nonempty_iso_nativeOuterDomain_at_orbit R periodFourSheaf.val hE U (I.map π₀) trivial⟩
+
 end
 end HigherToposTheoryExamples.WielandOuterSieveRightKan
