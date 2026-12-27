@@ -5,7 +5,7 @@ open HigherToposTheory.WielandProfiniteSite
 example : List Lean.Name := [
   ``nativeOrbitDiagram, ``nativeOrbitRoundTripDiagram, ``nativeOrbitRoundTripDiagram_eq,
   ``nativeOrbitRoundTripDiagram_of_sheaf, ``nativeOrbitCounitHomotopy,
-  ``nativeOrbitCounitHomotopy_cylinder, ``isIso_nativeOrbitCounitHomotopy_component, ``exists_orbitOuterNativeProbeComparison,
+  ``nativeOrbitCounitHomotopy_cylinder, ``nativeOrbitCounitHomotopy_sheaf_cylinder, ``isIso_nativeOrbitCounitHomotopy_component, ``exists_orbitOuterNativeProbeComparison,
   ``nativeOuterDomainDiagram, ``nativeOuterDomainDiagram_edge, ``nativeFactorizationRestriction,
   ``exists_orbitOuterNativeDomainComparison, ``nonempty_iso_nativeOuterDomain_at_orbit,
   ``exists_orbitOuterCounitCone_nativeTransport,
