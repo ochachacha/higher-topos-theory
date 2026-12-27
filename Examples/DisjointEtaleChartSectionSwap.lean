@@ -1,6 +1,6 @@
 module
 
-public import HigherToposTheory.Chapter7.DisjointEtaleChartSectionMate
+public import HigherToposTheory.Chapter7.DisjointEtaleChartSectionGeometricMate
 public import Examples.DisjointEtaleLabeledSwap
 import all Examples.DisjointEtaleLabeledSwap
 import all Examples.DisjointEtaleDiscretePostnikovMoving
@@ -42,5 +42,23 @@ theorem chartSectionMate_swap_moves (L : Type u) [Field L] (i : Two.{u}) :
   rw [chartSectionMate_swap_coordinate, chartDiscreteSectionMate_coordinate, Category.comp_id]
   intro h
   exact swap_moves_component L i (labelPoint_class_injective h)
+
+/-- The enriched adjunction-derived map itself sends the genuine swap to
+the moved label at each native coordinate. -/
+theorem chartSectionGeometricMate_swap_coordinate (L : Type u) [Field L] (i : Two.{u}) :
+    let j := component (twoFields L) (swap L (Sigma.ι (summands (twoFields L)) i
+      (default : GeometricPointEtale.base L)))
+    let y := spaces.ofKan (discreteKan Two.{u})
+    chartHomPointEquiv (spaces.ofKan onePointSpace.{u}) ((chartSectionsFunctor Two.{u}).app (op ⦋0⦌) y)
+        ((chartHomPointEquiv (chartPointColimit Two.{u}) y).symm
+          ((chartLabeledDiscreteIso Two.{u}).hom ≫ (swapClassIso L).hom) ≫
+          chartPointSectionGeometricMate Two.{u} y) ≫ chartSectionProjection i y =
+      homMk (spacesEdgeOfHom (ObjectProperty.homMk (discreteKanPoint j) :
+        onePointSpace.{u} ⟶ discreteKan Two.{u})) := by
+  dsimp only
+  rw [chartPointSectionGeometricMate_label]
+  change homMk (spacesEdgeOfHom (labelPoint i)) ≫
+      homMk (spacesEdgeOfHom (swapDiscrete L)) = homMk (spacesEdgeOfHom (labelPoint (componentSwap L i)))
+  rw [← homMk_spacesEdgeOfHom_comp, labelPoint_swap]
 
 end HigherToposTheory.HypercoverInitiality.DisjointGeometricEtale
