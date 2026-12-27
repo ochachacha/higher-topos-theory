@@ -1,13 +1,18 @@
 module
 
-import HigherToposTheory.Chapter7.WielandOuterSieveCounitLimit
+import HigherToposTheory.Chapter7.WielandOuterNativeProbeComparison
+import HigherToposTheory.Chapter7.WielandLoopSpaceSheaf
+import all HigherToposTheory.Chapter7.WielandLoopMappingComparison
+import HigherToposTheory.Chapter6.SheavesOnDisjointFamilies
 import HigherToposTheory.Chapter7.WielandLoopSpacePresheaf
 import HigherToposTheory.Chapter4.SpacesLimitExistence
 
 /-! The loop-space diagram on a sieve containing the level-one projection
 and the identity at level zero. -/
 
-open CategoryTheory HigherToposTheory SSet
+open CategoryTheory HigherToposTheory MonoidalClosed Opposite SSet
+open SSet.HomotopyCategory (homMk)
+open HigherToposTheory.SliceClassification (homEdge)
 open HigherToposTheory.SieveFactorization HigherToposTheory.WielandProfiniteSite
 open HigherToposTheory.PointwiseKanExtension (coLinkProjection)
 open scoped Simplicial
@@ -131,6 +136,35 @@ example :
   obtain ⟨q, d, hq, hd, hqLim, hdLim, _⟩ := exists_orbitOuterIteratedLimit R F hE
   obtain ⟨_, _, c, hcLim, e, he⟩ := exists_orbitOuterCounitLimitComparison R F hE q hq hqLim d hd hdLim
   exact ⟨c.target, c.target_base, hcLim, d, hd, e, he⟩
+
+private abbrev periodFourSheaf := circleLoopSpaceSheaf 2 (wielandCircleCG 2 2)
+
+-- The underlying native sheaf diagram agrees on all simplices with the
+-- period-four input used by the original outer Kan construction.
+example :
+    nativeOrbitDiagram periodFourSheaf.val =
+      circleLoopSpaceDiagram 2 (TopCat.of (wielandCircle 2 2)) := by
+  rw [circleLoopSpaceSheaf_val]
+  exact printedPresheafMap_circleLoopSpacePresheaf 2 _
+
+-- The comparison follows the original moving total edge, whose outer
+-- projection is noninvertible and whose probe is unchanged by the unit.
+set_option backward.isDefEq.respectTransparency false in
+set_option maxHeartbeats 800000 in
+example :
+    let moving := SiteSheaves.uliftEdge (opEdge (nerve.edgeMk ((pushProbeAdj I R s).unit.app triangle).left))
+    ∃ (E : (ihom _).obj spaces.{0} ⟶ (ihom _).obj spaces.{0})
+      (h : SSet.Homotopy
+        (orbitOuterIndexMap R ≫ orbitOuterExtensionDiagram R (nativeOrbitDiagram periodFourSheaf.val) E)
+        (orbitFactorizationDiagram R (nativeOrbitRoundTripDiagram periodFourSheaf.val))),
+      homMk (moving.map _) ≫ homMk (homEdge h _) =
+        homMk (homEdge h _) ≫ homMk (moving.map _) := by
+  let F := nativeOrbitDiagram periodFourSheaf.val
+  obtain ⟨E, hE, _⟩ := exists_orbitOuterRightExtension R
+  obtain ⟨q, d, hq, hd, hqLim, hdLim, _⟩ := exists_orbitOuterIteratedLimit R F hE
+  obtain ⟨θ, _, _, _, _, _⟩ := exists_orbitOuterCounitLimitComparison R F hE q hq hqLim d hd hdLim
+  obtain ⟨h, _⟩ := exists_orbitOuterNativeProbeComparison R periodFourSheaf.val θ.opCounit
+  exact ⟨E, h, SliceClassification.homEdge_naturality h _⟩
 
 end
 end HigherToposTheoryExamples.WielandOuterSieveRightKan
