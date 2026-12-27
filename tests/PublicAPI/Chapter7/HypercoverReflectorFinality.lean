@@ -8,6 +8,7 @@ example : List Lean.Name :=
   [``existsUnique_representableSliceMappingTest, ``representableSliceReflectorUnitComparison,
     ``representableSliceMappingTest_restrict_readback, ``representableSliceReflectorUnitComparison_unit_square,
     ``isIso_reflected_representableBaseChangeAugmentation,
+    ``completedPresheafEdge, ``completedPresheafFunctor, ``completedRepresentableSliceRestriction_augmentation,
     ``completedHypercoverPresheaf, ``completedHypercoverAugmentation,
     ``isFinal_completedHypercoverPresheaf, ``isIso_completedHypercoverAugmentation,
     ``projectedHypercoversAreFinal, ``representableSliceSection, ``representableSliceSection_app,
