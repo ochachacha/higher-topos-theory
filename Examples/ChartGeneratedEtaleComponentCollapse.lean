@@ -2,6 +2,7 @@ module
 
 public import HigherToposTheory.Chapter7.DisjointEtaleComponentMapping
 public import Examples.DisjointEtaleComponentCollapse
+public import HigherToposTheory.Chapter7.DisjointEtaleClassicalDiscrete
 import all HigherToposTheory.Chapter7.DisjointEtaleChartResolution
 import HigherToposTheory.Chapter2.TrivialKanSimplexLifts
 
@@ -10,6 +11,8 @@ import HigherToposTheory.Chapter2.TrivialKanSimplexLifts
 public noncomputable section
 
 open CategoryTheory Limits Opposite SSet
+open LeanFormalizations.Quasicategories.SimplicialComponents
+open HigherToposTheory.VerdierClasses
 open scoped Simplicial
 
 namespace HigherToposTheory.HypercoverInitiality.DisjointGeometricEtale
@@ -97,5 +100,28 @@ theorem exists_chartAffineMovingRefinement (a : ChartGeneratedStrict K) (i : I)
     exists_chartGeneratedComponentCollapse K a.obj i x
   exact ⟨⟨b, hb⟩, ObjectProperty.homMk r, (schemeToAffineColimit K b).app (op ⦋0⦌) z,
     (schemeToAffineColimit K b).app (op ⦋0⦌) w, hne, h⟩
+
+/-- The same original chart refinement collapses distinct geometric vertices,
+and its class becomes the identity under the two discrete identifications. -/
+theorem exists_chartCollapse_overClassicalDiscreteIso (a : OriginalHypercover K) (i : I)
+    (x : ((originalSummandDiagram K i).obj a).obj (op ⦋0⦌)) :
+    ∃ (b : OriginalHypercover K) (r : b ⟶ a)
+      (z w : ((originalSchemeComponents K).obj b).obj (op ⦋0⦌)),
+      ChartGenerated K b ∧ z ≠ w ∧
+        ((originalSchemeComponents K).map r).app (op ⦋0⦌) z =
+          ((originalSchemeComponents K).map r).app (op ⦋0⦌) w ∧
+        (classicalSchemeDiscreteIso K).inv.app (of.{u} b) ≫
+            (classicalSchemeComponentDiagram K).map (componentMap r) ≫
+            (classicalSchemeDiscreteIso K).hom.app (of.{u} a) = 𝟙 _ := by
+  obtain ⟨b, r, z, w, hb, hzw, hz, hw, _, _, _, _⟩ :=
+    exists_chartGeneratedComponentCollapse K a i x
+  refine ⟨b, r, z, w, hb, hzw, hz.trans hw.symm, ?_⟩
+  have h : (classicalSchemeComponentDiagram K).map (componentMap r) ≫
+        (classicalSchemeDiscreteIso K).hom.app (of.{u} a) =
+      (classicalSchemeDiscreteIso K).hom.app (of.{u} b) ≫ 𝟙 _ :=
+    (classicalSchemeDiscreteIso K).hom.naturality (componentMap r)
+  rw [Category.comp_id] at h
+  rw [h]
+  exact ((classicalSchemeDiscreteIso K).app (of.{u} b)).inv_hom_id
 
 end HigherToposTheory.HypercoverInitiality.DisjointGeometricEtale

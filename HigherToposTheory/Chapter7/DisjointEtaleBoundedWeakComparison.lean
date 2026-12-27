@@ -53,7 +53,7 @@ def liftedOrdinaryClassicalIndex (i : AffineBoundedReindex K P) :
 
 /-- Represented classical tests on the same poset as the original evaluated
 bounded mapping cone. The codomain uses the same lift as the Book cocone. -/
-def boundedClassicalRepresentedTests (i : AffineBoundedReindex K P) (Y : KanCat.{u}) :
+@[expose] def boundedClassicalRepresentedTests (i : AffineBoundedReindex K P) (Y : KanCat.{u}) :
     (ordinaryComparisonShape P).HomotopyCategory ⥤ Type (u + 1) :=
   liftedOrdinaryClassicalIndex K i ⋙ classicalRepresentedTests K Y ⋙ CategoryTheory.uliftFunctor.{u + 1, u}
 
