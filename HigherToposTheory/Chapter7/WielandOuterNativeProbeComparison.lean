@@ -8,6 +8,9 @@ import all HigherToposTheory.Chapter6.TopologicalLocalizations.PlusDiagonal
 import all HigherToposTheory.Chapter6.SheafPlusUniversalProperty
 import HigherToposTheory.Chapter4.NerveHomotopyTheorems
 import HigherToposTheory.Chapter6.TopologicalLocalizations.PlusConstructionKanEdges
+import HigherToposTheory.Chapter6.LeftExactLocalizations.LimitComparisonTransport
+public import HigherToposTheory.Chapter2.EquivalenceCylinderBoundaryReduction
+import LeanFormalizations.Quasicategories.PrescribedEquivalenceExtension
 import LeanFormalizations.Quasicategories.LeftMappingSpaceContractions
 import all HigherToposTheory.Chapter5.LocallyCocartesianCriterion
 public import HigherToposTheory.Chapter6.SheavesOnDisjointFamilies
@@ -353,6 +356,56 @@ theorem nonempty_iso_nativeOuterDomain_at_orbit
     asIso (homMk (homEdge (nativeOrbitCounitHomotopy F) a₀)) ≪≫
     (eqToIso (congrArg HomotopyCategory.mk ha.symm) ≪≫ asIso (homMk e) ≪≫
       eqToIso (congrArg HomotopyCategory.mk ht)).symm⟩
+
+open EquivalenceCylinderBoundaryReduction (IsEquivalenceCylinder isEquivalenceCylinder_iff)
+
+set_option backward.isDefEq.respectTransparency false in
+set_option maxHeartbeats 900000 in
+/-- Transport the actual counit cone to the native round-trip probe diagram
+along the inverse of the original native counit. The resulting cylinder
+compares the two limiting cones over the specified diagram equivalence. -/
+theorem exists_orbitOuterCounitCone_nativeTransport
+    (F : (presheaves (nerve (WielandObj p))) _⦋0⦌)
+    {E : (ihom A[R]).obj D ⟶ (ihom B[R]).obj D}
+    {ε : SSet.Homotopy (E ≫ L[R]) (𝟙 _)}
+    {q : simplicialLeftCone B[R] ⟶ D}
+    (c : OrbitOuterCounitCone R (nativeOrbitDiagram F) ε q) (hc : IsLimitDiagram c.target) :
+    ∃ h : SSet.Homotopy (orbitFactorizationDiagram R (nativeOrbitDiagram F))
+        (orbitFactorizationDiagram R (nativeOrbitRoundTripDiagram F)),
+      (∀ a, homMk (homEdge (homotopyPrecomp probes[R] (nativeOrbitCounitHomotopy F)) a) ≫
+        homMk (homEdge h a) = 𝟙 _) ∧
+      ∃ H : simplicialLeftCone A[R] ⊗ (Δ[1] : SSet.{1}) ⟶ D,
+        SSet.ι₀ ≫ H = c.target ∧
+        (simplicialLeftConeDiagram.app A[R] ▷ (Δ[1] : SSet.{1})) ≫ H = h.h ∧
+        IsEquivalenceCylinder H ∧ IsLimitDiagram (SSet.ι₁ ≫ H) ∧
+        simplicialLeftConeDiagram.app A[R] ≫ SSet.ι₁ ≫ H =
+          orbitFactorizationDiagram R (nativeOrbitRoundTripDiagram F) := by
+  let n := homotopyPrecomp probes[R] (nativeOrbitCounitHomotopy F)
+  have hn (a : A[R] _⦋0⦌) : IsIso (homMk (homEdge n a)) := by
+    dsimp only [n]
+    rw [SliceClassification.homEdge_homotopyPrecomp]
+    exact isIso_nativeOrbitCounitHomotopy_component _ _
+  obtain ⟨h, hh⟩ := SliceClassification.exists_homotopy_inverse n hn
+  have hi : IsEquivalenceCylinder h.h := (isEquivalenceCylinder_iff h.h).2 fun a ↦ by
+    have := hn a
+    have hcomp : IsIso (homMk (homEdge n a) ≫ homMk (homEdge h a)) := by
+      rw [hh a]
+      infer_instance
+    have hinv : IsIso (homMk (homEdge h a)) := IsIso.of_isIso_comp_left (homMk (homEdge n a))
+      (homMk (homEdge h a))
+    have he : (homEdge h a).edge = cylinderEdge h.h a := by
+      apply SSet.yonedaEquiv.symm.injective
+      rw [SliceClassification.homEdge_yoneda, cylinderEdge, Equiv.symm_apply_apply]
+    exact isIso_homMk_of_edge_eq _ _ he hinv
+  let i := simplicialLeftConeDiagram.app A[R]
+  let : Mono i := LeanFormalizations.Quasicategories.mono_inr _ _
+  obtain ⟨H, h₀, hB, hInv⟩ :=
+    LeanFormalizations.Quasicategories.exists_equivalenceCylinder_extension_of_mono i c.target h.h
+      (h.h₀.trans c.target_base.symm) ((isIso_homMk_iff_nonempty_invStruct _).1 hi)
+  have hIso : IsEquivalenceCylinder H := (isIso_homMk_iff_nonempty_invStruct _).2 hInv
+  refine ⟨h, hh, H, h₀, hB, hIso, (isLimitDiagram_iff_of_equivalenceCylinder H hIso).1
+    (h₀.symm ▸ hc), ?_⟩
+  rw [← SSet.ι₁_comp_assoc, hB, h.h₁]
 
 end
 

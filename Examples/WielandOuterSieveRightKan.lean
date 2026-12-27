@@ -10,7 +10,7 @@ import HigherToposTheory.Chapter4.SpacesLimitExistence
 /-! The loop-space diagram on a sieve containing the level-one projection
 and the identity at level zero. -/
 
-open CategoryTheory HigherToposTheory MonoidalClosed Opposite SSet
+open CategoryTheory HigherToposTheory MonoidalCategory MonoidalClosed Opposite SSet
 open SSet.HomotopyCategory (homMk)
 open HigherToposTheory.SliceClassification (homEdge)
 open HigherToposTheory.SieveFactorization HigherToposTheory.WielandProfiniteSite
@@ -210,6 +210,24 @@ example :
   obtain ⟨E, _, hE⟩ := exists_orbitOuterRightExtension R
   exact ⟨E, nonempty_iso_nativeOuterDomain_at_orbit R periodFourSheaf.val hE V (𝟙 (I.obj V)) trivial,
     nonempty_iso_nativeOuterDomain_at_orbit R periodFourSheaf.val hE U (I.map π₀) trivial⟩
+
+-- The original total counit cone transports along the selected native
+-- counit to a limiting cone on the period-four native round-trip probes.
+set_option backward.isDefEq.respectTransparency false in
+example :
+    let K := (SSet.uliftFunctor.{1,0}).obj (nerve (Total I R)).op
+    ∃ H : simplicialLeftCone K ⊗ (Δ[1] : SSet.{1}) ⟶ spaces.{0},
+      EquivalenceCylinderBoundaryReduction.IsEquivalenceCylinder H ∧
+        IsLimitDiagram (SSet.ι₀ ≫ H) ∧ IsLimitDiagram (SSet.ι₁ ≫ H) ∧
+        simplicialLeftConeDiagram.app K ≫ SSet.ι₁ ≫ H =
+          orbitFactorizationDiagram R (nativeOrbitRoundTripDiagram periodFourSheaf.val) := by
+  let F := nativeOrbitDiagram periodFourSheaf.val
+  obtain ⟨_, hE, _⟩ := exists_orbitOuterRightExtension R
+  obtain ⟨q, d, hq, hd, hqLim, hdLim, _⟩ := exists_orbitOuterIteratedLimit R F hE
+  obtain ⟨_, _, c, hc, _, _⟩ := exists_orbitOuterCounitLimitComparison R F hE q hq hqLim d hd hdLim
+  obtain ⟨_, _, H, h₀, _, hEq, hLim, hBase⟩ :=
+    exists_orbitOuterCounitCone_nativeTransport R periodFourSheaf.val c hc
+  exact ⟨H, hEq, h₀.symm ▸ hc, hLim, hBase⟩
 
 end
 end HigherToposTheoryExamples.WielandOuterSieveRightKan

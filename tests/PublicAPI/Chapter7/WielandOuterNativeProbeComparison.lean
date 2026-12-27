@@ -7,4 +7,5 @@ example : List Lean.Name := [
   ``nativeOrbitRoundTripDiagram_of_sheaf, ``nativeOrbitCounitHomotopy,
   ``nativeOrbitCounitHomotopy_cylinder, ``isIso_nativeOrbitCounitHomotopy_component, ``exists_orbitOuterNativeProbeComparison,
   ``nativeOuterDomainDiagram, ``nativeOuterDomainDiagram_edge, ``nativeFactorizationRestriction,
-  ``exists_orbitOuterNativeDomainComparison, ``nonempty_iso_nativeOuterDomain_at_orbit]
+  ``exists_orbitOuterNativeDomainComparison, ``nonempty_iso_nativeOuterDomain_at_orbit,
+  ``exists_orbitOuterCounitCone_nativeTransport]
