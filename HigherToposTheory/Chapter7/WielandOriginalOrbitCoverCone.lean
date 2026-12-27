@@ -9,6 +9,7 @@ import HigherToposTheory.Chapter6.TopologicalLocalizations.SiteSheavesComparison
 import all HigherToposTheory.Chapter6.SheafPlusUnit
 import all HigherToposTheory.Chapter5.DiagramsIntoTruncated
 import all HigherToposTheory.Chapter6.TopologicalLocalizations.SieveLimitDiagram
+import LeanFormalizations.Quasicategories.OvercategoryOpposite
 
 /-! # The original Wieland sheaf cone on a covering sieve
 
@@ -21,6 +22,7 @@ public section
 
 open CategoryTheory Limits Opposite SSet HigherToposTheory
 open SSet.HomotopyCategory (homMk)
+open LeanFormalizations.Quasicategories (uliftStdIso yonedaEquiv_map_op)
 open HigherToposTheory.CoveringSievePlus
 open HigherToposTheory.LocalEquivalences
 open scoped Simplicial CategoryTheory.Prod
@@ -189,6 +191,69 @@ theorem orbitSheafCoverCone_point (F : (wielandInfinitySheaves p : SSet) _⦋0�
     ((simplicialOvercategoryProjection (SSet.const (X := Δ[0]) c)).app (op ⦋0⦌)
       (overcategoryVertex (Edge.id c)))))) = _
   rw [projection_overcategoryVertex_id]
+
+private theorem orbitCoverSieveCocone_leg
+    (z : ((orbitCoverObjectSieve S).subcomplex.toSSet) _⦋0⦌) :
+    mixedJoinLeg (SSet.const z) (𝟙 (Δ[0] : SSet.{0})) ≫ sieveCocone c (orbitCoverObjectSieve S) =
+      overVertexEdge c ((orbitCoverObjectSieve S).subcomplex.ι.app (op ⦋0⦌) z) := by
+  unfold mixedJoinLeg sieveCocone overVertexEdge
+  rw [Category.assoc, ← simplicialOvercategoryHomEquiv_naturality,
+    simplicialOvercategoryVertexEquiv_apply_val, SSet.yonedaEquiv_symm_zero, SSet.const_comp]
+
+set_option backward.isDefEq.respectTransparency false in
+set_option maxHeartbeats 2500000 in
+/-- At every object of the original sieve, the cone leg is restriction
+along that very covering arrow, as an equality of simplicial edges. -/
+theorem orbitSheafCoverCone_leg (F : (wielandInfinitySheaves p : SSet) _⦋0⦌)
+    (a : S.arrows.category) :
+    (limitConeLeg (orbitSheafCoverCone S F) (ULift.up (nerveVertex (op a)))).edge =
+      ((SiteSheaves.uliftEdge (opEdge (nerve.edgeMk a.obj.hom))).map (nativeOrbitDiagram F.val)).edge := by
+  let T := orbitCoverObjectSieve S
+  let v : T.subcomplex.toSSet _⦋0⦌ := (orbitCoverShapeIso S).inv.app (op ⦋0⦌) (nerveVertex a)
+  let w : (simplicialOvercategory (SSet.const (X := Δ[0]) c)) _⦋0⦌ :=
+    T.subcomplex.ι.app (op ⦋0⦌) v
+  have hProjection := orbitCoverShapeIso_inv_inclusion S
+  have hv := ConcreteCategory.congr_hom (congr_app hProjection (op ⦋0⦌)) (nerveVertex a)
+  have hApp : (nerveSliceIso c).hom.app (op ⦋0⦌) w = nerveVertex a.obj := by
+    refine hv.trans ?_
+    exact ComposableArrows.ext₀ rfl
+  have hArrow : SSet.yonedaEquiv (overVertexEdge c w) = (nerve.edgeMk a.obj.hom).edge := by
+    apply ComposableArrows.arrowEquiv.injective
+    rw [← nerveSliceIso_object_arrow, hApp]
+    rfl
+  have hVertex : (orbitCoverOppositeIso S).hom.app (op ⦋0⦌) (ULift.up (nerveVertex (op a))) =
+      ULift.up (opObjEquiv.symm v) := by
+    apply ULift.ext
+    rfl
+  have hReindex : mixedJoinLeg (𝟙 (Δ[0] : SSet.{1})) (SSet.const (ULift.up (nerveVertex (op a)))) ≫
+      simplicialLeftConeFunctor.map (orbitCoverOppositeIso S).hom =
+        mixedJoinLeg (𝟙 (Δ[0] : SSet.{1})) (SSet.const (ULift.up (opObjEquiv.symm v))) := by
+    change _ ≫ simplicialJoinBifunctor.map (𝟙 (Δ[0] : SSet.{1}) ×ₘ (orbitCoverOppositeIso S).hom) = _
+    rw [mixedJoinLeg_naturality, Category.id_comp, SSet.const_comp]
+    exact congrArg (fun z : ((L).obj T.subcomplex.toSSet.op) _⦋0⦌ ↦
+      mixedJoinLeg (𝟙 (Δ[0] : SSet.{1})) (SSet.const z)) hVertex
+  have hLift : mixedJoinLeg (𝟙 (Δ[0] : SSet.{1})) (SSet.const (ULift.up (opObjEquiv.symm v))) ≫
+      (printedYonedaLiftedConeIso T.subcomplex.toSSet.op).inv =
+      (uliftStdIso.{0,1} ⦋1⦌).inv ≫ (L).map
+        (mixedJoinLeg (𝟙 (Δ[0] : SSet.{0})) (SSet.const (opObjEquiv.symm v))) :=
+    (Iso.comp_inv_eq _).2 (lifted_mixedLeftLeg (opObjEquiv.symm v)).symm
+  have hOpp : mixedJoinLeg (𝟙 (Δ[0] : SSet.{0})) (SSet.const (opObjEquiv.symm v)) ≫
+      oppositeCoconeDiagram (sieveCocone c T) = edgeOp (overVertexEdge c w) := by
+    rw [← opposite_mixedRightLeg, oppositeCoconeDiagram, Category.assoc, Iso.hom_inv_id_assoc]
+    unfold edgeOp
+    rw [Category.assoc, ← Functor.map_comp, orbitCoverSieveCocone_leg]
+  rw [limitConeLeg_edge]
+  change SSet.yonedaEquiv (mixedJoinLeg (𝟙 (Δ[0] : SSet.{1}))
+    (SSet.const (ULift.up (nerveVertex (op a)))) ≫ orbitSheafCoverCone S F) = _
+  unfold orbitSheafCoverCone sieveValueCone
+  rw [← Category.assoc, hReindex, ← Category.assoc, hLift, Category.assoc, ← Category.assoc ((L).map _),
+    ← Functor.map_comp, hOpp, ← Category.assoc, SSet.yonedaEquiv_comp]
+  have h : SSet.yonedaEquiv ((uliftStdIso.{0,1} ⦋1⦌).inv ≫ (L).map (edgeOp (overVertexEdge c w))) =
+      ULift.up (opObjEquiv.symm (SSet.yonedaEquiv (overVertexEdge c w))) := by
+    change ULift.up (SSet.yonedaEquiv (edgeOp (overVertexEdge c w))) = _
+    rw [edgeOp, yonedaEquiv_map_op]
+  rw [h, hArrow]
+  rfl
 
 end
 

@@ -91,29 +91,27 @@ private abbrev levelTwoLoopSheaf := circleLoopSpaceSheaf 3 (wielandCircleCG 3 2)
 private theorem original_cover : S ∈ wielandTopology 3 V :=
   (mem_wielandTopology_iff 3 S).2 ⟨W, cover, cover_mem⟩
 
-private abbrev originalCoverCone := wielandLoopSieveCone S (wielandCircleCG 3 2)
+private abbrev firstCoverObject := S.arrows.categoryMk cover cover_mem
 
-private theorem originalCoverCone_base :
-    simplicialLeftConeDiagram.app _ ≫ originalCoverCone =
-      (SSet.uliftFunctor.{1,0}).map ((nerveOpIso S.arrows.category).hom ≫
-        opFunctor.map (CategoryTheory.nerveMap S.arrows.diagram)) ≫ nativeOrbitDiagram levelTwoLoopSheaf.val := by
-  have hF : nativeOrbitDiagram levelTwoLoopSheaf.val =
-      circleLoopSpaceDiagram 3 (cgForgetToTop.obj (wielandCircleCG 3 2)) := by
-    rw [circleLoopSpaceSheaf_val]
-    exact printedPresheafMap_circleLoopSpacePresheaf 3 _
-  rw [hF]
-  exact wielandLoopSieveCone_base S _
+private abbrev secondCoverObject := S.arrows.categoryMk (step ≫ cover)
+  (S.downward_closed cover_mem step)
 
--- The original orbit-sheaf predicate gives the cover cone and its covered value.
+-- The cover cone uses the original orbit and the two arrows of the moving transition.
 example :
     let F := levelTwoLoopSheaf
     IsLimitDiagram (orbitCoverTotalCone S (orbitSheafCoverCone S F)) ∧
       simplicialLeftConePoint.app _ ≫ orbitSheafCoverCone S F =
         SSet.const ((nativeOrbitDiagram F.val).app (op ⦋0⦌)
-          (ULift.up (opObjEquiv.symm (nerveVertex V)))) := by
+          (ULift.up (opObjEquiv.symm (nerveVertex V)))) ∧
+      (limitConeLeg (orbitSheafCoverCone S F) (ULift.up (nerveVertex (op firstCoverObject)))).edge =
+        ((SiteSheaves.uliftEdge (opEdge (nerve.edgeMk cover))).map (nativeOrbitDiagram F.val)).edge ∧
+      (limitConeLeg (orbitSheafCoverCone S F) (ULift.up (nerveVertex (op secondCoverObject)))).edge =
+        ((SiteSheaves.uliftEdge (opEdge (nerve.edgeMk (step ≫ cover)))).map
+          (nativeOrbitDiagram F.val)).edge := by
   let F := levelTwoLoopSheaf
   exact ⟨(orbitCoverTotalCone_limit S _ _ (orbitSheafCoverCone_base S F)
-    (orbitSheafCoverCone_isLimit S F original_cover)).2, orbitSheafCoverCone_point S F⟩
+    (orbitSheafCoverCone_isLimit S F original_cover)).2, orbitSheafCoverCone_point S F,
+    orbitSheafCoverCone_leg S F firstCoverObject, orbitSheafCoverCone_leg S F secondCoverObject⟩
 
 private abbrev A := (SSet.uliftFunctor.{1,0}).obj (nerve (Total I R)).op
 private abbrev B := (SSet.uliftFunctor.{1,0}).obj (nerve R.arrows.category).op
@@ -161,8 +159,9 @@ example :
     (orbit_pushforward_cover_iff 3 S).2 original_cover
   obtain ⟨E, hE, θ, hθ, η, _, hη, hCylinder, _, _, hMoving, hIdentity⟩ :=
     exists_orbitOuterSheafDescentComparison S (SieveComponents.orbitRightExtension_adjunction 3)
-      levelTwoLoopSheaf originalCoverCone originalCoverCone_base
-      (wielandLoopSieveCone_isLimit S original_cover _)
+      levelTwoLoopSheaf (orbitSheafCoverCone S levelTwoLoopSheaf)
+      (orbitSheafCoverCone_base S levelTwoLoopSheaf)
+      (orbitSheafCoverCone_isLimit S levelTwoLoopSheaf original_cover)
   obtain ⟨_, q, _, _, hq, hFiber, hLeg⟩ :=
     hIdentity U (I.map step ≫ I.map cover) second_mem
   exact ⟨cover_proper, finite_cover_proper, hR, transition_noninvertible, E, hE, θ, hθ, η, hη,
