@@ -412,6 +412,12 @@ private theorem properOpenSliceRestrictedMappingReadback :
         (representableSliceAugmentation (representableBaseChangeAugmentation f p)) ∧
       IsIso (homMk ((completedHypercoverAugmentation
         (representableSliceAugmentation (representableBaseChangeAugmentation f p))).map (aY ≫ LY))) ∧
+      let T₀ := completedPresheafFunctor (C := Over (singletonOpen 0))
+      (T₀.mapIso (representableSliceRestrictionIso f p)).hom ≫
+          T₀.map (Functor.whiskerLeft (Over.map f).op (representableSliceAugmentation p)) =
+        homMk (completedHypercoverAugmentation
+          (representableSliceAugmentation (representableBaseChangeAugmentation f p))) ≫
+          (T₀.mapIso (representableSliceRestrictionTargetIso f)).hom ∧
       let q := 𝟙 (representableSSet twoPoints)
       let hr : p ≫ q = p := Category.comp_id p
       let r := representableBaseChangeAugmentationMap f p hr
@@ -465,6 +471,7 @@ private theorem properOpenSliceRestrictedMappingReadback :
       (strictLocalAcyclic_representableBaseChangeAugmentation J₃ singletonIntoTwoPoints hp.1.1),
     isIso_reflected_representableBaseChangeAugmentation J₃ singletonIntoTwoPoints hp.1
       haY.adjunction hLY.adjunction haY.leftExact hLY.leftExact,
+    completedRepresentableSliceRestriction_augmentation singletonIntoTwoPoints p,
     representableSliceRestrictionIso_naturality singletonIntoTwoPoints p (Category.comp_id p),
     representableSliceRestrictionIso_comp emptyIntoSingleton singletonIntoTwoPoints p,
     representableSliceReflectorUnitComparison_unit_square J₃ singletonIntoTwoPoints η θ K,
