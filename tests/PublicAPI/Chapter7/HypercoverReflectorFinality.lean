@@ -14,4 +14,8 @@ example : List Lean.Name :=
     ``representableBaseChangeAugmentation, ``strictLocalAcyclic_representableBaseChangeAugmentation,
     ``representableSliceRestrictionTargetIso, ``representableSliceRestrictionIso,
     ``representableSliceRestrictionIso_hom_fst, ``representableSliceRestrictionIso_hom_snd,
+    ``representableSliceAugmentationMap, ``representableSliceAugmentationMap_fst,
+    ``representableSliceAugmentationMap_snd, ``representableBaseChangeAugmentationMap,
+    ``representableBaseChangeAugmentationMap_fst, ``representableBaseChangeAugmentationMap_snd,
+    ``representableSliceRestrictionIso_naturality,
     ``strictLocalAcyclic_restrictRepresentableSliceAugmentation]

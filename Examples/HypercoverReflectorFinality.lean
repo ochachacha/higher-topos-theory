@@ -259,6 +259,34 @@ private theorem properOpenSliceAugmentationRestriction :
       (representableSliceRestrictionIso_hom_snd f p)
   · exact (representableSliceSection_app ((Over.map f).obj T) _ _).trans (Category.id_comp f)
 
+/-- The original augmentation refines the identity hypercover. At a vertex over the proper
+open, both routes through the refinement give the same input to the augmented stage map. -/
+private theorem properOpenSliceRefinementReadback :
+    ∃ (W : (Opens (Fin 3))ᵒᵖ ⥤ SSet.{0}) (p : W ⟶ representableSSet twoPoints),
+      IsSplitHypercover J₃ p ∧ IsEmpty ((W.obj (op twoPoints)) _⦋0⦌) ∧
+      let f := singletonIntoTwoPoints
+      let T := singletonTerminal
+      let q := 𝟙 (representableSSet twoPoints)
+      let h : p ≫ q = p := Category.comp_id p
+      let r := representableBaseChangeAugmentationMap f p h
+      let left := representableSliceAugmentationMap r (representableBaseChangeAugmentationMap_snd f p h) ≫
+        (representableSliceRestrictionIso f q).hom
+      let right := (representableSliceRestrictionIso f p).hom ≫
+        Functor.whiskerLeft (Over.map f).op (representableSliceAugmentationMap p h)
+      ∃ z : ((pullback (Functor.whiskerLeft (Over.forget (singletonOpen 0)).op
+          (representableBaseChangeAugmentation f p))
+          (representableSliceSection (singletonOpen 0))).obj (op T)) _⦋0⦌,
+        (left.app (op T)).app (op ⦋0⦌) z = (right.app (op T)).app (op ⦋0⦌) z ∧
+        ((representableSliceAugmentation q ≫ representableSliceSection twoPoints).app
+          (op ((Over.map f).obj T))).app (op ⦋0⦌) ((right.app (op T)).app (op ⦋0⦌) z) = f := by
+  obtain ⟨_, W, p, hp, hW, z, _, _, _⟩ := properOpenSliceAugmentationRestriction
+  let f := singletonIntoTwoPoints
+  let T := singletonTerminal
+  refine ⟨W, p, hp, hW, z, ?_, ?_⟩
+  · exact congrArg (fun m ↦ (m.app (op T)).app (op ⦋0⦌) z)
+      (representableSliceRestrictionIso_naturality f p (Category.comp_id p))
+  · exact (representableSliceSection_app ((Over.map f).obj T) _ _).trans (Category.id_comp f)
+
 private noncomputable abbrev sliceInclusion : SliceHyp ⟶ presheaves (nerve (Over twoPoints)) :=
   (hypercompletion SliceShv).ι ≫
   (SiteSheaves.sheavesOnSite (nerveTopology SliceJ)).ι

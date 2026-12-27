@@ -523,6 +523,73 @@ theorem strictLocalAcyclic_restrictRepresentableSliceAugmentation (J : Grothendi
     (q := (representableSliceRestrictionTargetIso f).inv)
     fun T ↦ ((evaluation _ _).obj T).map_isPullback hs
 
+variable {Q : Cᵒᵖ ⥤ SSet.{u}}
+
+/-- A refinement over `yX` induces the actual map of the chosen slice augmentations. -/
+def representableSliceAugmentationMap {p : P ⟶ representableSSet X}
+    {q : Q ⟶ representableSSet X} (r : P ⟶ Q) (hr : r ≫ q = p) :
+    pullback (Functor.whiskerLeft (Over.forget X).op p) (representableSliceSection X) ⟶
+      pullback (Functor.whiskerLeft (Over.forget X).op q) (representableSliceSection X) :=
+  pullback.map _ _ _ _ (Functor.whiskerLeft (Over.forget X).op r) (𝟙 _) (𝟙 _)
+    (by rw [Category.comp_id, ← Functor.whiskerLeft_comp, hr]) (by simp)
+
+@[reassoc (attr := simp)]
+theorem representableSliceAugmentationMap_fst {p : P ⟶ representableSSet X}
+    {q : Q ⟶ representableSSet X} (r : P ⟶ Q) (hr : r ≫ q = p) :
+    representableSliceAugmentationMap r hr ≫ pullback.fst _ _ =
+      pullback.fst _ _ ≫ Functor.whiskerLeft (Over.forget X).op r := by
+  simp [representableSliceAugmentationMap]
+
+@[reassoc (attr := simp)]
+theorem representableSliceAugmentationMap_snd {p : P ⟶ representableSSet X}
+    {q : Q ⟶ representableSSet X} (r : P ⟶ Q) (hr : r ≫ q = p) :
+    representableSliceAugmentationMap r hr ≫ representableSliceAugmentation q =
+      representableSliceAugmentation p := by
+  simp [representableSliceAugmentationMap, representableSliceAugmentation]
+
+/-- Pullback along `yY ⟶ yX` sends the original refinement to the induced refinement over `yY`. -/
+def representableBaseChangeAugmentationMap (f : Y ⟶ X) {p : P ⟶ representableSSet X}
+    {q : Q ⟶ representableSSet X} (r : P ⟶ Q) (hr : r ≫ q = p) :
+    pullback p (Functor.whiskerRight (yoneda.map f) (Functor.const SimplexCategoryᵒᵖ)) ⟶
+      pullback q (Functor.whiskerRight (yoneda.map f) (Functor.const SimplexCategoryᵒᵖ)) :=
+  pullback.map _ _ _ _ r (𝟙 _) (𝟙 _) (by simpa using hr.symm) (by simp)
+
+@[reassoc (attr := simp)]
+theorem representableBaseChangeAugmentationMap_fst (f : Y ⟶ X)
+    {p : P ⟶ representableSSet X} {q : Q ⟶ representableSSet X} (r : P ⟶ Q) (hr : r ≫ q = p) :
+    representableBaseChangeAugmentationMap f r hr ≫ pullback.fst q _ = pullback.fst p _ ≫ r := by
+  simp [representableBaseChangeAugmentationMap]
+
+@[reassoc (attr := simp)]
+theorem representableBaseChangeAugmentationMap_snd (f : Y ⟶ X)
+    {p : P ⟶ representableSSet X} {q : Q ⟶ representableSSet X} (r : P ⟶ Q) (hr : r ≫ q = p) :
+    representableBaseChangeAugmentationMap f r hr ≫ representableBaseChangeAugmentation f q =
+      representableBaseChangeAugmentation f p := by
+  simp [representableBaseChangeAugmentationMap, representableBaseChangeAugmentation]
+
+/-- The comparison of the two slice augmentations is natural on the original refinement `r`. -/
+theorem representableSliceRestrictionIso_naturality (f : Y ⟶ X)
+    {p : P ⟶ representableSSet X} {q : Q ⟶ representableSSet X} (r : P ⟶ Q) (hr : r ≫ q = p) :
+    representableSliceAugmentationMap (representableBaseChangeAugmentationMap f r hr)
+        (representableBaseChangeAugmentationMap_snd f r hr) ≫
+        (representableSliceRestrictionIso f q).hom =
+      (representableSliceRestrictionIso f p).hom ≫
+        Functor.whiskerLeft (Over.map f).op (representableSliceAugmentationMap r hr) := by
+  apply (((Functor.whiskeringLeft _ _ _).obj (Over.map f).op).map_isPullback
+    (isPullback_representableSliceAugmentation q)).hom_ext
+  · change (_ ≫ _) ≫ Functor.whiskerLeft (Over.map f).op (pullback.fst _ _) =
+      (_ ≫ _) ≫ Functor.whiskerLeft (Over.map f).op (pullback.fst _ _)
+    simp only [Category.assoc, representableSliceRestrictionIso_hom_fst,
+      ← Functor.whiskerLeft_comp, representableSliceAugmentationMap_fst_assoc,
+      representableBaseChangeAugmentationMap_fst, representableSliceAugmentationMap_fst]
+    simp only [Functor.whiskerLeft_comp, ← Category.assoc, representableSliceRestrictionIso_hom_fst]
+    rfl
+  · change (_ ≫ _) ≫ Functor.whiskerLeft (Over.map f).op (representableSliceAugmentation q) =
+      (_ ≫ _) ≫ Functor.whiskerLeft (Over.map f).op (representableSliceAugmentation q)
+    simp only [Category.assoc, representableSliceRestrictionIso_hom_snd,
+      representableSliceAugmentationMap_snd_assoc, ← Functor.whiskerLeft_comp,
+      representableSliceAugmentationMap_snd]
+
 local notation "Shv" K => SSet.Subcomplex.toSSet (SiteSheaves.sheavesOnSite (nerveTopology K))
 local notation "Hyp" K => SSet.Subcomplex.toSSet (hypercompletion (Shv K))
 
