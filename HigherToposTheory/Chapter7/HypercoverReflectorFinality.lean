@@ -7,6 +7,7 @@ public import LeanFormalizations.Quasicategories.ExInfinityWeakEquivalence
 public import Mathlib.CategoryTheory.Sites.Over
 import all HigherToposTheory.Chapter5.AdjointEquivalenceCriterion
 import all HigherToposTheory.Chapter5.AdjunctionEquivalences
+import all HigherToposTheory.Chapter5.AdjunctionUnit
 import all HigherToposTheory.Chapter5.EnrichedHomotopyAdjunction
 import all HigherToposTheory.Chapter5.LocalizationUnitCriterion
 import all HigherToposTheory.Chapter5.SmallSetLocalityTransfer
@@ -726,6 +727,25 @@ theorem reflected_representableSliceAugmentation (J : GrothendieckTopology C)
     ha hL haLex hLLex
   exact ⟨hs, ht, isIso_of_final_endpoints _ hs ht⟩
 
+/-- The named reflectors on the lower slice invert the original base-changed
+augmentation. Its strict local lifts suffice for this conclusion. -/
+theorem isIso_reflected_representableBaseChangeAugmentation (J : GrothendieckTopology C)
+    {Y : C} (f : Y ⟶ X) {p : P ⟶ representableSSet X} (hp : IsHypercover J p)
+    {a : presheaves (nerve (Over Y)) ⟶ (Shv (J.over Y))}
+    {L : (Shv (J.over Y)) ⟶ (Hyp (J.over Y))}
+    (ha : IsQuasicategoryLeftAdjoint a (SiteSheaves.sheavesOnSite (nerveTopology (J.over Y))).ι)
+    (hL : IsQuasicategoryLeftAdjoint L (hypercompletion (Shv (J.over Y))).ι)
+    (haLex : IsLeftExact a) (hLLex : IsLeftExact L) :
+    IsIso (homMk ((completedHypercoverAugmentation
+      (representableSliceAugmentation (representableBaseChangeAugmentation f p))).map (a ≫ L))) := by
+  let : (Shv (J.over Y)).Quasicategory := fullSubcategory_quasicategory _
+  let : (Hyp (J.over Y)).Quasicategory := fullSubcategory_quasicategory _
+  have hq := strictLocalAcyclic_representableSliceAugmentation J
+    (strictLocalAcyclic_representableBaseChangeAugmentation J f hp.1)
+  obtain ⟨hs, ht⟩ := isFinal_completedHypercoverPresheaf' (J.over Y) Over.mkIdTerminal
+    hq.isLocalEquivalence ha hL haLex hLLex
+  exact isIso_of_final_endpoints _ hs ht
+
 end RepresentableSlice
 
 section RepresentableSliceMapping
@@ -864,6 +884,46 @@ theorem representableSliceMappingTest_restrict_readback (J : GrothendieckTopolog
     (hfactor.trans ((Category.assoc _ _ _).trans (congrArg (m ≫ ·) hpre)))
   refine hnatural.trans ((congrArg (· ≫ _) hmap).trans ?_)
   exact (Category.assoc m _ _).trans (congrArg (m ≫ ·) (Category.assoc _ _ _))
+
+/-- The two named units form a square on the restricted coefficient. The bottom arrow
+is the actual restricted upper unit after lower reflection. -/
+theorem representableSliceReflectorUnitComparison_unit_square (J : GrothendieckTopology C)
+    {X Y : C} (f : Y ⟶ X)
+    {aX : (PSh X) ⟶ (Shv (J.over X))} {LX : (Shv (J.over X)) ⟶ (Hyp (J.over X))}
+    {aY : (PSh Y) ⟶ (Shv (J.over Y))} {LY : (Shv (J.over Y)) ⟶ (Hyp (J.over Y))}
+    (η : AdjunctionUnitTransformation (aX ≫ LX) (incl (J.over X)))
+    (θ : AdjunctionUnitTransformation (aY ≫ LY) (incl (J.over Y))) (K : (PSh X) _⦋0⦌) :
+    let K' := (res f).app (op ⦋0⦌) K
+    let Z := (res f).app (op ⦋0⦌) (((aX ≫ LX) ≫ (incl (J.over X))).app (op ⦋0⦌) K)
+    let β := (representableSliceReflectorUnitComparison J f aY LY η).toSimplicialObjectHomotopy
+    homMk ((η.component K).map (res f)) ≫ homMk (θ.component Z) =
+      homMk (θ.component K') ≫
+        homMk ((Edge.ofSimplicialObjectHomotopy β K).map (incl (J.over Y))) := by
+  dsimp only
+  let e := (η.component K).map (res f)
+  let β := representableSliceReflectorUnitComparison J f aY LY η
+  have hβ : Edge.ofSimplicialObjectHomotopy β.toSimplicialObjectHomotopy K =
+      e.map (aY ≫ LY) := by
+    rw [show e.map (aY ≫ LY) = (η.component K).map ((res f) ≫ aY ≫ LY) from Edge.ext rfl]
+    apply Edge.ext
+    apply SSet.yonedaEquiv.symm.injective
+    rw [simplicialHomotopy_component_yoneda, Edge.map_edge, ← SSet.yonedaEquiv_symm_comp,
+      AdjunctionUnitTransformation.component_yoneda]
+    change vertexEvaluation K (η.h ≫ ((res f) ≫ aY ≫ LY)) = _
+    exact vertexEvaluation_postcomp _ _ _
+  have h := (HomotopyCategory.homMk_comp_homMk
+    (Edge.CompStruct.ofSimplicialObjectHomotopy θ.toSimplicialObjectHomotopy e)).trans
+    (HomotopyCategory.homMk_comp_homMk
+      (Edge.CompStruct.ofSimplicialObjectHomotopy' θ.toSimplicialObjectHomotopy e)).symm
+  have hid : e.map (𝟙 (PSh Y)) = e := Edge.ext rfl
+  have hcomp : e.map ((aY ≫ LY) ≫ (incl (J.over Y))) =
+      (e.map (aY ≫ LY)).map (incl (J.over Y)) := Edge.ext rfl
+  calc
+    _ = homMk (θ.component ((res f).app (op ⦋0⦌) K)) ≫
+        homMk ((e.map (aY ≫ LY)).map (incl (J.over Y))) := by
+      simpa only [hid, hcomp, AdjunctionUnitTransformation.component] using! h
+    _ = _ := congrArg (fun edge ↦ homMk (θ.component ((res f).app (op ⦋0⦌) K)) ≫
+      homMk (edge.map (incl (J.over Y)))) hβ.symm
 
 end RestrictionMapping
 
