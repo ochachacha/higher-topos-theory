@@ -17,6 +17,7 @@ example : List Lean.Name :=
   , ``HigherToposTheory.EnrichedModel.SharedSmallCore.mem_essImage_mapArrow_of_isCardinalPresentable
   , ``HigherToposTheory.EnrichedModel.SharedSmallCore.small_hom_of_mem_essImage
   , ``HigherToposTheory.EnrichedModel.SharedSmallCore.mem_essImage_smallObject_Z
+  , ``HigherToposTheory.EnrichedModel.SharedSmallCore.mem_essImage_smallObject_Z_of_epi
   , ``HigherToposTheory.EnrichedModel.fullyFaithful_changeBaseLift
   , ``HigherToposTheory.EnrichedModel.changeBaseLift_pointIso
   , ``HigherToposTheory.EnrichedModel.changeBaseLift_emptyIso
@@ -24,6 +25,8 @@ example : List Lean.Name :=
   , ``HigherToposTheory.EnrichedModel.changeBaseLift_walkingArrowIso
   , ``HigherToposTheory.EnrichedModel.changeBaseLift_walkingArrowMap_arrowIso
   , ``HigherToposTheory.EnrichedModel.SharedSmallCore.liftEnriched
+  , ``HigherToposTheory.EnrichedModel.SharedSmallCore.enrichedWeakEquivalences_imagePresentation
+  , ``HigherToposTheory.EnrichedModel.SharedSmallCore.exists_smallPresentable_trivialGenerators_enrichedCat_of_source_rank
   , ``HigherToposTheory.EnrichedModel.SharedSmallCore.preservesColimit_coyoneda_of_small
   , ``HigherToposTheory.EnrichedModel.SharedSmallCore.isCardinalPresentable_obj_at_source_rank
   , ``HigherToposTheory.EnrichedModel.SharedSmallCore.isStrongGenerator_map
