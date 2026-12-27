@@ -126,6 +126,35 @@ theorem nativeOrbitCounitHomotopy_cylinder
   exact Eq.symm rfl
 
 set_option backward.isDefEq.respectTransparency false in
+/-- The actual counit of the original space-sheaf comparison, evaluated at
+a sheaf and viewed on its orbit diagram, is the native counit used by the
+outer right Kan mate. This reads back the whole cylinder on the orbit index. -/
+theorem nativeOrbitCounitHomotopy_sheaf_cylinder
+    (hAdj : IsQuasicategoryLeftAdjoint (orbitRestriction p) (orbitRightExtension p))
+    (F : (wielandInfinitySheaves p : SSet) _⦋0⦌)
+    (η : SSet.Homotopy (SieveComponents.chosenOrbitSheafRightExtension p ≫
+      SieveComponents.finiteSheafOrbitRestriction p) (𝟙 (wielandInfinitySheaves p : SSet)))
+    (hη : η.h ≫ (wielandInfinitySheaves p).ι =
+      ((wielandInfinitySheaves p).ι ▷ (Δ[1] : SSet.{1})) ≫
+        (orbitRightExtensionCounit hAdj).h) :
+    (nativeOrbitCounitHomotopy F.val).h =
+      uncurry (SSet.yonedaEquiv.symm ((homEdge η F).map (wielandInfinitySheaves p).ι).edge) := by
+  rw [nativeOrbitCounitHomotopy_cylinder hAdj]
+  congr 1
+  let i := (wielandInfinitySheaves p).ι
+  let ε := orbitRightExtensionCounit hAdj
+  calc
+    _ = SSet.yonedaEquiv.symm (homEdge (homotopyPrecomp i ε) F).edge := by
+      rw [SliceClassification.homEdge_homotopyPrecomp]
+      rfl
+    _ = SSet.yonedaEquiv.symm (homEdge (SliceClassification.homotopyPostcomp i η) F).edge := by
+      rw [SliceClassification.homEdge_yoneda, SliceClassification.homEdge_yoneda]
+      exact congrArg (CartesianMonoidalCategory.lift (SSet.const F) (𝟙 (Δ[1] : SSet.{1})) ≫ ·) hη.symm
+    _ = _ := by
+      rw [SliceClassification.homEdge_homotopyPostcomp]
+      rfl
+
+set_option backward.isDefEq.respectTransparency false in
 theorem isIso_nativeOrbitCounitHomotopy_component
     (F : (presheaves (nerve (WielandObj p))) _⦋0⦌) (a : (orbitIndex[p]) _⦋0⦌) :
     IsIso (homMk (homEdge (nativeOrbitCounitHomotopy F) a)) := by
