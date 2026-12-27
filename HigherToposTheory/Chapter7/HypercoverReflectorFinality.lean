@@ -1,10 +1,13 @@
 module
 
 public import HigherToposTheory.Chapter5.EnrichedHomotopyAdjunction
+public import HigherToposTheory.Chapter5.PresheafRestrictionAdjunction
 public import HigherToposTheory.Chapter7.HypercoverAugmentation
 public import LeanFormalizations.Quasicategories.ExInfinityWeakEquivalence
 public import Mathlib.CategoryTheory.Sites.Over
 import all HigherToposTheory.Chapter5.AdjointEquivalenceCriterion
+import all HigherToposTheory.Chapter5.AdjunctionEquivalences
+import all HigherToposTheory.Chapter5.EnrichedHomotopyAdjunction
 import all HigherToposTheory.Chapter5.LocalizationUnitCriterion
 import all HigherToposTheory.Chapter5.SmallSetLocalityTransfer
 import HigherToposTheory.Chapter5.SubcategoryLimitTransfer
@@ -788,6 +791,81 @@ theorem existsUnique_representableSliceMappingTest (J : GrothendieckTopology C)
     exact (cancel_mono restrict).1 (h.1.trans hfactor.symm)
 
 end RepresentableSliceMapping
+
+section RestrictionMapping
+
+local notation "PSh" X => presheaves (nerve (Over X))
+local notation "Shv" K => SSet.Subcomplex.toSSet (SiteSheaves.sheavesOnSite (nerveTopology K))
+local notation "Hyp" K => SSet.Subcomplex.toSSet (hypercompletion (Shv K))
+local notation "incl" K => SSet.Subcomplex.ι (hypercompletion (Shv K)) ≫
+  SSet.Subcomplex.ι (SiteSheaves.sheavesOnSite (nerveTopology K))
+local notation "res" f => presheaves.restrict (nerveMap (Over.map f))
+local notation "vertex" => SimplicialMap.homotopyEnrichmentVertex
+local notation "H" => SimplicialGeometricHomotopyCategory
+
+/-- Apply the lower named reflector to the restriction of the upper named unit.
+This comparison has values in the actual lower hypercompletion. -/
+def representableSliceReflectorUnitComparison (J : GrothendieckTopology C)
+    {X Y : C} (f : Y ⟶ X)
+    {aX : (PSh X) ⟶ (Shv (J.over X))} {LX : (Shv (J.over X)) ⟶ (Hyp (J.over X))}
+    (aY : (PSh Y) ⟶ (Shv (J.over Y))) (LY : (Shv (J.over Y)) ⟶ (Hyp (J.over Y)))
+    (η : AdjunctionUnitTransformation (aX ≫ LX) (incl (J.over X))) :
+    SSet.Homotopy ((res f) ≫ aY ≫ LY) ((aX ≫ LX) ≫ (incl (J.over X)) ≫ (res f) ≫ aY ≫ LY) := by
+  let G := (res f) ≫ aY ≫ LY
+  refine simplicialHomotopyOfCylinder (η.h ≫ G) ?_ ?_
+  · rw [← Category.assoc, η.h₀, Category.id_comp]
+  · rw [← Category.assoc, η.h₁, Category.assoc]
+
+/-- The upper stage map, after restriction and lower reflection, reads back against
+the comparison induced by the upper coefficient unit. Both routes land in maps into
+the lower reflection of the restricted upper hypersheaf coefficient. -/
+theorem representableSliceMappingTest_restrict_readback (J : GrothendieckTopology C)
+    {X Y : C} (f : Y ⟶ X) {P : Cᵒᵖ ⥤ SSet.{u}} (p : P ⟶ representableSSet X)
+    {aX : (PSh X) ⟶ (Shv (J.over X))} {LX : (Shv (J.over X)) ⟶ (Hyp (J.over X))}
+    (aY : (PSh Y) ⟶ (Shv (J.over Y))) (LY : (Shv (J.over Y)) ⟶ (Hyp (J.over Y)))
+    (η : AdjunctionUnitTransformation (aX ≫ LX) (incl (J.over X))) (K : (PSh X) _⦋0⦌) :
+    let F := aX ≫ LX
+    let G := (res f) ≫ aY ≫ LY
+    let T := (incl (J.over X)) ≫ G
+    let β := (representableSliceReflectorUnitComparison J f aY LY η).toSimplicialObjectHomotopy
+    let U := completedHypercoverPresheaf
+      (pullback (Functor.whiskerLeft (Over.forget X).op p) (representableSliceSection X))
+    let B := completedHypercoverPresheaf (representableSSet (Over.mk (𝟙 X)))
+    let e := completedHypercoverAugmentation (representableSliceAugmentation p)
+    let z := F.app (op ⦋0⦌) K
+    ∀ m : (vertex _ U ⟶[H] vertex _ K) ⟶ (vertex _ (F.app (op ⦋0⦌) B) ⟶[H] vertex _ z),
+      m ≫ homotopyHomPrecompose (homotopyEnrichmentEdge (e.map F)) (vertex _ z) =
+        homotopyHomMap F (x := U) (y := K) rfl rfl →
+      homotopyHomMap G (x := U) (y := K) rfl rfl ≫
+        homotopyHomPostcompose (vertex _ (G.app (op ⦋0⦌) U))
+          (homotopyEnrichmentEdge (Edge.ofSimplicialObjectHomotopy β K)) =
+      m ≫ homotopyHomMap T (x := F.app (op ⦋0⦌) B) (y := z) rfl rfl ≫
+        homotopyHomPrecompose (homotopyEnrichmentEdge ((e.map F).map T))
+          (vertex _ (T.app (op ⦋0⦌) z)) ≫
+        homotopyHomPrecompose (homotopyEnrichmentEdge (Edge.ofSimplicialObjectHomotopy β U))
+          (vertex _ (T.app (op ⦋0⦌) z)) := by
+  dsimp only
+  intro m hm
+  let F := aX ≫ LX
+  let G := (res f) ≫ aY ≫ LY
+  let T := (incl (J.over X)) ≫ G
+  let U := completedHypercoverPresheaf
+    (pullback (Functor.whiskerLeft (Over.forget X).op p) (representableSliceSection X))
+  let e := completedHypercoverAugmentation (representableSliceAugmentation p)
+  let β := representableSliceReflectorUnitComparison J f aY LY η
+  have hnatural := mapHom_naturality β U K
+  change _ = homotopyHomMap (F ≫ T) (x := U) (y := K) rfl rfl ≫ _ at hnatural
+  have hcomp := homotopyHomMap_comp F T (F ≫ T) rfl
+    (x := U) (y := K) rfl rfl rfl rfl rfl rfl
+  have hpre := preHom_map T (e.map F) (F.app (op ⦋0⦌) K)
+  have hfactor := congrArg (· ≫ homotopyHomMap T (x := F.app (op ⦋0⦌) U)
+    (y := F.app (op ⦋0⦌) K) rfl rfl) hm.symm
+  have hmap := hcomp.symm.trans
+    (hfactor.trans ((Category.assoc _ _ _).trans (congrArg (m ≫ ·) hpre)))
+  refine hnatural.trans ((congrArg (· ≫ _) hmap).trans ?_)
+  exact (Category.assoc m _ _).trans (congrArg (m ≫ ·) (Category.assoc _ _ _))
+
+end RestrictionMapping
 
 end
 
