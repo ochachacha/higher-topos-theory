@@ -15,12 +15,16 @@ import Mathlib.Geometry.Convex.ConvexSpace.CompactSpaceStdSimplex
 import Mathlib.Topology.Covering.FundamentalGroupCircle
 
 /-!
-# Two failures of pullback comparison
+# Comparison of ordinary and homotopy pullbacks
 
 [HTT Example 1.2.13.2, printed pp. 46–47](https://www.math.ias.edu/~lurie/papers/HTT.pdf#page=64).
 Use the self-enrichment of compactly generated weakly Hausdorff spaces.
 The homotopy pullback of two point maps is represented by the space of
 paths with the prescribed endpoints.
+
+The comparison from the ordinary pullback is an equivalence for a discrete
+target and equal points. It fails for the endpoints of the interval. The
+comparison to the pullback in the homotopy category fails for the circle.
 -/
 
 public section
@@ -229,6 +233,59 @@ theorem arrow_ext {X Y : CG} {f g : ⟦X⟧ₛ ⟶ ⟦Y⟧ₛ}
   intro p
   cases p
   exact ContinuousMap.ext h
+
+/-- Equal point maps have the point with identity projections as a strict cone. -/
+@[expose] def pointStrictCone {Z : CG} (z : Z.obj) : PullbackCone (pointMap z) (pointMap z) :=
+  PullbackCone.mk (𝟙 _) (𝟙 _) rfl
+
+private theorem toPoint_ext {W : Underlying spaces} (f g : W ⟶ point) : f = g :=
+  arrow_ext (X := ForgetEnrichment.to CG (C := spaces) W)
+    fun _ ↦ Subsingleton.elim (α := PUnit) _ _
+
+/-- The point is the ordinary pullback of two equal point maps. -/
+def pointStrictCone_isLimit {Z : CG} (z : Z.obj) : IsLimit (pointStrictCone z) :=
+  PullbackCone.IsLimit.mk _ (fun s ↦ s.fst) (fun s ↦ Category.comp_id s.fst)
+    (fun _ ↦ toPoint_ext _ _) (fun _ _ _ _ ↦ toPoint_ext _ _)
+
+/-- The constant path in the representing path space. -/
+def constantPath {Z : CG} [T2Space Z.obj] (z : Z.obj) : (paths z z).obj :=
+  ⟨ContinuousMap.const _ z, rfl, rfl⟩
+
+/-- The canonical comparison from the ordinary pullback of two equal point maps
+is the class of the constant path. -/
+theorem fromStrictCone_pointStrictCone {Z : CG} [T2Space Z.obj] (z : Z.obj) :
+    (representedPaths z z).fromStrictCone (pointStrictCone z) =
+      (toHomotopyCategory spaces).map (pointMap (constantPath z)) := by
+  refine ((representedPaths z z).fromStrictCone_unique (pointStrictCone z)
+    ((toHomotopyCategory spaces).map (pointMap (constantPath z))) ?_).symm
+  apply congrArg ZerothHomotopy.mk
+  apply PathSpacePullback.ext
+  · exact ContinuousMap.ext fun _ ↦ Subsingleton.elim (α := PUnit) _ _
+  · exact ContinuousMap.ext fun _ ↦ Subsingleton.elim (α := PUnit) _ _
+  · rfl
+
+/-- For a discrete target the comparison from the ordinary pullback to the homotopy
+pullback is an equivalence, since every path is constant. -/
+theorem fromStrictCone_isIso_of_discrete {Z : CG} [T2Space Z.obj] [DiscreteTopology Z.obj]
+    (z : Z.obj) : IsIso ((representedPaths z z).fromStrictCone (pointStrictCone z)) := by
+  rw [fromStrictCone_pointStrictCone]
+  have h : IsIso (pointMap (constantPath z)) := by
+    refine ⟨toPoint (paths z z), toPoint_ext _ _, arrow_ext fun p ↦ ?_⟩
+    change constantPath z = p
+    apply Subtype.ext
+    apply ContinuousMap.ext
+    intro t
+    exact p.property.1.symm.trans (p.val.continuous.isConst_of_preconnectedSpace 0 t)
+  exact Functor.map_isIso (toHomotopyCategory spaces) (pointMap (constantPath z))
+
+/-- The discrete space with two points. -/
+abbrev twoPoints : CG := hausdorffCG Bool
+
+/-- The comparison is an equivalence at each point of the two-point space. -/
+theorem twoPointsComparison_isIso (b : twoPoints.obj) :
+    IsIso ((representedPaths b b).fromStrictCone (pointStrictCone b)) :=
+  have : DiscreteTopology twoPoints.obj := inferInstanceAs (DiscreteTopology Bool)
+  fromStrictCone_isIso_of_discrete b
 
 private theorem endpoints_of_cone (s : PullbackCone (pointMap (Z := interval) 0) (pointMap 1))
     (w : (ForgetEnrichment.to CG (C := spaces) s.pt).obj) : False :=
